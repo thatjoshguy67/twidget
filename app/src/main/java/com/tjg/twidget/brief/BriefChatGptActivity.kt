@@ -7,6 +7,7 @@ import android.util.Base64
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -137,8 +138,8 @@ class BriefChatGptActivity : FragmentActivity() {
             android.util.Log.w("BriefOAuth", detail)
             BriefOpenAi.prefs(this@BriefChatGptActivity).edit().putString("last_sign_in_error", detail).apply()
             val message = if (error is java.net.UnknownHostException)
-                "Could not reach OpenAI. Check your connection and try signing in again."
-            else "ChatGPT sign-in failed at $stage. Please try again."
+                getString(R.string.brief_chatgpt_unreachable)
+            else getString(R.string.brief_chatgpt_sign_in_error, stage)
             Toast.makeText(this@BriefChatGptActivity, message, Toast.LENGTH_LONG).show()
             returnToCaller(false)
         } finally { listener?.close(); listener = null; returnSocket?.close(); returnSocket = null; awaitingReturn = false; finish() }
@@ -146,7 +147,7 @@ class BriefChatGptActivity : FragmentActivity() {
     private suspend fun respondToBrowser(success: Boolean, pending: Boolean = false) = withContext(Dispatchers.IO) {
         val socket = returnSocket ?: return@withContext
         try {
-            val response = BriefOAuthReturnPage.html(success, packageName, pending).toByteArray(Charsets.UTF_8)
+            val response = BriefOAuthReturnPage.html(this@BriefChatGptActivity, success, packageName, pending).toByteArray(Charsets.UTF_8)
             socket.getOutputStream().apply {
                 write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${response.size}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n").toByteArray())
                 write(response); flush()

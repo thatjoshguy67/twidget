@@ -651,6 +651,29 @@
     <string name="brief_cloud_privacy_summary">La generació al núvol envia les dades d’El teu resum al proveïdor seleccionat. Tria Local per generar-lo en aquest dispositiu. Les anàlisis de tuits necessiten un proveïdor al núvol.</string>
     <string name="brief_cloud_key_summary">Inicia sessió o afegeix una clau d’API per al teu proveïdor al núvol. Les credencials es xifren en aquest dispositiu.</string>
     <string name="brief_cloud_key_configured">Configurat i xifrat</string>
+    <string name="brief_cloud_service_chatgpt">Subscripció de ChatGPT</string>
+    <string name="brief_cloud_service_openai">API d\'OpenAI</string>
+    <string name="brief_cloud_service_gemini">API de Gemini</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Continua amb ChatGPT</string>
+    <string name="brief_chatgpt_sign_in_failed">L\'últim inici de sessió ha fallat: %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Fes servir el teu pla de ChatGPT; s\'apliquen els límits del compte</string>
+    <string name="brief_chatgpt_sign_out">Tanca la sessió de ChatGPT</string>
+    <string name="brief_chatgpt_sign_out_local">Sessió tancada en aquest dispositiu. No s\'ha confirmat la revocació remota. Desconnecta Twidget als ajustos de ChatGPT per treure-li l\'accés.</string>
+    <string name="brief_openai_api_key">Clau de l\'API d\'OpenAI</string>
+    <string name="brief_openai_api_key_summary">L\'ús de l\'API es factura a part de les subscripcions de ChatGPT</string>
+    <string name="brief_chatgpt_connect_title">Connecta ChatGPT</string>
+    <string name="brief_chatgpt_connect_message">Inicia la sessió a ChatGPT per fer servir el teu pla per a %1$s i les anàlisis de tuits.</string>
+    <string name="brief_chatgpt_unreachable">No s\'ha pogut connectar amb OpenAI. Comprova la connexió i torna-ho a provar.</string>
+    <string name="brief_chatgpt_sign_in_error">L\'inici de sessió de ChatGPT ha fallat a %1$s. Torna-ho a provar.</string>
+    <string name="brief_chatgpt_return_pending_title">Continua a Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Tornant a %1$s per acabar de connectar el compte.</string>
+    <string name="brief_chatgpt_return_connected_title">Ja estàs connectat</string>
+    <string name="brief_chatgpt_return_connected_message">Tornant a %1$s. Pots tancar aquesta pestanya.</string>
+    <string name="brief_chatgpt_return_failed_title">L\'inici de sessió no s\'ha completat</string>
+    <string name="brief_chatgpt_return_failed_message">Torna a Twidget per veure l\'error de connexió i tornar-ho a provar.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Torna a Twidget</string>
     <string name="brief_open">Obrir El teu resum</string>
     <string name="brief_followers">Seguidors</string>
     <string name="brief_top_followers">Millors seguidors</string>
@@ -1030,4 +1053,5 @@
     <string name="widget_language_nl">Neerlandès (Nederlands)</string>
     <string name="language_dutch">Neerlandès (Nederlands)</string>
     <string name="about_damanmikey_summary">Traducció al neerlandès i compatibilitat de la IA local amb més dispositius mitjançant AICore</string>
+    <string name="about_wigettagaming_summary">Gràcies per afegir les traduccions al castellà i al català.</string>
 </resources>

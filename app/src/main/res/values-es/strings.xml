@@ -650,6 +650,29 @@
     <string name="brief_cloud_privacy_summary">La generación en la nube envía los datos de Tu Resumen al proveedor seleccionado. Elige Local para generarlo en este dispositivo. Los análisis de tuits necesitan un proveedor en la nube.</string>
     <string name="brief_cloud_key_summary">Inicia sesión o añade una clave de API para tu proveedor en la nube. Las credenciales se cifran en este dispositivo.</string>
     <string name="brief_cloud_key_configured">Configurado y cifrado</string>
+    <string name="brief_cloud_service_chatgpt">Suscripción de ChatGPT</string>
+    <string name="brief_cloud_service_openai">API de OpenAI</string>
+    <string name="brief_cloud_service_gemini">API de Gemini</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Continuar con ChatGPT</string>
+    <string name="brief_chatgpt_sign_in_failed">El último inicio de sesión falló: %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Usa tu plan de ChatGPT; se aplican los límites de la cuenta</string>
+    <string name="brief_chatgpt_sign_out">Cerrar sesión de ChatGPT</string>
+    <string name="brief_chatgpt_sign_out_local">Sesión cerrada en este dispositivo. No se confirmó la revocación remota. Desconecta Twidget en los ajustes de ChatGPT para quitar su acceso.</string>
+    <string name="brief_openai_api_key">Clave de la API de OpenAI</string>
+    <string name="brief_openai_api_key_summary">El uso de la API se factura aparte de las suscripciones de ChatGPT</string>
+    <string name="brief_chatgpt_connect_title">Conectar ChatGPT</string>
+    <string name="brief_chatgpt_connect_message">Inicia sesión en ChatGPT para usar tu plan en %1$s y en los análisis de tuits.</string>
+    <string name="brief_chatgpt_unreachable">No se pudo conectar con OpenAI. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="brief_chatgpt_sign_in_error">El inicio de sesión de ChatGPT falló en %1$s. Inténtalo de nuevo.</string>
+    <string name="brief_chatgpt_return_pending_title">Continuar en Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Volviendo a %1$s para terminar de conectar tu cuenta.</string>
+    <string name="brief_chatgpt_return_connected_title">Ya estás conectado</string>
+    <string name="brief_chatgpt_return_connected_message">Volviendo a %1$s. Puedes cerrar esta pestaña.</string>
+    <string name="brief_chatgpt_return_failed_title">El inicio de sesión no se completó</string>
+    <string name="brief_chatgpt_return_failed_message">Vuelve a Twidget para ver el error de conexión e intentarlo de nuevo.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Volver a Twidget</string>
     <string name="brief_open">Abrir Tu Resumen</string>
     <string name="brief_followers">Seguidores</string>
     <string name="brief_top_followers">Mejores seguidores</string>
@@ -1030,4 +1053,5 @@
     <string name="widget_language_nl">Neerlandés (Nederlands)</string>
     <string name="language_dutch">Neerlandés (Nederlands)</string>
     <string name="about_damanmikey_summary">Traducción al neerlandés y compatibilidad de la IA local con más dispositivos mediante AICore</string>
+    <string name="about_wigettagaming_summary">Gracias por añadir las traducciones al español y al catalán.</string>
 </resources>

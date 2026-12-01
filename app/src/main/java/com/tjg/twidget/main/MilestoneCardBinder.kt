@@ -36,7 +36,7 @@ internal class MilestoneCardBinder(
         edit.setOnClickListener { openSetup() }
 
         if (!settings.configured || settings.target <= 0.0) {
-            bindColors(root, arc, COLOR_BLUE, GLOW_BLUE)
+            bindColors(root, arc, COLOR_BLUE, GLOW_NONE)
             arc.progress = 0
             edit.visibility = View.GONE
             root.findViewById<TextView>(R.id.milestone_title)
@@ -61,7 +61,7 @@ internal class MilestoneCardBinder(
         val (accent, glow) = when (state) {
             MilestonePerformanceState.ACCELERATING -> COLOR_GREEN to GLOW_GREEN
             MilestonePerformanceState.DECELERATING -> COLOR_ORANGE to GLOW_ORANGE
-            MilestonePerformanceState.NEUTRAL -> COLOR_BLUE to GLOW_BLUE
+            MilestonePerformanceState.NEUTRAL -> COLOR_BLUE to GLOW_NONE
         }
         bindColors(root, arc, accent, glow)
         arc.progress = progress
@@ -87,9 +87,14 @@ internal class MilestoneCardBinder(
         arc.progressColor = accent
         val night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
+        val surface = activity.getColor(R.color.oneui_card_bg)
         root.background = MilestoneCardBackgroundDrawable(
-            glowColor = if (night) darkGlow(glow) else glow,
-            surfaceColor = activity.getColor(R.color.oneui_card_bg),
+            glowColor = when {
+                glow == GLOW_NONE -> surface
+                night -> darkGlow(glow)
+                else -> glow
+            },
+            surfaceColor = surface,
             radiusPx = activity.dp(28).toFloat(),
         )
     }
@@ -118,7 +123,7 @@ internal class MilestoneCardBinder(
     private companion object {
         const val DARK_GLOW_STRENGTH = 0.30f
         const val COLOR_BLUE = 0xFF1881FF.toInt()
-        const val GLOW_BLUE = 0xFF8DCCFF.toInt()
+        const val GLOW_NONE = 0
         const val COLOR_GREEN = 0xFF0FCF6E.toInt()
         const val GLOW_GREEN = 0xFFADFFD5.toInt()
         const val COLOR_ORANGE = 0xFFFF671F.toInt()

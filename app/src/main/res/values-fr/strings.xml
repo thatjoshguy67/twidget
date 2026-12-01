@@ -653,6 +653,29 @@
     <string name="brief_cloud_privacy_summary">La génération cloud envoie les données du Brief au fournisseur choisi. Choisis Local pour générer le Brief sur cet appareil. Les analyses de tweets nécessitent un fournisseur cloud.</string>
     <string name="brief_cloud_key_summary">Connecte-toi ou ajoute une clé API pour ton fournisseur cloud. Les identifiants sont chiffrés sur cet appareil.</string>
     <string name="brief_cloud_key_configured">Configurée et chiffrée</string>
+    <string name="brief_cloud_service_chatgpt">Abonnement ChatGPT</string>
+    <string name="brief_cloud_service_openai">API OpenAI</string>
+    <string name="brief_cloud_service_gemini">API Gemini</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Continuer avec ChatGPT</string>
+    <string name="brief_chatgpt_sign_in_failed">Dernière connexion échouée : %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Utilise ton forfait ChatGPT ; les limites du compte s\'appliquent</string>
+    <string name="brief_chatgpt_sign_out">Se déconnecter de ChatGPT</string>
+    <string name="brief_chatgpt_sign_out_local">Déconnexion locale. La révocation à distance n\'a pas été confirmée. Déconnecte Twidget dans les réglages ChatGPT pour retirer son accès.</string>
+    <string name="brief_openai_api_key">Clé d\'API OpenAI</string>
+    <string name="brief_openai_api_key_summary">L\'utilisation de l\'API est facturée séparément des abonnements ChatGPT</string>
+    <string name="brief_chatgpt_connect_title">Connecter ChatGPT</string>
+    <string name="brief_chatgpt_connect_message">Connecte-toi à ChatGPT pour utiliser ton forfait pour %1$s et les analyses de tweets.</string>
+    <string name="brief_chatgpt_unreachable">Impossible de joindre OpenAI. Vérifie ta connexion et réessaie de te connecter.</string>
+    <string name="brief_chatgpt_sign_in_error">La connexion à ChatGPT a échoué à l\'étape %1$s. Réessaie.</string>
+    <string name="brief_chatgpt_return_pending_title">Continuer dans Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Retour vers %1$s pour terminer la connexion du compte.</string>
+    <string name="brief_chatgpt_return_connected_title">Tu es connecté</string>
+    <string name="brief_chatgpt_return_connected_message">Retour vers %1$s. Tu peux fermer cet onglet.</string>
+    <string name="brief_chatgpt_return_failed_title">Connexion inachevée</string>
+    <string name="brief_chatgpt_return_failed_message">Retourne dans Twidget pour voir l\'erreur de connexion et réessayer.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Retourner dans Twidget</string>
     <string name="brief_open">Ouvrir le Brief</string>
     <string name="brief_followers">Abonnés</string>
     <string name="brief_top_followers">Meilleurs abonnés</string>
@@ -1018,4 +1041,5 @@
     <string name="brief_debug_diagnosis_report">Rapport de diagnostic de génération</string>
     <string name="brief_debug_no_diagnosis">Aucun diagnostic détaillé enregistré</string>
     <string name="about_damanmikey_summary">Traduit en néerlandais et rendu l’IA locale fonctionnelle sur davantage d’appareils via AICore</string>
+    <string name="about_wigettagaming_summary">Merci d\'avoir ajouté les traductions en espagnol et en catalan.</string>
 </resources>

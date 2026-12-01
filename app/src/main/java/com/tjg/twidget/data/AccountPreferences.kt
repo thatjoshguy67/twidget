@@ -27,6 +27,8 @@ internal class AccountPreferences private constructor(
     override fun getInt(key: String, defValue: Int): Int = synchronized(TwidgetStore) { delegate.getInt(key(key), defValue) }
     override fun getBoolean(key: String, defValue: Boolean): Boolean = synchronized(TwidgetStore) { delegate.getBoolean(key(key), defValue) }
     override fun getFloat(key: String, defValue: Float): Float = synchronized(TwidgetStore) { delegate.getFloat(key(key), defValue) }
+    override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? =
+        synchronized(TwidgetStore) { delegate.getStringSet(key(key), defValues) }
     override fun contains(key: String): Boolean = synchronized(TwidgetStore) { delegate.contains(key(key)) }
     override fun edit(): SharedPreferences.Editor = Editor()
 

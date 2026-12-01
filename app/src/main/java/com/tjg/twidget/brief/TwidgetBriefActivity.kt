@@ -1232,14 +1232,15 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             MilestonePerformanceState.DECELERATING -> Color.rgb(255, 103, 31)
             MilestonePerformanceState.NEUTRAL -> Color.rgb(24, 129, 255)
         }
+        val surface = getColor(R.color.oneui_card_bg)
         val glow = when (state) {
             MilestonePerformanceState.ACCELERATING -> Color.rgb(173, 255, 213)
             MilestonePerformanceState.DECELERATING -> Color.rgb(255, 196, 168)
-            MilestonePerformanceState.NEUTRAL -> Color.rgb(141, 204, 255)
+            MilestonePerformanceState.NEUTRAL -> surface
         }
         root.background = MilestoneCardBackgroundDrawable(
-            glowColor = if (isNight()) darken(glow) else glow,
-            surfaceColor = getColor(R.color.oneui_card_bg),
+            glowColor = if (glow == surface || !isNight()) glow else darken(glow),
+            surfaceColor = surface,
             radiusPx = dp(28).toFloat(),
         ).apply { alpha = Color.alpha(getColor(R.color.brief_card_surface)) }
         root.findViewById<MilestoneArcView>(R.id.milestone_arc).apply {

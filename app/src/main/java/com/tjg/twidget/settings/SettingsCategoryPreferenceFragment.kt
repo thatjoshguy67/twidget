@@ -14,7 +14,14 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.Gravity
+import android.view.animation.AlphaAnimation
+import android.view.animation.Animation
+import android.view.animation.AnimationSet
+import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
+import android.view.animation.ScaleAnimation
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -108,10 +115,90 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             setAction(getString(R.string.settings_font_tip_link)) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/fahadalijaved/SamFonts")))
             }
+            setBackgroundColor(SEM_TIP_BACKGROUND)
+            setMessageTextColor(SEM_TIP_TEXT)
+            setActionTextColor(SEM_TIP_TEXT)
             setExpanded(true)
             setOutsideTouchEnabled(true)
             show()
+            playSamsungBalloonMotion(anchor)
         }
+    }
+
+    /**
+     * SemTipPopup on this phone scales the expanded balloon from 0.4 with one-easing
+     * over 350ms, fades the panel in linearly over 150ms, and fades the text in after
+     * that. Closing scales back over 500ms. The library port still uses the older
+     * elastic 500ms open and a 167ms close.
+     */
+    private fun TipPopup.playSamsungBalloonMotion(anchor: View) {
+        val content = semGetBalloonPopupWindow()?.contentView ?: return
+        val panel = content.findViewById<View>(OneUiR.id.oui_des_tip_popup_balloon_panel) ?: return
+        val message = content.findViewById<View>(OneUiR.id.oui_des_tip_popup_message) ?: return
+        val action = content.findViewById<View>(OneUiR.id.oui_des_tip_popup_action) ?: return
+        val running = panel.animation.scaleOrNull()
+        val pivotX = running?.privateFloat("mPivotX")
+        val pivotY = running?.privateFloat("mPivotY")
+        val fromY = running?.privateFloat("mFromY")
+        panel.clearAnimation()
+        message.clearAnimation()
+        action.clearAnimation()
+        val start = { x: Float, y: Float, scaleY: Float ->
+            panel.startAnimation(AnimationSet(false).apply {
+                addAnimation(ScaleAnimation(
+                    0.4f, 1f, scaleY, 1f,
+                    Animation.ABSOLUTE, x, Animation.ABSOLUTE, y,
+                ).apply {
+                    interpolator = PathInterpolator(0.22f, 0.25f, 0f, 1f)
+                    duration = 350
+                })
+                addAnimation(AlphaAnimation(0f, 1f).apply {
+                    interpolator = LinearInterpolator()
+                    duration = 150
+                })
+            })
+            val text = {
+                AlphaAnimation(0f, 1f).apply {
+                    interpolator = LinearInterpolator()
+                    startOffset = 150
+                    duration = 150
+                }
+            }
+            message.startAnimation(text())
+            action.startAnimation(text())
+        }
+        if (pivotX != null && pivotY != null && fromY != null) {
+            start(pivotX, pivotY, fromY)
+        } else {
+            panel.post {
+                if (!panel.isAttachedToWindow || panel.height == 0) return@post
+                val panelOnScreen = IntArray(2)
+                val anchorOnScreen = IntArray(2)
+                panel.getLocationOnScreen(panelOnScreen)
+                anchor.getLocationOnScreen(anchorOnScreen)
+                val bubble = resources.getDimensionPixelSize(OneUiR.dimen.oui_des_tip_popup_bubble_height)
+                val below = anchorOnScreen[1] + anchor.height / 2f >= panelOnScreen[1] + panel.height
+                start(
+                    anchorOnScreen[0] + anchor.width / 2f - panelOnScreen[0],
+                    if (below) panel.height.toFloat() else 0f,
+                    bubble.toFloat() / panel.height,
+                )
+            }
+        }
+        val stretchDismiss = ViewTreeObserver.OnPreDrawListener {
+            val scale = (content.animation as? AnimationSet)?.animations
+                ?.filterIsInstance<ScaleAnimation>()
+                ?.firstOrNull()
+            if (scale != null && scale.duration == 167L) scale.duration = 500L
+            true
+        }
+        content.viewTreeObserver.addOnPreDrawListener(stretchDismiss)
+        content.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                if (v.viewTreeObserver.isAlive) v.viewTreeObserver.removeOnPreDrawListener(stretchDismiss)
+            }
+        })
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -599,4 +686,21 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         else -> getString(R.string.source_default)
     }
 
+}
+
+private const val SEM_TIP_BACKGROUND = 0xFF47474A.toInt()
+private const val SEM_TIP_TEXT = 0xFFFAFAFF.toInt()
+
+private fun Animation?.scaleOrNull(): ScaleAnimation? = when (this) {
+    is ScaleAnimation -> this
+    is AnimationSet -> animations.firstNotNullOfOrNull { it.scaleOrNull() }
+    else -> null
+}
+
+private fun ScaleAnimation.privateFloat(name: String): Float? = try {
+    val field = ScaleAnimation::class.java.getDeclaredField(name)
+    field.isAccessible = true
+    field.getFloat(this)
+} catch (_: Exception) {
+    null
 }

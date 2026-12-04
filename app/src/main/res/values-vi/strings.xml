@@ -793,6 +793,29 @@
     <string name="brief_cloud_key_summary">Đăng nhập hoặc thêm khóa API cho nhà cung cấp đám mây.
         Thông tin xác thực được mã hóa trên thiết bị này.</string>
     <string name="brief_cloud_key_configured">Đã cấu hình và mã hóa</string>
+    <string name="brief_cloud_service_chatgpt">Gói đăng ký ChatGPT</string>
+    <string name="brief_cloud_service_openai">API OpenAI</string>
+    <string name="brief_cloud_service_gemini">API Gemini</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Tiếp tục với ChatGPT</string>
+    <string name="brief_chatgpt_sign_in_failed">Lần đăng nhập gần nhất thất bại: %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Dùng gói ChatGPT của bạn; áp dụng giới hạn tài khoản</string>
+    <string name="brief_chatgpt_sign_out">Đăng xuất khỏi ChatGPT</string>
+    <string name="brief_chatgpt_sign_out_local">Đã đăng xuất trên thiết bị. Chưa xác nhận thu hồi quyền từ xa. Hãy ngắt kết nối Twidget trong Cài đặt ChatGPT để gỡ quyền truy cập.</string>
+    <string name="brief_openai_api_key">Khóa API OpenAI</string>
+    <string name="brief_openai_api_key_summary">Chi phí dùng API được tính riêng so với gói đăng ký ChatGPT</string>
+    <string name="brief_chatgpt_connect_title">Kết nối ChatGPT</string>
+    <string name="brief_chatgpt_connect_message">Đăng nhập vào ChatGPT để dùng gói của bạn cho %1$s và đánh giá tweet.</string>
+    <string name="brief_chatgpt_unreachable">Không thể kết nối tới OpenAI. Hãy kiểm tra kết nối và thử đăng nhập lại.</string>
+    <string name="brief_chatgpt_sign_in_error">Đăng nhập ChatGPT thất bại ở bước %1$s. Vui lòng thử lại.</string>
+    <string name="brief_chatgpt_return_pending_title">Tiếp tục trong Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Đang quay lại %1$s để hoàn tất kết nối tài khoản của bạn.</string>
+    <string name="brief_chatgpt_return_connected_title">Đã kết nối</string>
+    <string name="brief_chatgpt_return_connected_message">Đang quay lại %1$s. Bạn có thể đóng thẻ này.</string>
+    <string name="brief_chatgpt_return_failed_title">Đăng nhập chưa hoàn tất</string>
+    <string name="brief_chatgpt_return_failed_message">Quay lại Twidget để xem lỗi kết nối và thử lại.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Quay lại Twidget</string>
     <string name="brief_open">Mở Tóm tắt của bạn</string>
     <string name="brief_followers">Người theo dõi</string>
     <string name="brief_top_followers">Người theo dõi hàng đầu</string>
@@ -1220,4 +1243,5 @@
     <string name="analytics_historical_originals">Trên %1$d bài đăng gốc đã lưu</string>
     <string name="about_damanmikey_summary">Bản địa hóa sang tiếng Hà Lan và giúp AI cục bộ chạy
         trên nhiều thiết bị hơn qua AICore</string>
+    <string name="about_wigettagaming_summary">Cảm ơn bạn đã thêm bản dịch tiếng Tây Ban Nha và tiếng Catalan.</string>
 </resources>

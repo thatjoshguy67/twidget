@@ -11,7 +11,7 @@ internal object SeslFastScrollerTypography {
     private val labelFields = mutableMapOf<Class<*>, List<java.lang.reflect.Field>>()
     private val previewFields = mutableMapOf<Class<*>, java.lang.reflect.Field>()
     private val updateLayoutMethods = mutableMapOf<Class<*>, java.lang.reflect.Method?>()
-    private val naturalWidths = java.util.IdentityHashMap<Any, Pair<Int, Int>>()
+    private val naturalWidths = java.util.WeakHashMap<Any, Pair<Int, Int>>()
 
     fun setPreviewRank(list: RecyclerView, rank: Int) {
         val scroller = scrollerField.get(list) ?: return

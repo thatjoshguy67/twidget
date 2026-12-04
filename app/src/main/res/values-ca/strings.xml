@@ -903,6 +903,12 @@
     </plurals>
     <string name="debug_haptics_title">Vibració</string>
     <string name="debug_haptics_actions">Efectes de l\'app</string>
+    <string name="settings_haptics_level">Resposta hàptica millorada</string>
+    <string name="settings_haptics_level_summary">%1$s · Efectes addicionals a Twidget</string>
+    <string name="settings_haptics_off">Desactivada</string>
+    <string name="settings_haptics_minimal">Mínima</string>
+    <string name="settings_haptics_default">Per defecte</string>
+    <string name="settings_haptics_expressive">Expressiva</string>
     <string name="debug_haptics_unsupported">No compatible en aquest dispositiu</string>
     <string name="debug_haptics_hold">Augment de manteniment → salt en mode d\'edició</string>
     <string name="debug_haptics_enter">Entrar en mode d\'edició</string>
@@ -913,7 +919,16 @@
     <string name="debug_haptics_selection">Pulsació de selecció / reordenació</string>
     <string name="debug_haptics_confirm">Confirmació</string>
     <string name="debug_haptics_reject">Rebuig</string>
-    <string name="debug_haptics_refresh">Lliscar per actualitzar</string>
+    <string name="debug_haptics_refresh">Botó d’actualització</string>
+    <string name="debug_haptics_dynamic">Resposta hàptica dinàmica</string>
+    <string name="debug_haptics_slider_continuous">Control lliscant continu</string>
+    <string name="debug_haptics_slider_continuous_summary">Arrossega lentament i de pressa. Nota un clic diferent prop de cada extrem.</string>
+    <string name="debug_haptics_slider_stepped">Control lliscant per passos</string>
+    <string name="debug_haptics_slider_stepped_summary">Nota un toc cada vegada que el control canvia de pas.</string>
+    <string name="debug_haptics_spring">Demostració de molla</string>
+    <string name="debug_haptics_spring_summary">Arrossega el tirador fora del centre i deixa’l anar.</string>
+    <string name="debug_haptics_platform">Resposta del sistema</string>
+    <string name="debug_haptics_msdl_tokens">Efectes MSDL</string>
     <string name="debug_haptics_primitives">Primitives individuals</string>
     <string name="debug_haptics_low_tick">Pulsació baixa</string>
     <string name="debug_haptics_tick">Pulsació</string>

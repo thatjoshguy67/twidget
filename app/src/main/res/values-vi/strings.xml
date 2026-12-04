@@ -1069,6 +1069,12 @@
     </plurals>
     <string name="debug_haptics_title">Phản hồi xúc giác</string>
     <string name="debug_haptics_actions">Hiệu ứng ứng dụng</string>
+    <string name="settings_haptics_level">Phản hồi xúc giác nâng cao</string>
+    <string name="settings_haptics_level_summary">%1$s · Hiệu ứng bổ sung trong Twidget</string>
+    <string name="settings_haptics_off">Tắt</string>
+    <string name="settings_haptics_minimal">Tối thiểu</string>
+    <string name="settings_haptics_default">Mặc định</string>
+    <string name="settings_haptics_expressive">Sống động</string>
     <string name="debug_haptics_unsupported">Không được hỗ trợ trên thiết bị này</string>
     <string name="debug_haptics_hold">Giữ tăng dần → bật chế độ sửa</string>
     <string name="debug_haptics_enter">Vào chế độ sửa</string>
@@ -1079,7 +1085,16 @@
     <string name="debug_haptics_selection">Rung khi chọn / sắp xếp lại</string>
     <string name="debug_haptics_confirm">Xác nhận</string>
     <string name="debug_haptics_reject">Từ chối</string>
-    <string name="debug_haptics_refresh">Kéo để làm mới</string>
+    <string name="debug_haptics_refresh">Nút làm mới</string>
+    <string name="debug_haptics_dynamic">Phản hồi xúc giác động</string>
+    <string name="debug_haptics_slider_continuous">Thanh trượt liên tục</string>
+    <string name="debug_haptics_slider_continuous_summary">Kéo chậm rồi kéo nhanh. Cảm nhận một nhịp rung rõ rệt gần mỗi đầu.</string>
+    <string name="debug_haptics_slider_stepped">Thanh trượt theo nấc</string>
+    <string name="debug_haptics_slider_stepped_summary">Cảm nhận một nhịp rung mỗi khi chuyển sang nấc khác.</string>
+    <string name="debug_haptics_spring">Thử lực lò xo</string>
+    <string name="debug_haptics_spring_summary">Kéo nút trượt ra khỏi tâm rồi thả tay.</string>
+    <string name="debug_haptics_platform">Phản hồi hệ thống</string>
+    <string name="debug_haptics_msdl_tokens">Hiệu ứng MSDL</string>
     <string name="debug_haptics_primitives">Hiệu ứng cơ bản riêng lẻ</string>
     <string name="debug_haptics_low_tick">Rung nhẹ (Low tick)</string>
     <string name="debug_haptics_tick">Nhịp rung (Tick)</string>

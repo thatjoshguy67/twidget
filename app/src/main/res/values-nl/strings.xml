@@ -862,6 +862,12 @@
     </plurals>
     <string name="debug_haptics_title">Haptiek</string>
     <string name="debug_haptics_actions">App-effecten</string>
+    <string name="settings_haptics_level">Uitgebreide haptische feedback</string>
+    <string name="settings_haptics_level_summary">%1$s · Extra effecten in Twidget</string>
+    <string name="settings_haptics_off">Uit</string>
+    <string name="settings_haptics_minimal">Minimaal</string>
+    <string name="settings_haptics_default">Standaard</string>
+    <string name="settings_haptics_expressive">Expressief</string>
     <string name="debug_haptics_unsupported">Niet ondersteund op dit apparaat</string>
     <string name="debug_haptics_hold">Vasthouden → bewerkingsmodus</string>
     <string name="debug_haptics_enter">Bewerkingsmodus openen</string>
@@ -872,7 +878,16 @@
     <string name="debug_haptics_selection">Selectie- / herschiktik</string>
     <string name="debug_haptics_confirm">Bevestiging</string>
     <string name="debug_haptics_reject">Afwijzing</string>
-    <string name="debug_haptics_refresh">Omlaag trekken om te vernieuwen</string>
+    <string name="debug_haptics_refresh">Vernieuwknop</string>
+    <string name="debug_haptics_dynamic">Dynamische haptische feedback</string>
+    <string name="debug_haptics_slider_continuous">Traploze schuifregelaar</string>
+    <string name="debug_haptics_slider_continuous_summary">Sleep langzaam en snel. Voel een duidelijke klik bij elk uiteinde.</string>
+    <string name="debug_haptics_slider_stepped">Schuifregelaar met stappen</string>
+    <string name="debug_haptics_slider_stepped_summary">Voel een tik bij elke stap.</string>
+    <string name="debug_haptics_spring">Demo van veerkracht</string>
+    <string name="debug_haptics_spring_summary">Sleep de knop weg van het midden en laat los.</string>
+    <string name="debug_haptics_platform">Systeemfeedback</string>
+    <string name="debug_haptics_msdl_tokens">MSDL-effecten</string>
     <string name="debug_haptics_primitives">Individuele primitieven</string>
     <string name="debug_haptics_low_tick">Lage tik</string>
     <string name="debug_haptics_tick">Tik</string>

@@ -1,19 +1,17 @@
 package com.tjg.twidget.ui
 
-import android.os.Build
-import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibrationAttributes
-import android.media.AudioAttributes
-import android.provider.Settings
-import android.view.HapticFeedbackConstants
-import android.view.View
-import com.tjg.twidget.R
 import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.view.View
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
 import com.tjg.twidget.data.TwidgetStore
 
-/** Primitive hold feedback and platform action effects, respecting touch-feedback settings. */
+/**
+ * Semantic haptic entry points backed by [HapticEngine] (4-tier MSDL playback:
+ * Android 17 MultisensoryManager → rich primitives → predefined/calibrated waveforms → on/off).
+ */
 internal object TwidgetHaptics {
     private const val FORCE_WAVEFORMS = "debug_haptics_force_waveforms"
 
@@ -25,53 +23,90 @@ internal object TwidgetHaptics {
             .putBoolean(FORCE_WAVEFORMS, enabled).apply()
     }
 
+    fun feedbackLevel(context: Context): HapticFeedbackLevel = HapticEngine.feedbackLevel(context)
+
+    fun setFeedbackLevel(context: Context, level: HapticFeedbackLevel) {
+        HapticEngine.setFeedbackLevel(context, level)
+    }
+
+    fun activeTierLabel(context: Context): String =
+        HapticEngine.activeTierLabel(context, forceWaveforms(context))
+
     fun canPreviewPrimitive(view: View, primitive: Int): Boolean =
-        primitive in 1..8 && view.context.getSystemService(Vibrator::class.java)?.hasVibrator() == true
+        primitive in 1..8 && HapticEngine.hasVibrator(view.context)
+
+    fun supportsPrimitive(view: View, primitive: Int): Boolean =
+        primitive in HapticEngine.supportedPrimitives(view.context)
 
     fun quickRise(view: View) {
-        previewPrimitive(view, 5) // PRIMITIVE_QUICK_RISE; waveform previews also work before API 30.
+        HapticEngine.play(
+            context = view.context,
+            interaction = HapticInteraction.QUICK_RISE,
+            forceFallback = forceWaveforms(view.context),
+            pauseDynamicFeedback = true,
+            viewEnabled = view.isHapticFeedbackEnabled,
+        )
     }
 
     /** Continuous, cancellable fade-in over the supplied animation feedback duration. */
     fun animationRise(view: View, durationMs: Long): () -> Unit {
-        if (durationMs <= 0 || !view.isHapticFeedbackEnabled ||
-            Settings.System.getInt(view.context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return {}
-        val vibrator = view.context.getSystemService(Vibrator::class.java) ?: return {}
-        if (!vibrator.hasVibrator()) return {}
-        val ramp = AnimationHapticRamp.create(durationMs, vibrator.hasAmplitudeControl())
-        vibrateTouch(vibrator, VibrationEffect.createWaveform(ramp.timings, ramp.amplitudes, -1))
-        return { vibrator.cancel() }
+        val context = view.context
+        if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
+        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
+        if (!HapticEngine.hasVibrator(context)) return {}
+        val ramp = AnimationHapticRamp.create(durationMs, HapticEngine.hasAmplitudeControl(context))
+        HapticEngine.vibrateEffect(context, VibrationEffect.createWaveform(ramp.timings, ramp.amplitudes, -1))
+        return { HapticEngine.cancel(context) }
     }
 
     /** The caller supplies the visible animation's remaining, speed-scaled duration. */
     fun animationReveal(view: View, durationMs: Long, startProgress: Float): () -> Unit {
-        if (durationMs <= 0 || !view.isHapticFeedbackEnabled ||
-            Settings.System.getInt(view.context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return {}
-        val vibrator = view.context.getSystemService(Vibrator::class.java) ?: return {}
-        if (!vibrator.hasVibrator()) return {}
-        val envelope = AnimationHapticRamp.reveal(durationMs, startProgress, vibrator.hasAmplitudeControl())
-        vibrateTouch(vibrator, VibrationEffect.createWaveform(envelope.timings, envelope.amplitudes, -1))
-        return { vibrator.cancel() }
+        val context = view.context
+        if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
+        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
+        if (!HapticEngine.hasVibrator(context)) return {}
+        val envelope = AnimationHapticRamp.reveal(durationMs, startProgress, HapticEngine.hasAmplitudeControl(context))
+        HapticEngine.vibrateEffect(context, VibrationEffect.createWaveform(envelope.timings, envelope.amplitudes, -1))
+        return { HapticEngine.cancel(context) }
     }
 
-    fun supportsPrimitive(view: View, primitive: Int): Boolean {
-        if (Build.VERSION.SDK_INT < 30) return false
-        val vibrator = view.context.getSystemService(Vibrator::class.java) ?: return false
-        return vibrator.hasVibrator() && vibrator.arePrimitivesSupported(primitive).all { it }
+    /** Plays any semantic MSDL [HapticInteraction] token (used by debug playground and actions). */
+    fun playToken(view: View, interaction: HapticInteraction, ignoreFeedbackLevel: Boolean = false) {
+        HapticEngine.play(
+            context = view.context,
+            interaction = interaction,
+            forceFallback = forceWaveforms(view.context),
+            pauseDynamicFeedback = true,
+            viewEnabled = view.isHapticFeedbackEnabled,
+            ignoreFeedbackLevel = ignoreFeedbackLevel,
+        )
     }
 
-    /** Debug previews use the same touch settings and attributes as production feedback. */
-    fun previewPrimitive(view: View, primitive: Int, scale: Float = 0.7f): () -> Unit {
-        if (!canPreviewPrimitive(view, primitive) ||
-            !view.isHapticFeedbackEnabled || Settings.System.getInt(view.context.contentResolver,
-                Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return {}
-        val vibrator = view.context.getSystemService(Vibrator::class.java) ?: return {}
-        if (forceWaveforms(view.context) || !supportsPrimitive(view, primitive)) {
-            vibrateTouch(vibrator, primitiveWaveform(vibrator, primitive, scale))
-        } else if (Build.VERSION.SDK_INT >= 30) {
-            vibrateTouch(vibrator, VibrationEffect.startComposition().addPrimitive(primitive, scale).compose())
+    /** Debug previews use MSDL-calibrated per-primitive compositions and fallbacks. */
+    fun previewPrimitive(view: View, primitive: Int, scale: Float? = null, preview: Boolean = false): () -> Unit {
+        val context = view.context
+        if (!canPreviewPrimitive(view, primitive)) return {}
+        HapticEngine.playPrimitivePreview(
+            context = context,
+            primitiveId = primitive,
+            scaleOverride = scale,
+            forceFallback = forceWaveforms(context),
+            viewEnabled = view.isHapticFeedbackEnabled,
+            preview = preview,
+        )
+        return { HapticEngine.cancel(context) }
+    }
+
+    fun primitivePreviewSummary(context: Context, primitive: Int): String {
+        val scale = HapticPatternRepository.primitiveDefaultScale(primitive)
+        val scaleLabel = String.format(java.util.Locale.US, "MSDL %.2f", scale)
+        val forced = forceWaveforms(context)
+        val tier = when {
+            forced -> "Waveform fallback (forced)"
+            primitive in HapticEngine.supportedPrimitives(context) -> "Native primitive"
+            else -> "MSDL fallback"
         }
-        return { vibrator.cancel() }
+        return "$scaleLabel · $tier"
     }
 
     /** Give scrolling 90 ms to cancel before feedback begins; keep the original hold deadline. */
@@ -89,133 +124,106 @@ internal object TwidgetHaptics {
         }
     }
 
-    /** Cancellable primitive pulses build in strength; the transition supplies the final pop. */
-    @Suppress("DEPRECATION")
+    /** Cancellable perception-compensated pulses build in strength; edit-mode pop supplies the peak. */
     private fun playHoldRamp(view: View, durationMs: Long): () -> Unit {
-        if (!view.isHapticFeedbackEnabled || Settings.System.getInt(view.context.contentResolver,
-                Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return {}
-        val vibrator = view.context.getSystemService(Vibrator::class.java)
-        if (vibrator == null || !vibrator.hasVibrator()) return {}
-        if (!forceWaveforms(view.context) && Build.VERSION.SDK_INT >= 30) {
-            val primitive = if (Build.VERSION.SDK_INT >= 31 &&
-                vibrator.arePrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK).all { it }) {
-                VibrationEffect.Composition.PRIMITIVE_LOW_TICK
-            } else VibrationEffect.Composition.PRIMITIVE_TICK
-            if (vibrator.arePrimitivesSupported(primitive).all { it }) {
-                val primitiveDuration = if (Build.VERSION.SDK_INT >= 31)
-                    vibrator.getPrimitiveDurations(primitive).first().coerceAtLeast(1) else 12
+        val context = view.context
+        if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
+        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
+        val vib = HapticEngine.vibrator(context)?.takeIf { it.hasVibrator() } ?: return {}
+        if (!forceWaveforms(context) && Build.VERSION.SDK_INT >= 30) {
+            val supported = HapticEngine.supportedPrimitives(context)
+            val primitive = when {
+                HapticPatternRepository.PRIMITIVE_LOW_TICK in supported -> HapticPatternRepository.PRIMITIVE_LOW_TICK
+                HapticPatternRepository.PRIMITIVE_TICK in supported -> HapticPatternRepository.PRIMITIVE_TICK
+                else -> 0
+            }
+            if (primitive != 0) {
+                val primitiveDuration = if (Build.VERSION.SDK_INT >= 31) {
+                    runCatching { vib.getPrimitiveDurations(primitive).firstOrNull() }.getOrNull()?.coerceAtLeast(1) ?: 12
+                } else 12
                 val steps = (durationMs / maxOf(primitiveDuration, 35)).toInt().coerceIn(2, 8)
                 val interval = (durationMs / steps).toInt()
                 val composition = VibrationEffect.startComposition()
                 repeat(steps) { index ->
-                    val progress = index.toFloat() / (steps - 1)
-                    composition.addPrimitive(primitive, 0.04f + 0.48f * progress * progress,
-                        if (index == 0) 0 else (interval - primitiveDuration).coerceAtLeast(0))
+                    val linear = index.toFloat() / (steps - 1)
+                    val perceived = HapticPatternRepository.perceiveScale(0.22f + 0.58f * linear)
+                    composition.addPrimitive(
+                        primitive,
+                        perceived,
+                        if (index == 0) 0 else (interval - primitiveDuration).coerceAtLeast(0),
+                    )
                 }
-                vibrateTouch(vibrator, composition.compose())
-                return { vibrator.cancel() }
+                HapticEngine.vibrateEffect(context, composition.compose())
+                return { HapticEngine.cancel(context) }
             }
         }
-        val steps = 14
+        val steps = 12
         val timings = LongArray(steps + 2) { durationMs.coerceAtLeast(steps.toLong()) / steps }
         timings[0] = 1
         timings[steps] += durationMs % steps
         timings[steps + 1] = 6
         val amplitudes = IntArray(steps + 2) { index ->
             if (index == 0 || index == steps + 1) 0 else {
-                val progress = (index - 1).toFloat() / (steps - 1)
-                (12 + 56 * progress * progress).toInt()
+                val linear = (index - 1).toFloat() / (steps - 1)
+                val perceived = HapticPatternRepository.perceiveScale(linear)
+                (34 + 92 * perceived).toInt().coerceIn(1, 255)
             }
         }
-        val effect = if (vibrator.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
-            else VibrationEffect.createWaveform(longArrayOf(0, 5, durationMs / 3, 8, durationMs / 3, 12), -1)
-        vibrateTouch(vibrator, effect)
-        return { vibrator.cancel() }
+        val spec = HapticWaveformSpec(timings, amplitudes)
+        val effect = if (HapticEngine.hasAmplitudeControl(context)) {
+            VibrationEffect.createWaveform(spec.timings, spec.amplitudes, -1)
+        } else {
+            VibrationEffect.createWaveform(spec.onOffTimings(), -1)
+        }
+        HapticEngine.vibrateEffect(context, effect)
+        return { HapticEngine.cancel(context) }
     }
 
     fun editModePop(view: View, entering: Boolean) {
-        previewPrimitive(view, 1, if (entering) 0.8f else 0.5f)
-    }
-
-    @Suppress("DEPRECATION")
-    private fun vibrateTouch(vibrator: Vibrator, effect: VibrationEffect) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            vibrator.vibrate(effect, VibrationAttributes.Builder().setUsage(VibrationAttributes.USAGE_TOUCH).build())
-        } else {
-            vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build())
-        }
-    }
-
-    /** Waveform fallbacks approximate primitives on hardware without composition support. */
-    private fun primitiveWaveform(vibrator: Vibrator, primitive: Int, scale: Float): VibrationEffect {
-        if (!vibrator.hasAmplitudeControl()) {
-            return VibrationEffect.createWaveform(longArrayOf(0, if (primitive == 8 || primitive == 7) 5 else 12, 6), -1)
-        }
-        val envelope = when (primitive) {
-            8 -> floatArrayOf(0f, 0.2f, 0f)
-            7 -> floatArrayOf(0f, 0.4f, 0f)
-            1 -> floatArrayOf(0f, 1f, 0.4f, 0f)
-            2 -> floatArrayOf(0f, 1f, 0.8f, 0.5f, 0.2f, 0f)
-            3 -> floatArrayOf(0f, 0.3f, 0.8f, 0.3f, 0.8f, 0.3f, 0f)
-            4, 5 -> FloatArray(12) { index -> if (index == 11) 0f else index / 10f }
-            6 -> FloatArray(12) { index -> if (index == 0) 0f else (11 - index) / 10f }
-            else -> floatArrayOf(0f, 1f, 0f)
-        }
-        return VibrationEffect.createWaveform(
-            LongArray(envelope.size) { if (primitive == 4) 16L else 8L },
-            IntArray(envelope.size) { (envelope[it] * scale * 255).toInt().coerceIn(0, 255) }, -1,
+        HapticEngine.play(
+            context = view.context,
+            interaction = if (entering) HapticInteraction.EDIT_ENTER else HapticInteraction.EDIT_EXIT,
+            forceFallback = forceWaveforms(view.context),
+            pauseDynamicFeedback = true,
+            viewEnabled = view.isHapticFeedbackEnabled,
         )
     }
 
     fun longPress(view: View) {
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        platformCue(view, HapticFeedbackConstantsCompat.LONG_PRESS)
     }
 
-    /** Older versions supply LONG_PRESS through View.performLongClick instead. */
     fun dragPickup(view: View) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            view.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
-        }
+        platformCue(view, HapticFeedbackConstantsCompat.DRAG_START)
     }
 
-    /** Soft repeated feedback while a dashboard tile is held. */
-    fun dragHold(view: View) {
-        // Older platforms cannot request this soft effect; retain their pickup and reorder ticks.
-        if (Build.VERSION.SDK_INT >= 34) {
-            view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_FREQUENT_TICK)
-        }
+    fun dynamicTexture(view: View, scale: Float, preview: Boolean = false) {
+        HapticEngine.playDynamicTexture(
+            context = view.context,
+            scale = scale,
+            forceFallback = forceWaveforms(view.context),
+            viewEnabled = view.isHapticFeedbackEnabled,
+            preview = preview,
+        )
     }
 
     fun selection(view: View) {
-        // Position changes can arrive on every drag frame. Keep ticks distinct, with no queued effects.
-        val now = SystemClock.uptimeMillis()
-        val previous = view.getTag(R.id.haptic_last_selection_time) as? Long
-        if (previous != null && now - previous < 60L) return
-        view.setTag(R.id.haptic_last_selection_time, now)
-        view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK
-            else HapticFeedbackConstants.CLOCK_TICK,
-        )
+        platformCue(view, HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK)
     }
 
     fun confirm(view: View) {
-        view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM
-            else HapticFeedbackConstants.VIRTUAL_KEY,
-        )
+        platformCue(view, HapticFeedbackConstantsCompat.CONFIRM)
     }
 
     fun reject(view: View) {
-        view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT
-            else HapticFeedbackConstants.LONG_PRESS,
-        )
+        platformCue(view, HapticFeedbackConstantsCompat.REJECT)
     }
 
     fun refresh(view: View) {
-        view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_START
-            else HapticFeedbackConstants.VIRTUAL_KEY,
-        )
+        platformCue(view, HapticFeedbackConstantsCompat.VIRTUAL_KEY)
+    }
+
+    private fun platformCue(view: View, constant: Int) {
+        if (ViewCompat.performHapticFeedback(view, constant)) HapticEngine.pauseDynamicFeedback()
     }
 }

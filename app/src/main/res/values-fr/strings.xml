@@ -908,6 +908,12 @@
     </plurals>
     <string name="debug_haptics_title">Retours haptiques</string>
     <string name="debug_haptics_actions">Effets de l\'application</string>
+    <string name="settings_haptics_level">Retours haptiques avancés</string>
+    <string name="settings_haptics_level_summary">%1$s · Effets supplémentaires dans Twidget</string>
+    <string name="settings_haptics_off">Désactivés</string>
+    <string name="settings_haptics_minimal">Minimal</string>
+    <string name="settings_haptics_default">Par défaut</string>
+    <string name="settings_haptics_expressive">Expressif</string>
     <string name="debug_haptics_unsupported">Non pris en charge sur cet appareil</string>
     <string name="debug_haptics_hold">Montée au maintien → pop du mode édition</string>
     <string name="debug_haptics_enter">Entrer en mode édition</string>
@@ -918,7 +924,16 @@
     <string name="debug_haptics_selection">Tic de sélection / réorganisation</string>
     <string name="debug_haptics_confirm">Confirmation</string>
     <string name="debug_haptics_reject">Refus</string>
-    <string name="debug_haptics_refresh">Tirer pour actualiser</string>
+    <string name="debug_haptics_refresh">Bouton d’actualisation</string>
+    <string name="debug_haptics_dynamic">Retours haptiques dynamiques</string>
+    <string name="debug_haptics_slider_continuous">Curseur continu</string>
+    <string name="debug_haptics_slider_continuous_summary">Faites glisser lentement puis rapidement. Un clic distinct se fait sentir près de chaque extrémité.</string>
+    <string name="debug_haptics_slider_stepped">Curseur à crans</string>
+    <string name="debug_haptics_slider_stepped_summary">Un bref retour se fait sentir à chaque changement de cran.</string>
+    <string name="debug_haptics_spring">Démo de l’effet ressort</string>
+    <string name="debug_haptics_spring_summary">Éloignez la poignée du centre, puis relâchez-la.</string>
+    <string name="debug_haptics_platform">Retours du système</string>
+    <string name="debug_haptics_msdl_tokens">Effets MSDL</string>
     <string name="debug_haptics_primitives">Primitives individuelles</string>
     <string name="debug_haptics_low_tick">Tic grave</string>
     <string name="debug_haptics_tick">Tic</string>

@@ -927,6 +927,12 @@
     </plurals>
     <string name="debug_haptics_title">Haptics</string>
     <string name="debug_haptics_actions">App effects</string>
+    <string name="settings_haptics_level">Enhanced haptics</string>
+    <string name="settings_haptics_level_summary">%1$s · Extra effects in Twidget</string>
+    <string name="settings_haptics_off">Off</string>
+    <string name="settings_haptics_minimal">Minimal</string>
+    <string name="settings_haptics_default">Default</string>
+    <string name="settings_haptics_expressive">Expressive</string>
     <string name="debug_haptics_unsupported">Not supported on this device</string>
     <string name="debug_haptics_hold">Hold ramp → edit-mode pop</string>
     <string name="debug_haptics_enter">Enter edit mode</string>
@@ -937,7 +943,16 @@
     <string name="debug_haptics_selection">Selection / reorder tick</string>
     <string name="debug_haptics_confirm">Confirmation</string>
     <string name="debug_haptics_reject">Rejection</string>
-    <string name="debug_haptics_refresh">Pull to refresh</string>
+    <string name="debug_haptics_refresh">Refresh button</string>
+    <string name="debug_haptics_dynamic">Dynamic haptics</string>
+    <string name="debug_haptics_slider_continuous">Continuous slider</string>
+    <string name="debug_haptics_slider_continuous_summary">Drag slowly and quickly. Feel a distinct click near each end.</string>
+    <string name="debug_haptics_slider_stepped">Stepped slider</string>
+    <string name="debug_haptics_slider_stepped_summary">Feel one tick each time the slider changes step.</string>
+    <string name="debug_haptics_spring">Spring force demo</string>
+    <string name="debug_haptics_spring_summary">Drag the handle away from the centre, then release it.</string>
+    <string name="debug_haptics_platform">Platform feedback</string>
+    <string name="debug_haptics_msdl_tokens">MSDL tokens</string>
     <string name="debug_haptics_primitives">Individual primitives</string>
     <string name="debug_haptics_low_tick">Low tick</string>
     <string name="debug_haptics_tick">Tick</string>

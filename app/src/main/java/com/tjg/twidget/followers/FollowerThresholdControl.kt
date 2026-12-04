@@ -7,6 +7,10 @@ import androidx.appcompat.widget.SeslSeekBar
 import androidx.core.view.ViewCompat
 import com.tjg.twidget.R
 import com.tjg.twidget.core.AppLocales
+import com.tjg.twidget.ui.HapticEngine
+import com.tjg.twidget.ui.HapticFeedbackLevel
+import com.tjg.twidget.ui.SliderHapticState
+import com.tjg.twidget.ui.TwidgetHaptics
 
 /** Dialog-local draft; moving the slider never changes the list until OK. */
 internal class FollowerThresholdControl(
@@ -24,6 +28,12 @@ internal class FollowerThresholdControl(
     private val resultLabel = AppCompatTextView(context)
     private val segments = FollowerSegmentedSlider(context, scale)
     private val slider = segments.seekBar
+    private val sliderHaptics = SliderHapticState(
+        continuous = true,
+        bookendFraction = 0f,
+        tick = { TwidgetHaptics.selection(slider) },
+        texture = { scale -> TwidgetHaptics.dynamicTexture(slider, scale) },
+    )
     private var settingValue = false
 
     init {
@@ -45,14 +55,21 @@ internal class FollowerThresholdControl(
         slider.setOnSeekBarChangeListener(object : SeslSeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeslSeekBar, progress: Int, fromUser: Boolean) {
                 if (!settingValue) { minimum = scale.valueAt(progress); updateLabels() }
+                if (fromUser && seekBar.max > 0 && TwidgetHaptics.feedbackLevel(context) == HapticFeedbackLevel.EXPRESSIVE) {
+                    sliderHaptics.update(progress.toFloat() / seekBar.max)
+                }
             }
-            override fun onStartTrackingTouch(seekBar: SeslSeekBar) = Unit
+            override fun onStartTrackingTouch(seekBar: SeslSeekBar) {
+                sliderHaptics.reset(seekBar.progress.toFloat() / seekBar.max.coerceAtLeast(1))
+            }
             override fun onStopTrackingTouch(seekBar: SeslSeekBar) {
+                HapticEngine.discardPendingDynamicFeedback()
                 val snapped = scale.snappedPosition(seekBar.progress, segments.snapTolerance())
                 if (snapped != seekBar.progress) {
                     seekBar.progress = snapped
                     seekBar.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 }
+                sliderHaptics.reset(seekBar.progress.toFloat() / seekBar.max.coerceAtLeast(1))
             }
         })
         select(minimum)
@@ -63,6 +80,7 @@ internal class FollowerThresholdControl(
         minimum = value
         settingValue = true
         slider.progress = scale.position(value)
+        sliderHaptics.reset(slider.progress.toFloat() / slider.max.coerceAtLeast(1))
         settingValue = false
         updateLabels()
     }

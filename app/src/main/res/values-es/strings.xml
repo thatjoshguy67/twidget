@@ -902,6 +902,12 @@
     </plurals>
     <string name="debug_haptics_title">Vibración</string>
     <string name="debug_haptics_actions">Efectos de la app</string>
+    <string name="settings_haptics_level">Respuesta háptica mejorada</string>
+    <string name="settings_haptics_level_summary">%1$s · Efectos adicionales en Twidget</string>
+    <string name="settings_haptics_off">Desactivada</string>
+    <string name="settings_haptics_minimal">Mínima</string>
+    <string name="settings_haptics_default">Predeterminada</string>
+    <string name="settings_haptics_expressive">Expresiva</string>
     <string name="debug_haptics_unsupported">No compatible en este dispositivo</string>
     <string name="debug_haptics_hold">Aumento de mantenimiento → salto en modo de edición</string>
     <string name="debug_haptics_enter">Entrar en modo de edición</string>
@@ -912,7 +918,16 @@
     <string name="debug_haptics_selection">Pulso de selección / reordenación</string>
     <string name="debug_haptics_confirm">Confirmación</string>
     <string name="debug_haptics_reject">Rechazo</string>
-    <string name="debug_haptics_refresh">Deslizar para actualizar</string>
+    <string name="debug_haptics_refresh">Botón de actualización</string>
+    <string name="debug_haptics_dynamic">Respuesta háptica dinámica</string>
+    <string name="debug_haptics_slider_continuous">Control deslizante continuo</string>
+    <string name="debug_haptics_slider_continuous_summary">Arrastra despacio y deprisa. Nota un clic distinto cerca de cada extremo.</string>
+    <string name="debug_haptics_slider_stepped">Control deslizante por pasos</string>
+    <string name="debug_haptics_slider_stepped_summary">Nota un toque cada vez que el control cambia de paso.</string>
+    <string name="debug_haptics_spring">Demostración de resorte</string>
+    <string name="debug_haptics_spring_summary">Aleja el control del centro y suéltalo.</string>
+    <string name="debug_haptics_platform">Respuesta del sistema</string>
+    <string name="debug_haptics_msdl_tokens">Efectos MSDL</string>
     <string name="debug_haptics_primitives">Primitivas individuales</string>
     <string name="debug_haptics_low_tick">Pulso bajo</string>
     <string name="debug_haptics_tick">Pulso</string>

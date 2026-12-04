@@ -893,6 +893,12 @@
     </plurals>
     <string name="debug_haptics_title">Haptik</string>
     <string name="debug_haptics_actions">App-Effekte</string>
+    <string name="settings_haptics_level">Erweiterte Haptik</string>
+    <string name="settings_haptics_level_summary">%1$s · Zusätzliche Effekte in Twidget</string>
+    <string name="settings_haptics_off">Aus</string>
+    <string name="settings_haptics_minimal">Minimal</string>
+    <string name="settings_haptics_default">Standard</string>
+    <string name="settings_haptics_expressive">Ausdrucksstark</string>
     <string name="debug_haptics_unsupported">Auf diesem Gerät nicht unterstützt</string>
     <string name="debug_haptics_hold">Ansteigendes Haltefeedback → Bearbeitungsimpuls</string>
     <string name="debug_haptics_enter">Bearbeitungsmodus öffnen</string>
@@ -903,7 +909,16 @@
     <string name="debug_haptics_selection">Auswahl- / Sortierimpuls</string>
     <string name="debug_haptics_confirm">Bestätigung</string>
     <string name="debug_haptics_reject">Ablehnung</string>
-    <string name="debug_haptics_refresh">Zum Aktualisieren ziehen</string>
+    <string name="debug_haptics_refresh">Aktualisierungstaste</string>
+    <string name="debug_haptics_dynamic">Dynamische Haptik</string>
+    <string name="debug_haptics_slider_continuous">Stufenloser Regler</string>
+    <string name="debug_haptics_slider_continuous_summary">Ziehe langsam und schnell. Nahe den Enden ist ein deutlicher Klick zu spüren.</string>
+    <string name="debug_haptics_slider_stepped">Regler mit Stufen</string>
+    <string name="debug_haptics_slider_stepped_summary">Bei jedem Stufenwechsel ist ein kurzer Impuls zu spüren.</string>
+    <string name="debug_haptics_spring">Federkraft-Demo</string>
+    <string name="debug_haptics_spring_summary">Ziehe den Griff aus der Mitte und lass ihn los.</string>
+    <string name="debug_haptics_platform">Systemfeedback</string>
+    <string name="debug_haptics_msdl_tokens">MSDL-Effekte</string>
     <string name="debug_haptics_primitives">Einzelne Primitive</string>
     <string name="debug_haptics_low_tick">Leichter Impuls</string>
     <string name="debug_haptics_tick">Impuls</string>

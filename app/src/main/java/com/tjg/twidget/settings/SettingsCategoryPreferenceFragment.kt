@@ -663,6 +663,30 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 true
             }
         })
+        screen.addPreference(InsetPreferenceCategory(context))
+        screen.addPreference(SettingsListPreference(context).apply {
+            key = "settings_haptics_level"
+            isPersistent = false
+            setTitle(R.string.settings_haptics_level)
+            setDialogTitle(R.string.settings_haptics_level)
+            entries = arrayOf(
+                getString(R.string.settings_haptics_off),
+                getString(R.string.settings_haptics_minimal),
+                getString(R.string.settings_haptics_default),
+                getString(R.string.settings_haptics_expressive),
+            )
+            entryValues = com.tjg.twidget.ui.HapticFeedbackLevel.entries.map { it.stored }.toTypedArray()
+            value = com.tjg.twidget.ui.TwidgetHaptics.feedbackLevel(context).stored
+            summaryProvider = Preference.SummaryProvider<SettingsListPreference> { preference ->
+                getString(R.string.settings_haptics_level_summary, preference.entry)
+            }
+            setOnPreferenceChangeListener { _, value ->
+                val level = com.tjg.twidget.ui.HapticFeedbackLevel.fromStored(value as String)
+                com.tjg.twidget.ui.TwidgetHaptics.setFeedbackLevel(context, level)
+                view?.let { com.tjg.twidget.ui.TwidgetHaptics.confirm(it) }
+                true
+            }
+        })
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

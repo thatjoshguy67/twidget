@@ -56,10 +56,10 @@ internal class MainSyncController(
     }
 
     fun handlePullRefresh() {
-        sync(userInitiated = true)
+        sync(userInitiated = true, fromPullGesture = true)
     }
 
-    fun sync(showProgress: Boolean = true, userInitiated: Boolean = false) {
+    fun sync(showProgress: Boolean = true, userInitiated: Boolean = false, fromPullGesture: Boolean = false) {
         val account = activity.selectedAccount.ifBlank { TwidgetStore.settings(activity).username }
         if (!userInitiated) {
             val tasks = DashboardDataSource.entries.filter { it == DashboardDataSource.PROFILE || needsRefresh(account, it) }
@@ -71,7 +71,7 @@ internal class MainSyncController(
         if (!explicitAccounts.add(key)) return
         isSyncing = true
         val refreshView = activity.findViewById<SwipeRefreshLayout>(R.id.main_refresh)
-        if (userInitiated) TwidgetHaptics.refresh(refreshView)
+        if (!fromPullGesture) TwidgetHaptics.refresh(refreshView)
         refreshView.isRefreshing = showProgress
         com.tjg.twidget.analytics.WeeklyTimelineRepository.invalidateCompleted(account)
         val tasks = DashboardDataSource.entries.map { request(account, it, force = true) }

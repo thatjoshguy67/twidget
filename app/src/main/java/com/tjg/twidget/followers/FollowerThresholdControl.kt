@@ -28,12 +28,8 @@ internal class FollowerThresholdControl(
 
     init {
         orientation = VERTICAL
-        addView(AppCompatTextView(context).apply {
-            setText(R.string.floating_min_followers)
-            setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Subhead)
-            setPadding(0, dp(12), 0, dp(4))
-            ViewCompat.setAccessibilityHeading(this, true)
-        })
+        clipChildren = false
+        addFilterSectionTitle(R.string.floating_min_followers)
         addView(valueLabel.apply {
             id = R.id.follower_min_value
             setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Title)

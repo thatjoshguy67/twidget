@@ -34,11 +34,15 @@ internal object CloudAiSettings {
         screen.addPreference(SettingsListPreference(context).apply {
             key = "brief_cloud_service"
             title = getString(R.string.settings_cloud_ai_provider)
-            entries = arrayOf("ChatGPT subscription", "OpenAI API", "Gemini API")
+            entries = arrayOf(
+                getString(R.string.brief_cloud_service_chatgpt),
+                getString(R.string.brief_cloud_service_openai),
+                getString(R.string.brief_cloud_service_gemini),
+            )
             entryValues = arrayOf("chatgpt", "key", "gemini")
             value = cloudService
             summary = if (cloudService == "chatgpt") BriefOpenAi.active(context)?.optString("email")
-                ?.takeIf { it.isNotBlank() }?.let { "ChatGPT · $it" }
+                ?.takeIf { it.isNotBlank() }?.let { getString(R.string.brief_chatgpt_account, it) }
                 ?: entries[entryValues.indexOf(cloudService).coerceAtLeast(0)]
                 else entries[entryValues.indexOf(cloudService).coerceAtLeast(0)]
             setOnPreferenceChangeListener { _, selected ->
@@ -67,35 +71,35 @@ internal object CloudAiSettings {
         } else if (cloudService == "chatgpt") {
             if (!BriefOpenAi.signedIn(context)) screen.addPreference(Preference(context).apply {
                 key = "brief_chatgpt_sign_in"
-                title = "Continue with ChatGPT"
-                summary = BriefOpenAi.prefs(context).getString("last_sign_in_error", null)?.let { "Last sign-in failed: $it" }
-                    ?: BriefOpenAi.active(context)?.optString("email") ?: "Use your ChatGPT plan; account limits apply"
+                title = getString(R.string.brief_chatgpt_continue)
+                summary = BriefOpenAi.prefs(context).getString("last_sign_in_error", null)?.let { getString(R.string.brief_chatgpt_sign_in_failed, it) }
+                    ?: BriefOpenAi.active(context)?.optString("email") ?: getString(R.string.brief_chatgpt_plan_summary)
                 setOnPreferenceClickListener { startActivity(Intent(context, BriefChatGptActivity::class.java)); true }
             })
             if (BriefOpenAi.signedIn(context)) screen.addPreference(Preference(context).apply {
                 key = "brief_chatgpt_sign_out"
-                title = "Sign out of ChatGPT"
+                title = getString(R.string.brief_chatgpt_sign_out)
                 setOnPreferenceClickListener {
                     lifecycleScope.launch {
                         val revoked = runInterruptible(Dispatchers.IO) { BriefOpenAi.signOut(context) }
                         BriefStore.resetAi(context, account)
                         if (isAdded) {
                             onChanged()
-                            if (!revoked) AlertDialog.Builder(context).setMessage("Signed out locally. Remote revocation was not confirmed. Disconnect Twidget in ChatGPT Settings to remove its access.").setPositiveButton(android.R.string.ok, null).show()
+                            if (!revoked) AlertDialog.Builder(context).setMessage(R.string.brief_chatgpt_sign_out_local).setPositiveButton(android.R.string.ok, null).show()
                         }
                     }; true
                 }
             })
         } else if (cloudService == "key") {
             screen.addPreference(Preference(context).apply {
-                title = "OpenAI API key"
-                summary = "API usage is billed separately from ChatGPT subscriptions"
+                title = getString(R.string.brief_openai_api_key)
+                summary = getString(R.string.brief_openai_api_key_summary)
                 setOnPreferenceClickListener {
                     val input = EditText(context).apply {
                         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                         setText(SecureCredentialStore.read(context, BriefOpenAi.KEY))
                     }
-                    AlertDialog.Builder(context).setTitle("OpenAI API key").setView(input)
+                    AlertDialog.Builder(context).setTitle(R.string.brief_openai_api_key).setView(input)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.save) { _, _ ->
                             SecureCredentialStore.write(context, mapOf(BriefOpenAi.KEY to input.text.toString().trim()))

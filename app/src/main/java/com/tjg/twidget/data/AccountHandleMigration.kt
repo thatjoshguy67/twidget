@@ -174,6 +174,9 @@ internal object AccountHandleMigration {
             is Int -> edit.putInt(key, value)
             is Boolean -> edit.putBoolean(key, value)
             is Float -> edit.putFloat(key, value)
+            is Set<*> -> edit.putStringSet(key, value.map { element ->
+                element as? String ?: error("Unsupported account preference: $key")
+            }.toSet())
             else -> error("Unsupported account preference: $key")
         }
     }

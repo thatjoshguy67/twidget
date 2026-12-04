@@ -73,4 +73,6 @@
     <color name="follower_search_fab_bg">#3A3A3D</color>
     <color name="follower_search_fab_ripple">#28FFFFFF</color>
     <color name="follower_search_bar_bg">#3A3A3D</color>
+    <!-- SecSettings sec_widget_subheader_divider_color, basic_token_gray_60. -->
+    <color name="filter_section_divider">#FF636368</color>
 </resources>

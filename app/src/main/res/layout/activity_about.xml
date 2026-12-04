@@ -234,8 +234,8 @@
                     android:focusable="true"
                     app:showTopDivider="true"
                     app:fullWidthDivider="true"
-                    app:title="WigettaGaming"
-                    app:summary="Thank you for adding the Spanish and Catalan translations."
+                    app:title="@string/about_wigettagaming_title"
+                    app:summary="@string/about_wigettagaming_summary"
                     app:summaryMaxLines="4" />
 
                 <dev.oneuiproject.oneui.widget.CardItemView

@@ -336,9 +336,9 @@
     <string name="update_download_started">Das Update wird heruntergeladen. Prüfe die Benachrichtigung für den Downloadstatus.</string>
     <string name="update_download_started_without_notification">Das Update wird heruntergeladen. Lass diesen Bildschirm geöffnet, um es anschließend zu installieren.</string>
     <string name="update_download_in_progress">Ein Update wird bereits heruntergeladen.</string>
-    <string name="update_download_notification_title">Twidget-Update</string>
-    <string name="update_downloading">Update wird heruntergeladen</string>
-    <string name="update_download_progress">Update wird heruntergeladen: %1$d%%</string>
+    <string name="update_download_notification_title">Update</string>
+    <string name="update_downloading">Wird heruntergeladen</string>
+    <string name="update_download_progress">Wird heruntergeladen: %1$d%%</string>
     <string name="update_download_complete">Download abgeschlossen · 100%</string>
     <string name="update_download_paused">Download pausiert</string>
     <string name="update_download_paused_progress">Download pausiert · %1$d%%</string>
@@ -653,6 +653,29 @@
     <string name="brief_cloud_privacy_summary">Bei Cloud-Generierung werden Brief-Daten an deinen ausgewählten Anbieter gesendet. Wähle Lokal für die Erstellung auf diesem Gerät. Tweet-Reviews benötigen einen Cloud-Anbieter.</string>
     <string name="brief_cloud_key_summary">Melde dich an oder füge einen API-Schlüssel für deinen Cloud-Anbieter hinzu. Zugangsdaten werden auf diesem Gerät verschlüsselt.</string>
     <string name="brief_cloud_key_configured">Konfiguriert und verschlüsselt</string>
+    <string name="brief_cloud_service_chatgpt">ChatGPT-Abo</string>
+    <string name="brief_cloud_service_openai">OpenAI-API</string>
+    <string name="brief_cloud_service_gemini">Gemini-API</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Mit ChatGPT fortfahren</string>
+    <string name="brief_chatgpt_sign_in_failed">Letzte Anmeldung fehlgeschlagen: %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Nutze deinen ChatGPT-Tarif; es gelten die Kontolimits</string>
+    <string name="brief_chatgpt_sign_out">Von ChatGPT abmelden</string>
+    <string name="brief_chatgpt_sign_out_local">Lokal abgemeldet. Die Sperre beim Anbieter wurde nicht bestätigt. Trenne Twidget in den ChatGPT-Einstellungen, um den Zugriff zu entfernen.</string>
+    <string name="brief_openai_api_key">OpenAI-API-Key</string>
+    <string name="brief_openai_api_key_summary">Die API-Nutzung wird getrennt vom ChatGPT-Abo abgerechnet</string>
+    <string name="brief_chatgpt_connect_title">ChatGPT verbinden</string>
+    <string name="brief_chatgpt_connect_message">Melde dich bei ChatGPT an, um deinen Tarif für %1$s und Tweet-Reviews zu nutzen.</string>
+    <string name="brief_chatgpt_unreachable">OpenAI ist nicht erreichbar. Prüfe deine Verbindung und versuche die Anmeldung erneut.</string>
+    <string name="brief_chatgpt_sign_in_error">Die ChatGPT-Anmeldung ist bei %1$s fehlgeschlagen. Versuche es erneut.</string>
+    <string name="brief_chatgpt_return_pending_title">Weiter in Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Zurück zu %1$s, um dein Konto zu verbinden.</string>
+    <string name="brief_chatgpt_return_connected_title">Du bist verbunden</string>
+    <string name="brief_chatgpt_return_connected_message">Zurück zu %1$s. Du kannst diesen Tab schließen.</string>
+    <string name="brief_chatgpt_return_failed_title">Anmeldung nicht abgeschlossen</string>
+    <string name="brief_chatgpt_return_failed_message">Kehre zu Twidget zurück, um den Verbindungsfehler zu sehen und es erneut zu versuchen.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Zurück zu Twidget</string>
     <string name="brief_open">Dein Briefing öffnen</string>
     <string name="brief_followers">Follower</string>
     <string name="brief_top_followers">Top-Follower</string>
@@ -994,4 +1017,5 @@
     <string name="debug_review_subject">Tweet zum Prüfen</string>
     <string name="brief_api_key_dialog_body">Erstelle und kopiere einen API-Key in Google AI Studio und füge ihn hier ein. Dieser Schlüssel ermöglicht Cloud-Reviews für Tweets sowie Cloud-Zusammenfassungen, wenn du sie für deinen Brief auswählst. In der <annotation link="privacy">Datenschutzerklärung</annotation> erfährst du, wie diese Daten verwendet und geschützt werden.</string>
     <string name="about_damanmikey_summary">Ins Niederländische übersetzt und lokale KI über AICore auf weiteren Geräten verfügbar gemacht</string>
+    <string name="about_wigettagaming_summary">Danke für die spanische und katalanische Übersetzung.</string>
 </resources>

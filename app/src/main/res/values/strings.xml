@@ -358,9 +358,9 @@
     <string name="update_download_started">Update is downloading. Check the notification for download status.</string>
     <string name="update_download_started_without_notification">Update is downloading. Keep this screen open to install it when complete.</string>
     <string name="update_download_in_progress">An update is already downloading.</string>
-    <string name="update_download_notification_title">Twidget update</string>
-    <string name="update_downloading">Downloading update</string>
-    <string name="update_download_progress">Downloading update: %1$d%%</string>
+    <string name="update_download_notification_title">Update</string>
+    <string name="update_downloading">Downloading</string>
+    <string name="update_download_progress">Downloading: %1$d%%</string>
     <string name="update_download_complete">Download complete · 100%</string>
     <string name="update_download_paused">Download paused</string>
     <string name="update_download_paused_progress">Download paused · %1$d%%</string>
@@ -686,6 +686,29 @@
     <string name="brief_cloud_privacy_summary">Cloud generation sends Brief data to your selected provider. Choose Local to keep Brief generation on this device. Tweet reviews require a cloud provider.</string>
     <string name="brief_cloud_key_summary">Sign in or add an API key for your cloud provider. Credentials are encrypted on this device.</string>
     <string name="brief_cloud_key_configured">Configured and encrypted</string>
+    <string name="brief_cloud_service_chatgpt">ChatGPT subscription</string>
+    <string name="brief_cloud_service_openai">OpenAI API</string>
+    <string name="brief_cloud_service_gemini">Gemini API</string>
+    <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
+    <string name="brief_chatgpt_continue">Continue with ChatGPT</string>
+    <string name="brief_chatgpt_sign_in_failed">Last sign-in failed: %1$s</string>
+    <string name="brief_chatgpt_plan_summary">Use your ChatGPT plan; account limits apply</string>
+    <string name="brief_chatgpt_sign_out">Sign out of ChatGPT</string>
+    <string name="brief_chatgpt_sign_out_local">Signed out locally. Remote revocation was not confirmed. Disconnect Twidget in ChatGPT Settings to remove its access.</string>
+    <string name="brief_openai_api_key">OpenAI API key</string>
+    <string name="brief_openai_api_key_summary">API usage is billed separately from ChatGPT subscriptions</string>
+    <string name="brief_chatgpt_connect_title">Connect ChatGPT</string>
+    <string name="brief_chatgpt_connect_message">Sign in to ChatGPT to use your plan for %1$s and tweet reviews.</string>
+    <string name="brief_chatgpt_unreachable">Could not reach OpenAI. Check your connection and try signing in again.</string>
+    <string name="brief_chatgpt_sign_in_error">ChatGPT sign-in failed at %1$s. Please try again.</string>
+    <string name="brief_chatgpt_return_pending_title">Continue in Twidget</string>
+    <string name="brief_chatgpt_return_pending_message">Returning to %1$s to finish connecting your account.</string>
+    <string name="brief_chatgpt_return_connected_title">You\'re connected</string>
+    <string name="brief_chatgpt_return_connected_message">Returning to %1$s. You can close this tab.</string>
+    <string name="brief_chatgpt_return_failed_title">Sign-in didn\'t complete</string>
+    <string name="brief_chatgpt_return_failed_message">Return to Twidget to see the connection error and try again.</string>
+    <string name="brief_chatgpt_return_brand">Twidget · %1$s</string>
+    <string name="brief_chatgpt_return_action">Return to Twidget</string>
     <string name="brief_open">Open Your Brief</string>
     <string name="brief_followers">Followers</string>
     <string name="brief_top_followers">Top followers</string>
@@ -1041,4 +1064,6 @@
     <string name="analytics_historical_originals">Across %1$d stored original posts</string>
     <string name="about_damanmikey_title" translatable="false">DaManMikey</string>
     <string name="about_damanmikey_summary">Localised to Dutch and made local AI work on more devices via AICore</string>
+    <string name="about_wigettagaming_title" translatable="false">WigettaGaming</string>
+    <string name="about_wigettagaming_summary">Thank you for adding the Spanish and Catalan translations.</string>
 </resources>

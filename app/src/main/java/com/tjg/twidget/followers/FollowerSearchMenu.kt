@@ -1,6 +1,14 @@
 package com.tjg.twidget.followers
 
+import android.content.res.Configuration
+import android.graphics.Typeface
+import android.os.Build
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.core.view.ViewCompat
 import android.widget.LinearLayout
 import android.widget.RadioGroup
@@ -36,14 +44,11 @@ internal class FollowerSearchMenu(
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(8))
+            clipToPadding = false
+            clipChildren = false
         }
         fun group(label: Int, options: List<Pair<Int, Int>>, selected: Int): RadioGroup {
-            content.addView(AppCompatTextView(context).apply {
-                setText(label)
-                setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Subhead)
-                setPadding(0, dp(12), 0, dp(4))
-                ViewCompat.setAccessibilityHeading(this, true)
-            })
+            content.addFilterSectionTitle(label)
             return RadioGroup(context).apply {
                 orientation = RadioGroup.VERTICAL
                 options.forEach { (optionId, labelId) ->
@@ -85,6 +90,7 @@ internal class FollowerSearchMenu(
         // Dialog focus may hide the IME; keep the in-list search and its query alive.
         search.onSearchMenuVisibilityChanged(true)
         window.show()
+        applySettingsFilterBlur(window)
         window.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
             sort.check(R.id.follower_sort_count)
             minimum.reset()
@@ -106,11 +112,89 @@ internal class FollowerSearchMenu(
             imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(
                 if (filters.activeCount > 0) R.color.oneui_accent else R.color.oneui_text_primary))
         }
-        search.findViewById<android.widget.ImageView>(androidx.appcompat.R.id.search_button).apply {
+        search.findViewById<ImageView>(androidx.appcompat.R.id.search_button).apply {
             imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(
                 if (filters.activeCount > 0) R.color.oneui_accent else R.color.oneui_text_primary))
             contentDescription = context.getString(R.string.top_followers_browser_search) +
                 if (filters.activeCount > 0) ", $description" else ""
         }
     }
+}
+
+/**
+ * Sesl AlertDialog.applyBlurBGToBasicAlertDialog: window blur on the parent panel,
+ * radius 300, with the light or dark color curve and a 0.18 dim.
+ */
+private fun applySettingsFilterBlur(dialog: AlertDialog) {
+    val panel = dialog.findViewById<View>(androidx.appcompat.R.id.parentPanel) ?: return
+    val night = panel.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val curve = if (night) floatArrayOf(0.7f, -15f, 0f, 235f, 36.7f, 87.7f)
+        else floatArrayOf(0.75f, 25f, 15f, 235f, 214.6f, 252.8f)
+    val radius = 26f * panel.resources.displayMetrics.density
+    val applied = runCatching {
+        val builderClass = Class.forName("android.view.SemBlurInfo\$Builder")
+        val intType = Int::class.javaPrimitiveType!!
+        val floatType = Float::class.javaPrimitiveType!!
+        val builder = builderClass.getConstructor(intType).newInstance(0)
+        fun method(name: String, hidden: String, vararg types: Class<*>) =
+            runCatching { builderClass.getMethod(name, *types) }.getOrElse {
+                builderClass.getDeclaredMethod(hidden, *types).apply { isAccessible = true }
+            }
+        method("setRadius", "hidden_setRadius", intType).invoke(builder, 300)
+        method("setColorCurve", "setColorCurve", floatType, floatType, floatType, floatType, floatType, floatType)
+            .invoke(builder, curve[0], curve[1], curve[2], curve[3], curve[4], curve[5])
+        method("setBackgroundCornerRadius", "hidden_setBackgroundCornerRadius", floatType).invoke(builder, radius)
+        val build = method("build", "hidden_build")
+        val blurInfo = build.invoke(builder)
+        val blurClass = Class.forName("android.view.SemBlurInfo")
+        View::class.java.getMethod("semSetBlurInfo", blurClass).invoke(panel, blurInfo)
+        true
+    }.getOrDefault(false)
+    if (applied) {
+        panel.background = null
+        dialog.window?.let { win ->
+            val bg = win.decorView.background?.mutate()
+            if (bg is android.graphics.drawable.InsetDrawable) {
+                (bg.drawable as? android.graphics.drawable.GradientDrawable)?.setColor(android.graphics.Color.TRANSPARENT)
+            } else {
+                win.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            }
+            win.setDimAmount(0.18f)
+        }
+    }
+}
+
+/** SecSettings sec_filter_order_dialog section title: 13sp semibold label and a dotted rule. */
+internal fun ViewGroup.addFilterSectionTitle(label: Int) {
+    val context = context
+    fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    val row = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        minimumHeight = dp(36)
+        clipChildren = false
+    }
+    row.addView(AppCompatTextView(context).apply {
+        setText(label)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(context.getColor(R.color.oneui_text_secondary))
+        gravity = Gravity.CENTER_VERTICAL
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        if (Build.VERSION.SDK_INT >= 28) typeface = Typeface.create(typeface, 600, false)
+        ViewCompat.setAccessibilityHeading(this, true)
+    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        gravity = Gravity.CENTER_VERTICAL
+    })
+    val rule = LinearLayout(context).apply { clipChildren = false }
+    rule.addView(ImageView(context).apply {
+        setImageResource(R.drawable.filter_section_divider)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+        marginStart = dp(16)
+        // Dialog content is padded 24dp. Samsung ends this rule 10dp from the dialog edge.
+        marginEnd = dp(10) - dp(24)
+    })
+    row.addView(rule, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+    addView(row, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 }

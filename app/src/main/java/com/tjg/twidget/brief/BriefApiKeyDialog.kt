@@ -33,9 +33,9 @@ object BriefApiKeyDialog {
     ): AlertDialog {
         if (method != "gemini") {
             if (method == "chatgpt") {
-                return AlertDialog.Builder(activity).setTitle("Connect ChatGPT")
-                    .setMessage("Sign in to ChatGPT to use your plan for Briefs and tweet reviews.")
-                    .setPositiveButton("Continue with ChatGPT") { _, _ -> activity.startActivity(Intent(activity, BriefChatGptActivity::class.java)) }
+                return AlertDialog.Builder(activity).setTitle(R.string.brief_chatgpt_connect_title)
+                    .setMessage(activity.getString(R.string.brief_chatgpt_connect_message, activity.getString(R.string.brief_title)))
+                    .setPositiveButton(R.string.brief_chatgpt_continue) { _, _ -> activity.startActivity(Intent(activity, BriefChatGptActivity::class.java)) }
                     .setNegativeButton(android.R.string.cancel, null).show()
             }
             val input = EditText(activity).apply {

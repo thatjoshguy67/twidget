@@ -4,6 +4,27 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
 
+/** Ignore stationary samples and small pointer jitter while a dashboard card is held. */
+internal class DragHapticMotion(private val minimumTravel: Float) {
+    private var anchorX = Float.NaN
+    private var anchorY = Float.NaN
+
+    fun reset() {
+        anchorX = Float.NaN
+        anchorY = Float.NaN
+    }
+
+    fun moved(x: Float, y: Float): Boolean {
+        val hasAnchor = !anchorX.isNaN()
+        val dx = x - anchorX
+        val dy = y - anchorY
+        if (hasAnchor && dx * dx + dy * dy < minimumTravel * minimumTravel) return false
+        anchorX = x
+        anchorY = y
+        return hasAnchor
+    }
+}
+
 /** Haptic output for a slider, independent of its value mapping and visual snapping. */
 internal class SliderHapticState(
     private val continuous: Boolean,

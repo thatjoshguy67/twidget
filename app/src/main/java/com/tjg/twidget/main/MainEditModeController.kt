@@ -102,14 +102,14 @@ internal class MainEditModeController(private val activity: MainActivity) {
         draggedCardSpan = span
         dragPreviewOrder = dragInitialState!!.order.let { if (card.id in it) it else it + card.id }
     }
-    fun previewMoveDashboardCard(draggedId: String, targetId: String, after: Boolean) {
-        if (draggedCardId != draggedId) return
-        val order = dragPreviewOrder ?: return
+    fun previewMoveDashboardCard(draggedId: String, targetId: String, after: Boolean): Boolean {
+        if (draggedCardId != draggedId) return false
+        val order = dragPreviewOrder ?: return false
         val next = reorderDashboardCards(order, draggedId, targetId, after)
-        if (next == order) return
+        if (next == order) return false
         dragPreviewOrder = next
         activity.dashboardBinder.applyCardOrder(next)
-        TwidgetHaptics.selection(activity.findViewById(R.id.dashboard_content))
+        return true
     }
     fun finishDashboardDrag(commit: Boolean) {
         val id = draggedCardId ?: return

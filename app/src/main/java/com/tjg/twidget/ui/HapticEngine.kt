@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -397,6 +398,7 @@ internal object HapticEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
     private val dynamicRateLimit = HapticRateLimit(DYNAMIC_INTERVAL_NANOS)
+    private var activeEffectOwner: Any? = null
 
     @Volatile
     private var dynamicResumeNanos = 0L
@@ -555,6 +557,7 @@ internal object HapticEngine {
         forceFallback: Boolean = false,
         viewEnabled: Boolean = true,
         preview: Boolean = false,
+        shortPulse: Boolean = false,
     ) {
         if (scale <= 0f || !isTouchFeedbackPermitted(context, viewEnabled, preview)) return
         if (!preview && feedbackLevel(context) != HapticFeedbackLevel.EXPRESSIVE) return
@@ -568,11 +571,18 @@ internal object HapticEngine {
         val effect = if (!forceFallback && Build.VERSION.SDK_INT >= 30 &&
             HapticPatternRepository.PRIMITIVE_LOW_TICK in supportedPrimitives(context)
         ) {
-            buildComposition(pattern.withScaleOverride(clamped))
+            val scaled = pattern.withScaleOverride(clamped)
+            buildComposition(if (shortPulse) scaled.copy(steps = scaled.steps.take(1)) else scaled)
         } else {
             // A motor that only supports on/off cannot reproduce a changing texture.
             if (!hasAmplitudeControl(context)) return
-            val waveform = pattern.waveformFallback?.scaled(clamped / pattern.steps.first().scale) ?: return
+            val fallbackPattern = if (shortPulse) {
+                HapticPatternRepository.primitivePattern(HapticPatternRepository.PRIMITIVE_TICK)
+            } else {
+                pattern
+            }
+            val waveform = fallbackPattern.waveformFallback
+                ?.scaled(clamped / fallbackPattern.steps.first().scale) ?: return
             VibrationEffect.createWaveform(waveform.timings, waveform.amplitudes, -1)
         }
         vibrateDynamicAsync(vib, effect)
@@ -589,10 +599,39 @@ internal object HapticEngine {
         vibrateAsync(vib, effect, if (pauseDynamicFeedback) DYNAMIC_PAUSE_NANOS else 0L)
     }
 
+    fun vibrateCancellable(context: Context, effect: VibrationEffect): () -> Unit {
+        val vib = vibrator(context)?.takeIf { it.hasVibrator() } ?: return {}
+        val owner = Any()
+        val cancelled = AtomicBoolean()
+        scope.launch {
+            mutex.withLock {
+                if (!cancelled.get()) {
+                    vibrateNow(vib, effect, owner)
+                    pauseDynamicFeedback()
+                }
+            }
+        }
+        return {
+            if (cancelled.compareAndSet(false, true)) {
+                scope.launch {
+                    mutex.withLock {
+                        if (activeEffectOwner === owner) {
+                            activeEffectOwner = null
+                            runCatching { vib.cancel() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fun cancel(context: Context) {
         val vib = vibrator(context)?.takeIf { it.hasVibrator() } ?: return
         scope.launch {
-            mutex.withLock { runCatching { vib.cancel() } }
+            mutex.withLock {
+                activeEffectOwner = null
+                runCatching { vib.cancel() }
+            }
         }
     }
 
@@ -705,7 +744,8 @@ internal object HapticEngine {
     }
 
     @Suppress("DEPRECATION")
-    private fun vibrateNow(vibrator: Vibrator, effect: VibrationEffect) {
+    private fun vibrateNow(vibrator: Vibrator, effect: VibrationEffect, owner: Any? = null) {
+        activeEffectOwner = owner
         runCatching {
             if (Build.VERSION.SDK_INT >= 33) {
                 vibrator.vibrate(

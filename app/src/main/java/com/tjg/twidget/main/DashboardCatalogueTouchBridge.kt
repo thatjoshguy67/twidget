@@ -8,7 +8,6 @@ import android.view.WindowManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.tjg.twidget.R
 import com.tjg.twidget.ui.DashboardRecyclerView
-import com.tjg.twidget.ui.TwidgetHaptics
 
 /** Keep the catalogue's touch window alive while its card joins the native grid. */
 internal class DashboardCatalogueTouchBridge(
@@ -101,7 +100,6 @@ internal class DashboardCatalogueTouchBridge(
             if (Build.VERSION.SDK_INT >= 31) setBackgroundBlurRadius(0)
             setBackgroundDrawableResource(android.R.color.transparent)
         }
-        TwidgetHaptics.dragPickup(grid)
         return true
     }
 

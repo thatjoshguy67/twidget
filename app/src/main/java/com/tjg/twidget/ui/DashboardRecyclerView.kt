@@ -48,6 +48,7 @@ class DashboardRecyclerView @JvmOverloads constructor(context: Context, attrs: A
         removeCallbacks(heldFling)
     }
     private var heldEvent: MotionEvent? = null
+    private val dragHapticMotion = DragHapticMotion(2f * resources.displayMetrics.density)
     internal var isHoldingCard = false
         private set
     internal val isScrollingHeldCard get() = scrollPointer != -1 || !heldScroller.isFinished
@@ -56,10 +57,15 @@ class DashboardRecyclerView @JvmOverloads constructor(context: Context, attrs: A
     internal fun beginCardDrag() {
         isHoldingCard = true
         scrollPointer = -1
+        dragHapticMotion.reset()
+        HapticEngine.pauseDynamicFeedback()
     }
 
     internal fun endCardDrag() {
-        if (isHoldingCard) stopScroll()
+        if (isHoldingCard) {
+            HapticEngine.discardPendingDynamicFeedback()
+            stopScroll()
+        }
         isHoldingCard = false
         scrollPointer = -1
         dragVelocity?.recycle()
@@ -180,6 +186,11 @@ class DashboardRecyclerView @JvmOverloads constructor(context: Context, attrs: A
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             swallowRemainingPointers = action == MotionEvent.ACTION_UP && event.pointerCount > 1
             endCardDrag()
+        } else if (isHoldingCard && event.actionMasked == MotionEvent.ACTION_MOVE &&
+            dragHapticMotion.moved(coords.x, coords.y)
+        ) {
+            // Reordering above can reserve a quiet window before this motion sample is played.
+            TwidgetHaptics.dynamicTexture(this, scale = 0.15f, shortPulse = true)
         }
         return handled
     }

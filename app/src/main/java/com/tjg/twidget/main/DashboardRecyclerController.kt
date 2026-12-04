@@ -1,8 +1,10 @@
 package com.tjg.twidget.main
 
+import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -11,9 +13,11 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.reflect.view.SeslHapticFeedbackConstantsReflector
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.DashboardRecyclerView
+import com.tjg.twidget.ui.HapticEngine
 import com.tjg.twidget.ui.TwidgetHaptics
 
 /** Owns the native list and its provisional drag order; saved state changes only on commit. */
@@ -32,6 +36,12 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
     private var footerAdapter: ChromeAdapter? = null
     private val cards = CardAdapter()
     private val landingPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val seslReorderHaptic = hasSeslReorderHaptic()
+
+    // Query the same firmware index as our pinned SESL ItemTouchHelper before adding any fallback tick.
+    @SuppressLint("RestrictedApi")
+    private fun hasSeslReorderHaptic(): Boolean =
+        runCatching { SeslHapticFeedbackConstantsReflector.semGetVibrationIndex(41) >= 0 }.getOrDefault(false)
 
     val cardIds: List<String> get() = items.map { it.id }
     val isDragging get() = dragging != null || incomingCard != null
@@ -98,9 +108,14 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         override fun onMove(view: RecyclerView, from: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder): Boolean {
             val source = (from as? CardHolder)?.cardId ?: return false
             val target = (to as? CardHolder)?.cardId ?: return false
-            activity.editModeController.previewMoveDashboardCard(source, target,
-                after = from.bindingAdapterPosition < to.bindingAdapterPosition)
-            return true
+            val moved = activity.editModeController.previewMoveDashboardCard(
+                source, target, after = from.bindingAdapterPosition < to.bindingAdapterPosition,
+            )
+            if (moved) {
+                if (seslReorderHaptic) HapticEngine.pauseDynamicFeedback()
+                else TwidgetHaptics.selection(view)
+            }
+            return moved
         }
         override fun onMoved(view: RecyclerView, source: RecyclerView.ViewHolder, from: Int,
             target: RecyclerView.ViewHolder, to: Int, x: Int, y: Int) {
@@ -268,6 +283,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         edgeScrollRamp.reset()
         edgeScrollRemainder = 0f
         touch.startDrag(holder)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) TwidgetHaptics.dragPickup(wrapper)
         lastDragScrollTime = android.os.SystemClock.uptimeMillis()
         view.postOnAnimation(dragScroll)
         return true

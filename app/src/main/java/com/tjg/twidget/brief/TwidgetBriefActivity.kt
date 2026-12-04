@@ -1531,7 +1531,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         scroll.post {
             if (isFinishing || isDestroyed || generation != entranceGeneration) return@post
             contentHapticsEnabled = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            var revealHapticStarted = false
             var pendingSummaryText = 2
             val summaryTextReady = {
                 if (generation == entranceGeneration && --pendingSummaryText == 0) {
@@ -1555,18 +1554,16 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             }
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title)
                 .startNowBriefTitleMotion(TITLE_DELAY_MS, onEnd = finished, onTextReady = summaryTextReady,
-                    onRevealProgress = { progress, remainingMs ->
-                    if (contentHapticsEnabled && generation == entranceGeneration && scroll.isShown && scroll.alpha > .01f &&
-                        ValueAnimator.areAnimatorsEnabled() && hasWindowFocus() &&
-                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        if (!revealHapticStarted && remainingMs > 0) {
-                            revealHapticStarted = true
+                    onRevealCue = { availableMs ->
+                        if (contentHapticsEnabled && generation == entranceGeneration && scroll.isShown && scroll.alpha > .01f &&
+                            ValueAnimator.areAnimatorsEnabled() && hasWindowFocus() &&
+                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                             cancelContentHaptic?.invoke()
-                            cancelContentHaptic = com.tjg.twidget.ui.TwidgetHaptics.animationReveal(
-                                findViewById(R.id.brief_root), remainingMs, progress)
-                        }
-                    }
-                })
+                            cancelContentHaptic = com.tjg.twidget.ui.TwidgetHaptics.briefReveal(
+                                findViewById(R.id.brief_root), availableMs)
+                            true
+                        } else false
+                    })
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body)
                 .startNowBriefMotion(COPY_DELAY_MS, onTextReady = summaryTextReady) {
                     sections.forEach { section ->

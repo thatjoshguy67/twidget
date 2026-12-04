@@ -1,30 +1,30 @@
 package com.tjg.twidget.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnimationHapticRampTest {
-    @Test fun revealSpansTheRemainingAnimationAndEndsInSilence() {
-        for (duration in listOf(1L, 19L, 4377L, 8754L)) {
-            for (controlled in listOf(true, false)) {
-                val envelope = AnimationHapticRamp.reveal(duration, .1f, controlled)
-                assertEquals(duration, envelope.timings.sum())
-                assertEquals(envelope.timings.size, envelope.amplitudes.size)
-                assertTrue(envelope.timings.all { it > 0 })
-                assertEquals(0, envelope.amplitudes.last())
-            }
+    @Test fun briefAccentFitsTheVisualTransitionAndSkipsLateFrames() {
+        assertNull(AnimationHapticRamp.reveal(63, 46))
+        for (available in listOf(64L, 119L, 4377L, 8754L)) {
+            val envelope = checkNotNull(AnimationHapticRamp.reveal(available, 46))
+            assertEquals(available.coerceAtMost(220), envelope.timings.sum())
+            assertEquals(envelope.timings.size, envelope.amplitudes.size)
+            assertTrue(envelope.timings.all { it > 0 })
+            assertEquals(0, envelope.amplitudes.first())
+            assertEquals(0, envelope.amplitudes.last())
         }
     }
 
-    @Test fun revealRisesThenFadesAndLateStartsDoNotRestartTheRise() {
-        val full = AnimationHapticRamp.reveal(4500, 0f, true).amplitudes
-        assertTrue(full.max() > full.first())
-        assertTrue(full[full.size * 3 / 4] > 20)
-        assertEquals(0, full.last())
-        val tail = AnimationHapticRamp.reveal(900, .8f, true).amplitudes.toList()
-        assertTrue(tail.zipWithNext().all { (a, b) -> a >= b })
-        assertEquals(0, tail.last())
+    @Test fun briefAccentHasAQuietAttackAndRelease() {
+        val amplitudes = checkNotNull(AnimationHapticRamp.reveal(4500, 46)).amplitudes.toList()
+        val peak = amplitudes.indexOf(amplitudes.max())
+        assertTrue(amplitudes[peak] in 44..46)
+        assertTrue(amplitudes[1] <= 2)
+        assertTrue(amplitudes.take(peak + 1).zipWithNext().all { (a, b) -> a <= b })
+        assertTrue(amplitudes.drop(peak).zipWithNext().all { (a, b) -> a >= b })
     }
 
     @Test fun envelopeMatchesAnimationDurationIncludingRemaindersAndSpeedScaling() {

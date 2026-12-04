@@ -1,10 +1,22 @@
 package com.tjg.twidget.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DynamicHapticsTest {
+    @Test fun dashboardDragOnlyPulsesForMeaningfulPrimaryPointerTravel() {
+        val motion = DragHapticMotion(minimumTravel = 2f)
+        assertFalse(motion.moved(20f, 30f))
+        assertFalse(motion.moved(20f, 30f))
+        assertFalse(motion.moved(20.6f, 30.8f))
+        assertTrue(motion.moved(21.5f, 31.5f))
+        assertFalse(motion.moved(21.5f, 31.5f))
+        motion.reset()
+        assertFalse(motion.moved(100f, 200f))
+    }
+
     @Test fun continuousSliderTicksOnceOnEntryAndAgainAfterLeavingTheBookend() {
         var ticks = 0
         val pulses = mutableListOf<Float>()

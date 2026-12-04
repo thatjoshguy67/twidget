@@ -3,6 +3,8 @@ package com.tjg.twidget.ui
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
+import android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+import android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
 import android.view.View
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
@@ -59,15 +61,33 @@ internal object TwidgetHaptics {
         return { HapticEngine.cancel(context) }
     }
 
-    /** The caller supplies the visible animation's remaining, speed-scaled duration. */
-    fun animationReveal(view: View, durationMs: Long, startProgress: Float): () -> Unit {
+    /** A single accent during the visible Brief title transition. */
+    fun briefReveal(view: View, availableMs: Long): () -> Unit {
         val context = view.context
-        if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
-        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
-        if (!HapticEngine.hasVibrator(context)) return {}
-        val envelope = AnimationHapticRamp.reveal(durationMs, startProgress, HapticEngine.hasAmplitudeControl(context))
-        HapticEngine.vibrateEffect(context, VibrationEffect.createWaveform(envelope.timings, envelope.amplitudes, -1))
-        return { HapticEngine.cancel(context) }
+        if (availableMs < 64 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
+        val level = HapticEngine.feedbackLevel(context)
+        if (level.value < HapticFeedbackLevel.DEFAULT.value) return {}
+        val expressive = level == HapticFeedbackLevel.EXPRESSIVE
+        if (!forceWaveforms(context) && Build.VERSION.SDK_INT >= 31) {
+            val supported = HapticEngine.supportedPrimitives(context)
+            if (PRIMITIVE_QUICK_RISE in supported && PRIMITIVE_QUICK_FALL in supported) {
+                val durations = runCatching {
+                    HapticEngine.vibrator(context)?.getPrimitiveDurations(PRIMITIVE_QUICK_RISE, PRIMITIVE_QUICK_FALL)
+                }.getOrNull()
+                if (durations?.size == 2 && durations.all { it > 0 } && durations.sum() <= availableMs.coerceAtMost(280)) {
+                    val effect = VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_QUICK_RISE, if (expressive) 0.32f else 0.23f)
+                        .addPrimitive(PRIMITIVE_QUICK_FALL, if (expressive) 0.22f else 0.16f)
+                        .compose()
+                    return HapticEngine.vibrateCancellable(context, effect)
+                }
+            }
+        }
+        if (!HapticEngine.hasAmplitudeControl(context)) return {}
+        val envelope = AnimationHapticRamp.reveal(availableMs, if (expressive) 63 else 46) ?: return {}
+        return HapticEngine.vibrateCancellable(
+            context, VibrationEffect.createWaveform(envelope.timings, envelope.amplitudes, -1),
+        )
     }
 
     /** Plays any semantic MSDL [HapticInteraction] token (used by debug playground and actions). */
@@ -197,18 +217,23 @@ internal object TwidgetHaptics {
         platformCue(view, HapticFeedbackConstantsCompat.DRAG_START)
     }
 
-    fun dynamicTexture(view: View, scale: Float, preview: Boolean = false) {
+    fun dynamicTexture(view: View, scale: Float, preview: Boolean = false, shortPulse: Boolean = false) {
         HapticEngine.playDynamicTexture(
             context = view.context,
             scale = scale,
             forceFallback = forceWaveforms(view.context),
             viewEnabled = view.isHapticFeedbackEnabled,
             preview = preview,
+            shortPulse = shortPulse,
         )
     }
 
     fun selection(view: View) {
         platformCue(view, HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK)
+    }
+
+    fun segmentTick(view: View) {
+        platformCue(view, HapticFeedbackConstantsCompat.SEGMENT_TICK)
     }
 
     fun confirm(view: View) {

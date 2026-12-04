@@ -116,10 +116,10 @@ class NowBriefSubtitleMotionView @JvmOverloads constructor(
         onEnd: (() -> Unit)? = null,
         onBeforeEnd: (() -> Unit)? = null,
         beforeEndLeadMs: Long = 0L,
-        onRevealProgress: ((Float, Long) -> Unit)? = null,
+        onRevealCue: ((Long) -> Boolean)? = null,
         onTextReady: (() -> Unit)? = null,
     ) {
-        startMotion(startDelayMs, onEnd, onBeforeEnd, beforeEndLeadMs, onRevealProgress, onTextReady)
+        startMotion(startDelayMs, onEnd, onBeforeEnd, beforeEndLeadMs, onRevealCue, onTextReady)
     }
 
     private fun startMotion(
@@ -127,7 +127,7 @@ class NowBriefSubtitleMotionView @JvmOverloads constructor(
         onEnd: (() -> Unit)? = null,
         onBeforeEnd: (() -> Unit)? = null,
         beforeEndLeadMs: Long = 0L,
-        onRevealProgress: ((Float, Long) -> Unit)? = null,
+        onRevealCue: ((Long) -> Boolean)? = null,
         onTextReady: (() -> Unit)? = null,
     ) {
         animator?.cancel()
@@ -158,6 +158,7 @@ class NowBriefSubtitleMotionView @JvmOverloads constructor(
                 android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         var beforeEndStarted = false
         var textReady = false
+        var revealCueSent = false
         val beforeEndRunnable = Runnable {
             beforeEndStarted = true
             onBeforeEnd?.invoke()
@@ -168,8 +169,6 @@ class NowBriefSubtitleMotionView @JvmOverloads constructor(
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener { animation ->
                 val elapsed = animation.currentPlayTime
-                onRevealProgress?.invoke((elapsed.toFloat() / totalDuration).coerceIn(0f, 1f),
-                    ((totalDuration - elapsed).coerceAtLeast(0L) * durationScale).toLong())
                 val shaderProgress = if (profile.shaderFlowDurationMs != null) {
                     SHADER_INTERPOLATOR.getInterpolation((elapsed.toFloat() / shaderFlowDuration).coerceIn(0f, 1f))
                 } else {
@@ -189,6 +188,10 @@ class NowBriefSubtitleMotionView @JvmOverloads constructor(
                         shaderProgress,
                         textRevealProgress,
                     )
+                }
+                if (onRevealCue != null && !revealCueSent && elapsed in textRevealStart until characterRevealDuration) {
+                    val availableMs = ((characterRevealDuration - elapsed) * durationScale).toLong()
+                    revealCueSent = onRevealCue(availableMs)
                 }
                 if (!textReady && elapsed >= characterRevealDuration) {
                     textReady = true

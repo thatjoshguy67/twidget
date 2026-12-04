@@ -3,6 +3,7 @@ package com.tjg.twidget.widget
 import android.view.View
 import androidx.appcompat.widget.SeslSeekBar
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetHaptics
 import kotlin.math.abs
 
 /** Shared opacity control used by widget configuration and Appearance defaults. */
@@ -37,6 +38,7 @@ internal object WidgetOpacityControl {
             override fun onProgressChanged(seekBar: SeslSeekBar, progress: Int, fromUser: Boolean) {
                 updateVisuals()
                 onChanged(presets[progress.coerceIn(presets.indices)])
+                if (fromUser) TwidgetHaptics.segmentTick(seekBar)
             }
             override fun onStartTrackingTouch(seekBar: SeslSeekBar) = Unit
             override fun onStopTrackingTouch(seekBar: SeslSeekBar) = Unit

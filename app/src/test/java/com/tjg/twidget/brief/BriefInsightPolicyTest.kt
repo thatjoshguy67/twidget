@@ -57,10 +57,10 @@ class BriefInsightPolicyTest {
         assertNull(BriefInsightPolicy.topic(data(tagged.map { it.copy(text = "No subject tag") } + others), strings, now))
         assertNull(BriefInsightPolicy.topic(data(tagged + others.map { it.copy(timestamp = now - 6 * day) }), strings, now))
     }
-    @Test fun experimentRequiresAnObservedPatternAndOnlyOpensTheComposer() {
+    @Test fun experimentRequiresAnObservedPatternAndHasNoComposerAction() {
         val comparison = data((1..3).map { post("text$it") } + (1..3).map { post("image$it", 200, image = true) })
         val card = BriefInsightPolicy.experiment(comparison, strings, now)!!
-        assertEquals(BriefCardAction.COMPOSE_TWEET, card.action)
+        assertEquals(BriefCardAction.NONE, card.action)
         assertTrue(card.body.contains("not a guaranteed outcome"))
         assertNull(BriefInsightPolicy.experiment(data(listOf(post("a"))), strings, now))
     }

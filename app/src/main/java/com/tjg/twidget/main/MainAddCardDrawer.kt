@@ -118,7 +118,14 @@ internal class MainAddCardDrawer(
         }
     }
 
-    fun show() {
+    private var onDismissCallback: (() -> Unit)? = null
+
+    fun dismiss() {
+        dialog.dismiss()
+    }
+
+    fun show(onDismiss: (() -> Unit)? = null) {
+        onDismissCallback = onDismiss
         val root = LinearLayout(activity).apply {
             transitionName = "catalogue_root"
             orientation = LinearLayout.VERTICAL
@@ -126,7 +133,12 @@ internal class MainAddCardDrawer(
             clipToOutline = true
         }
         drawerRoot = root
-        dialog.setOnDismissListener { heightAnimator?.cancel(); dragTouch.dispose() }
+        dialog.setOnDismissListener {
+            heightAnimator?.cancel()
+            dragTouch.dispose()
+            onDismissCallback?.invoke()
+            onDismissCallback = null
+        }
         root.contentDescription = activity.getString(R.string.add_cards_title)
         root.addView(View(activity).apply {
             background = rounded((activity.getColor(R.color.oneui_text_primary) and 0x00ffffff) or 0x4d000000, 2)

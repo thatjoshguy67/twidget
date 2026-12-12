@@ -1,5 +1,6 @@
 package com.tjg.twidget.analytics
 
+import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.core.AnalyticsPaging
 import com.tjg.twidget.core.HttpTransport
@@ -54,13 +55,13 @@ internal object WeeklyTimelineRepository {
             }
             val root = JSONObject(body)
             if (root.optInt("code", 200) >= 400) {
-                throw IllegalStateException(root.optString("message", "FxTwitter analytics failed"))
+                throw IllegalStateException(root.optStringOrEmpty("message").ifBlank { "FxTwitter analytics failed" })
             }
             pages++
             val results = root.optJSONArray("results") ?: JSONArray()
             val page = List(results.length()) { index -> results.optJSONObject(index) }.filterNotNull()
             page.forEach { status ->
-                val id = status.optString("id")
+                val id = status.optStringOrEmpty("id")
                 if (statuses.size < MAX_ANALYTICS_STATUSES && (id.isBlank() || seenIds.add(id))) {
                     statuses += status
                 }
@@ -71,7 +72,7 @@ internal object WeeklyTimelineRepository {
                 page.map(AnalyticsClient::fxTimestamp),
                 weekAgo,
             )
-            val nextCursor = root.optJSONObject("cursor")?.optString("bottom").orEmpty()
+            val nextCursor = root.optJSONObject("cursor")?.optStringOrEmpty("bottom").orEmpty()
             if (reachedWindowBoundary || nextCursor.isBlank()) {
                 cursor = ""
                 break

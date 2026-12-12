@@ -182,7 +182,7 @@ class AboutActivity : FoldablePopOverActivity() {
                 MENU_DEBUG -> UpdateChannel.DEBUG
                 else -> UpdateChannel.STABLE
             }
-            getPreferences(MODE_PRIVATE).edit()
+            getSharedPreferences(ABOUT_PREFS, MODE_PRIVATE).edit()
                 .putString(PREF_UPDATE_CHANNEL, channel.name)
                 .remove(PREF_BETA_RELEASES)
                 .apply()
@@ -249,13 +249,24 @@ class AboutActivity : FoldablePopOverActivity() {
     private fun applySystemBarInsets() {
         val root = findViewById<View>(R.id.about_root)
         val appBar = findViewById<AppBarLayout>(R.id.about_app_bar)
+        val content = findViewById<View>(R.id.about_content)
+        val baseBottomPadding = content.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             // Keep the root (and its scroll fade) edge-to-edge so the transparent
             // status bar always reflects the current background. Only the app bar
             // content needs to start below the status icons.
-            view.setPadding(bars.left, 0, bars.right, 0)
-            appBar.setPadding(0, bars.top, 0, 0)
+            view.setPadding(safe.left, 0, safe.right, 0)
+            appBar.setPadding(0, safe.top, 0, 0)
+            content.setPadding(
+                content.paddingLeft,
+                content.paddingTop,
+                content.paddingRight,
+                baseBottomPadding + maxOf(safe.bottom, ime.bottom),
+            )
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -733,6 +744,7 @@ class AboutActivity : FoldablePopOverActivity() {
     }
 
     companion object {
+        private const val ABOUT_PREFS = "AboutActivity"
         private const val EXTRA_INSTALL_VERSION = "install_update_version"
 
         fun installUpdateIntent(context: Context, version: String): Intent =
@@ -741,7 +753,7 @@ class AboutActivity : FoldablePopOverActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         internal fun savedUpdateChannel(context: Context): UpdateChannel {
-            val preferences = context.getSharedPreferences("AboutActivity", MODE_PRIVATE)
+            val preferences = context.getSharedPreferences(ABOUT_PREFS, MODE_PRIVATE)
             val installedVersion = context.packageManager
                 .getPackageInfo(context.packageName, 0)
                 .versionName

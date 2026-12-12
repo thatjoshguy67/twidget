@@ -51,14 +51,14 @@ class TwidgetBriefWidget : AppWidgetProvider() {
             val account = TwidgetStore.settings(context).username
             val snapshot = if (account.isNotBlank()) BriefEngine.rebuild(context, account) else null
             val options = manager.getAppWidgetOptions(id)
-            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 352)
-            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 175)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 352
+            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: 175
             val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val width = if (!TwidgetFonts.hasSystemOneUiSans && landscape) {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minWidth)
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).takeIf { it > 0 } ?: minWidth
             } else minWidth
             val height = if (!TwidgetFonts.hasSystemOneUiSans && !landscape) {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minHeight)
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: minHeight
             } else minHeight
 
             val celebration = com.tjg.twidget.main.MilestoneCelebration.widgetTrigger(context, account, id)
@@ -141,8 +141,7 @@ class TwidgetBriefWidget : AppWidgetProvider() {
                     if (Build.VERSION.SDK_INT >= 31) R.drawable.widget_brief_host_surface
                     else if (settings.style == WidgetStyle.MATERIAL) R.drawable.widget_material_surface
                     else if (oneRow) R.drawable.widget_brief_pill_surface else R.drawable.widget_brief_card_surface)
-                // Keep this identical to Followers: tint the existing rounded
-                // drawable because One UI owns the blur behind that surface.
+                // The host clips and blurs this surface using its current corner mask.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setWidgetBackgroundTint(context, settings) { backgroundDark ->
                         BriefWidgetDynamicBackground.surfaceColor(context, settings, backgroundDark)

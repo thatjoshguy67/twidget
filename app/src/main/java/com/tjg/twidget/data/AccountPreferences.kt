@@ -30,6 +30,10 @@ internal class AccountPreferences private constructor(
     override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? =
         synchronized(TwidgetStore) { delegate.getStringSet(key(key), defValues) }
     override fun contains(key: String): Boolean = synchronized(TwidgetStore) { delegate.contains(key(key)) }
+    override fun getAll(): MutableMap<String, *> = synchronized(TwidgetStore) {
+        TwidgetStore.recoverAccountMigration(context)
+        delegate.all
+    }
     override fun edit(): SharedPreferences.Editor = Editor()
 
     private inner class Editor : SharedPreferences.Editor {

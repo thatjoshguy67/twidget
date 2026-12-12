@@ -44,7 +44,7 @@ object XApiClient {
             }
         }
         val fresh = exchangeBearer(settings.xApiKey, settings.xApiSecret)
-        TwidgetStore.saveXApiBearer(context, fresh)
+        TwidgetStore.saveXApiBearer(context, fresh, settings)
         return fetchUser(username, fresh)
     }
 

@@ -24,6 +24,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
     private var pendingUndo: Pair<LayoutState, LayoutState>? = null
     private var dragInitialState: LayoutState? = null
     private var resizeInitialState: LayoutState? = null
+    private var addCardDialog: MainAddCardDrawer? = null
     private val interacting get() = draggedCardId != null || resizeInitialState != null
 
     private fun layoutState(): LayoutState {
@@ -152,6 +153,8 @@ internal class MainEditModeController(private val activity: MainActivity) {
         }
     }
     fun cancelInteractions() {
+        addCardDialog?.dismiss()
+        addCardDialog = null
         finishDashboardDrag(false)
         activity.dashboardBinder.dispose()
     }
@@ -194,7 +197,12 @@ internal class MainEditModeController(private val activity: MainActivity) {
         activity.render(refreshRemote = false)
         offerUndo(before, R.string.dashboard_card_removed)
     }
-    fun showAddCardDialog() { MainAddCardDrawer(activity, this).show() }
+    fun showAddCardDialog() {
+        addCardDialog?.dismiss()
+        val dialog = MainAddCardDrawer(activity, this)
+        addCardDialog = dialog
+        dialog.show { if (addCardDialog === dialog) addCardDialog = null }
+    }
     fun availableDashboardCards(): List<DashboardCardType> = TwidgetStore.DEFAULT_DASHBOARD_CARDS
         .mapNotNull(DashboardCardType::fromId)
         .filter { !it.requiresAnalyticsImport() || hasAnalyticsImport() }

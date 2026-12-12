@@ -1,5 +1,9 @@
 package com.tjg.twidget.core
 
+import org.json.JSONObject
+
+internal fun JSONObject.optStringOrEmpty(key: String): String = if (isNull(key)) "" else optString(key, "")
+
 internal sealed class JsonValue {
     data class ObjectValue(val values: Map<String, JsonValue>) : JsonValue() {
         fun string(name: String): String = (values[name] as? StringValue)?.value

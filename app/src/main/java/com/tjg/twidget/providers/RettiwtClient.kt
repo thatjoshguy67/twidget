@@ -15,32 +15,38 @@ import java.nio.charset.StandardCharsets
 
 object RettiwtClient {
     fun refresh(context: Context, accountUsername: String = TwidgetStore.settings(context).username, forceSharedHistory: Boolean = false): ProfileStats {
-        val generation = TwidgetStore.accountGeneration(context, accountUsername)
-        val previous = TwidgetStore.currentStats(context, accountUsername)
-        val attempt = runCatching { refreshProfile(context, accountUsername, previous.userId) }
+        val requested = TwidgetStore.canonicalAccount(context, accountUsername)
+        val generation = TwidgetStore.accountGeneration(context, requested)
+        val previous = TwidgetStore.currentStats(context, requested)
+        val settings = TwidgetStore.settings(context)
+        val allowFxFallback = settings.dataSource == TwidgetStore.DATA_SOURCE_DEFAULT
+        val attempt = runCatching { refreshProfile(context, requested, previous.userId, settings) }
         val fetched = attempt.getOrNull()?.let { profile ->
-            if (profile.userId.isNotBlank()) profile else {
+            if (profile.userId.isNotBlank() || !allowFxFallback) profile else {
                 val identity = runCatching { FxTwitterClient.fetchProfile(profile.userName, previous.userId) }.getOrNull()
-                profile.copy(userId = identity?.userId.orEmpty())
+                profile.copy(userId = identity?.takeIf { it.userName.equals(profile.userName, true) }?.userId.orEmpty())
             }
         }
-        val profile = if (previous.userId.isNotBlank() &&
+        val profile = if (allowFxFallback && previous.userId.isNotBlank() &&
             (fetched == null || fetched.userId != previous.userId)) {
             // Resolve the immutable ID when an old handle disappears or is recycled.
             val resolved = FxTwitterClient.fetchProfileById(previous.userId)
-            val refreshed = refreshProfile(context, resolved.userName, previous.userId)
+            val refreshed = refreshProfile(context, resolved.userName, previous.userId, settings)
             require(refreshed.userId.isBlank() || refreshed.userId == previous.userId) {
                 "X account identity changed during refresh. Try again."
             }
             refreshed.copy(userId = previous.userId)
         } else fetched ?: attempt.getOrThrow()
-        val owned = profile.copy(accountGeneration = generation, requestedUsername = accountUsername)
-        val settings = TwidgetStore.settings(context)
-        return HistoryPool.enrich(context, owned, settings, TwidgetStore.bridgeEndpoint(settings), force = forceSharedHistory)
+        require(previous.userId.isBlank() || profile.userId == previous.userId) {
+            "X account identity changed during refresh. Try again."
+        }
+        val owned = profile.copy(accountGeneration = generation, requestedUsername = requested)
+        val latest = TwidgetStore.settings(context)
+        if (!latest.shareHistory || latest.dataSource != settings.dataSource) return owned
+        return HistoryPool.enrich(context, owned, latest, TwidgetStore.bridgeEndpoint(latest), force = forceSharedHistory)
     }
 
-    private fun refreshProfile(context: Context, accountUsername: String, userId: String): ProfileStats {
-        val settings = TwidgetStore.settings(context)
+    private fun refreshProfile(context: Context, accountUsername: String, userId: String, settings: TwidgetSettings): ProfileStats {
         val username = accountUsername.trim().trimStart('@')
         if (username.isBlank()) {
             throw IllegalStateException("Username is required before syncing")
@@ -113,7 +119,8 @@ object RettiwtClient {
 
         if (!useXApi && !useTwitterApis && XApiClient.hasCredentials(settings)) {
             try {
-                return finalize(withAvailableLikes(context, username, XApiClient.fetchProfile(context, username)), username)
+                return finalize(withAvailableLikes(context, username, XApiClient.fetchProfile(context, username),
+                    allowFxFallback = settings.dataSource == TwidgetStore.DATA_SOURCE_DEFAULT), username)
             } catch (error: Exception) {
                 lastError = error
             }
@@ -137,17 +144,17 @@ object RettiwtClient {
                 isPrivate = parsed.isPrivate ?: official.isPrivate,
             )
         }
-        runCatching { FxTwitterClient.fetchProfile(parsed.userName, parsed.userId.ifBlank {
-            TwidgetStore.currentStats(context, parsed.userName).userId
-        }) }
-            .getOrNull()
-            ?.takeIf { it.isVerified != null || it.isPrivate != null }
-            ?.let { fx ->
+        if (settings.dataSource == TwidgetStore.DATA_SOURCE_DEFAULT) {
+            val fx = runCatching { FxTwitterClient.fetchProfile(parsed.userName, parsed.userId.ifBlank {
+                TwidgetStore.currentStats(context, parsed.userName).userId
+            }) }.getOrNull()
+            if (fx != null && (fx.isVerified != null || fx.isPrivate != null)) {
                 return parsed.copy(
                     isVerified = parsed.isVerified ?: fx.isVerified,
                     isPrivate = parsed.isPrivate ?: fx.isPrivate,
                 )
             }
+        }
         if (!XApiClient.hasCredentials(settings)) return parsed
         return runCatching {
             val official = XApiClient.fetchProfile(context, parsed.userName)
@@ -175,12 +182,14 @@ object RettiwtClient {
         )
     }
 
-    // X user public_metrics has no profile-wide likes count. Use FxTwitter for
-    // that one field when possible, otherwise retain the last observed value
-    // instead of recording a fabricated drop to zero.
-    private fun withAvailableLikes(context: Context, username: String, official: ProfileStats): ProfileStats {
+    // X user public_metrics has no profile-wide likes count. Retain the last observation
+    // when a direct provider omits it.
+    private fun withAvailableLikes(context: Context, username: String, official: ProfileStats, allowFxFallback: Boolean = false): ProfileStats {
+        if (official.likesKnown) return official
         val previous = TwidgetStore.currentStats(context, username)
-        val live = runCatching { FxTwitterClient.fetchProfile(username, official.userId.ifBlank { previous.userId }) }.getOrNull()
+        val live = if (allowFxFallback) {
+            runCatching { FxTwitterClient.fetchProfile(username, official.userId.ifBlank { previous.userId }) }.getOrNull()
+        } else null
         val likes = MetricProvenance.preferLiveThenPrevious(
             liveValue = live?.likeCount,
             liveKnown = live?.likesKnown == true,

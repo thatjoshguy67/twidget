@@ -1,5 +1,6 @@
 <resources>
     <string name="onboarding_confirm_title">Is this you?</string>
+    <string name="onboarding_add_account_confirm_title">Add this account?</string>
     <string name="onboarding_confirm_yes">Yes</string>
     <string name="onboarding_confirm_no">No, change it</string>
     <string name="onboarding_optional_import">Optional</string>

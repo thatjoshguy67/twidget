@@ -442,7 +442,7 @@
     <string name="onboarding_overview_title">Chào mừng đến với Twidget</string>
     <string name="onboarding_welcome_terms">Khi sử dụng Twidget, bạn chấp nhận Chính sách quyền
         riêng tư của Twidget cũng như điều khoản và điều kiện của từng nền tảng.</string>
-    <string name="onboarding_privacy_link">Chính sách quyền riêng tư Twidget</string>
+    <string name="onboarding_privacy_link">Chính sách quyền riêng tư của Twidget</string>
     <string name="onboarding_done_title">Mọi thứ đã sẵn sàng!</string>
     <string name="onboarding_done_summary">Thống kê được ghi nhận hằng ngày, nên hãy chờ khoảng một
         tuần để dữ liệu hiển thị đầy đủ.</string>
@@ -1070,13 +1070,13 @@
         <item quantity="other">Có %d thẻ khả dụng</item>
     </plurals>
     <string name="debug_haptics_title">Phản hồi xúc giác</string>
-    <string name="debug_haptics_actions">Hiệu ứng ứng dụng</string>
     <string name="settings_haptics_level">Phản hồi xúc giác nâng cao</string>
     <string name="settings_haptics_level_summary">%1$s · Hiệu ứng bổ sung trong Twidget</string>
     <string name="settings_haptics_off">Tắt</string>
     <string name="settings_haptics_minimal">Tối thiểu</string>
     <string name="settings_haptics_default">Mặc định</string>
     <string name="settings_haptics_expressive">Sống động</string>
+    <string name="debug_haptics_actions">Hiệu ứng ứng dụng</string>
     <string name="debug_haptics_unsupported">Không được hỗ trợ trên thiết bị này</string>
     <string name="debug_haptics_hold">Giữ tăng dần → bật chế độ sửa</string>
     <string name="debug_haptics_enter">Vào chế độ sửa</string>

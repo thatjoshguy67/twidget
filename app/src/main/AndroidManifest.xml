@@ -39,7 +39,9 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Twidget">
+        android:theme="@style/Theme.Twidget"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false">
 
         <!-- Persists per-app language on API 32 and lower. Android 13+ uses
              localeConfig above for system Settings and Play Store language. -->
@@ -101,7 +103,12 @@
                 <data android:scheme="${applicationId}.oauth" android:host="return" />
             </intent-filter>
         </activity>
-        <activity android:name=".brief.BriefChatGptActivity" android:exported="false" android:theme="@style/Theme.Twidget.OAuth" />
+        <activity
+            android:name=".brief.BriefChatGptActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Twidget.OAuth" />
         <activity
             android:name=".main.MainActivity"
             android:exported="true"
@@ -113,7 +120,6 @@
             android:name=".MainActivity"
             android:icon="@mipmap/ic_launcher_default"
             android:exported="true"
-            android:theme="@style/Theme.Twidget.Launcher"
             android:targetActivity=".main.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

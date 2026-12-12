@@ -3,7 +3,8 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_glass_bg">
+    android:background="@drawable/widget_preview_glass_bg"
+    android:clipToOutline="false">
 
     <ImageView
         android:id="@+id/widget_artwork"

@@ -22,6 +22,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.bridge.BridgeImportException
 import com.tjg.twidget.bridge.HistoryPool
 import com.tjg.twidget.core.AppExecutors
+import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.EdgeToEdgeActivity
@@ -30,15 +31,17 @@ import com.tjg.twidget.widget.TwidgetWidget
 import dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
+import java.util.concurrent.CancellationException
+import java.util.concurrent.Future
 
 class AnalyticsImportActivity : EdgeToEdgeActivity() {
     private lateinit var username: String
     private lateinit var stats: ProfileStats
     private var parsedImport: XAnalyticsImport? = null
+    private var confirmedBridge: BridgeEndpoint? = null
     private var step = STEP_INTRO
-    private var asyncGeneration = 0L
+    @Volatile private var asyncGeneration = 0L
+    private var activeTask: Future<*>? = null
     private var material: com.tjg.twidget.brief.BriefFlowBackground? = null
 
     private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -82,7 +85,7 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
 
     override fun onDestroy() {
         material?.dispose()
-        asyncGeneration++
+        cancelTask()
         super.onDestroy()
     }
 
@@ -154,24 +157,34 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
 
     private fun readCsv(uri: Uri) {
         parsedImport = null
-        stats = TwidgetStore.currentStats(this, username)
-        val result = runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-                XAnalyticsCsvImporter.parse(reader, stats.followersCount)
+        runImportTask(operation = {
+            val profile = TwidgetStore.currentStats(this, username)
+            val parsed = contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                XAnalyticsCsvImporter.parse(reader, profile.followersCount)
             } ?: throw IllegalArgumentException(getString(R.string.analytics_import_cannot_open))
-        }
-        result.onSuccess { parsed ->
+            Triple(profile, parsed, importBridge())
+        }, onSuccess = { (profile, parsed, bridge) ->
+            stats = profile
             parsedImport = parsed
-            bindConfirmation(parsed)
+            bindConfirmation(parsed, bridge)
             renderStep(STEP_CONFIRM)
-        }.onFailure { error ->
-            showFailure(error)
-        }
+        })
     }
 
-    private fun bindConfirmation(parsed: XAnalyticsImport) {
+    private fun importBridge(): BridgeEndpoint? {
+        val settings = TwidgetStore.settings(this)
+        val selfHosted = settings.dataSource == TwidgetStore.DATA_SOURCE_SELF_HOSTED && settings.bridgeUrl.isNotBlank()
+        return if (settings.shareHistory || selfHosted) TwidgetStore.bridgeEndpoint(settings) else null
+    }
+
+    private fun bindConfirmation(parsed: XAnalyticsImport, bridge: BridgeEndpoint?) {
+        confirmedBridge = bridge
         findViewById<TextView>(R.id.import_account_title).text = getString(R.string.import_for_account, username)
-        findViewById<TextView>(R.id.import_range_value).text = formatRange(parsed.firstDate, parsed.lastDate)
+        findViewById<TextView>(R.id.import_sharing_disclosure).text = getString(
+            if (bridge == null) R.string.analytics_import_confirm_local else R.string.analytics_import_confirm_bridge,
+            username, parsed.movements.size, formatDate(parsed.firstDate), formatDate(parsed.lastDate),
+            formatCount(stats.followersCount),
+        )
         findViewById<TextView>(R.id.import_detected_value).text = parsed.detectedFollowers
             ?.let(::formatCount)
             ?: getString(R.string.import_followers_not_detected)
@@ -187,40 +200,71 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
 
     private fun startImport() {
         val parsed = parsedImport ?: return
-        renderStep(STEP_LOADING)
-        val generation = ++asyncGeneration
-        val settings = TwidgetStore.settings(this)
-        val useBridge = settings.shareHistory ||
-            settings.dataSource == TwidgetStore.DATA_SOURCE_DEFAULT ||
-            settings.dataSource == TwidgetStore.DATA_SOURCE_SELF_HOSTED
-        AppExecutors.execute(onRejected = {
-            if (generation == asyncGeneration && !isFinishing) showFailure(IllegalStateException(getString(R.string.analytics_import_busy)))
-        }) {
-            val result = runCatching {
-                ImportedAnalyticsStore.validate(this, username, parsed.movements)
-                val accepted = if (useBridge) HistoryPool.importAnalytics(
-                    this, TwidgetStore.canonicalAccount(this, username), parsed.movements,
-                    TwidgetStore.bridgeEndpoint(settings),
-                ) else null
-                synchronized(TwidgetStore) {
-                    val canonical = TwidgetStore.canonicalAccount(this, username)
-                    val current = TwidgetStore.currentStats(this, canonical)
-                    require(stats.userId.isBlank() || current.userId == stats.userId) {
-                        "The selected account changed during import. Try again."
-                    }
-                    if (accepted != null) TwidgetStore.saveStats(this, current.copy(history = accepted.history))
-                    else TwidgetStore.importFollowerHistory(this, canonical, parsed.samples)
-                    ImportedAnalyticsStore.saveVerified(this, canonical, parsed.movements)
-                    InteractionStore.saveCsv(this, canonical, parsed.movements)
+        val bridge = runCatching(::importBridge).getOrElse {
+            showFailure(it)
+            return
+        }
+        if (bridge != confirmedBridge) {
+            bindConfirmation(parsed, bridge)
+            return
+        }
+        val expectedUserId = stats.userId
+        runImportTask(operation = { generation ->
+            val account = TwidgetStore.canonicalAccount(this, username)
+            val accountGeneration = TwidgetStore.accountGeneration(this, account)
+            fun validateAccount(): ProfileStats {
+                val current = TwidgetStore.currentStats(this, account)
+                require(expectedUserId.isBlank() || current.userId == expectedUserId) {
+                    "The selected account changed during import. Try again."
                 }
-                TwidgetWidget.updateAll(this)
+                return current
+            }
+            TwidgetStore.withAccountGeneration(this, account, accountGeneration) {
+                validateAccount()
+                ImportedAnalyticsStore.validate(this, account, parsed.movements)
+            }
+            val accepted = bridge?.let { endpoint ->
+                TwidgetStore.withAccountGeneration(this, account, accountGeneration) {
+                    check(importBridge() == endpoint) { "The import sharing settings changed. Try again." }
+                    checkImportActive(generation)
+                }
+                HistoryPool.importAnalytics(this, account, parsed.movements, endpoint)
+            }
+            TwidgetStore.withAccountGeneration(this, account, accountGeneration) {
+                val current = validateAccount()
+                ImportedAnalyticsStore.validate(this, account, parsed.movements)
+                checkImportActive(generation)
+                if (accepted != null) TwidgetStore.saveStats(this, current.copy(history = accepted.history))
+                else TwidgetStore.importFollowerHistory(this, account, parsed.samples)
+                ImportedAnalyticsStore.saveVerified(this, account, parsed.movements)
+                InteractionStore.saveCsv(this, account, parsed.movements)
+            }
+            TwidgetWidget.updateAll(this)
+        }, onSuccess = { renderStep(STEP_SUCCESS) })
+    }
+
+    private fun <T> runImportTask(operation: (Long) -> T, onSuccess: (T) -> Unit) {
+        cancelTask()
+        renderStep(STEP_LOADING)
+        val generation = asyncGeneration
+        activeTask = AppExecutors.submit {
+            val result = runCatching {
+                checkImportActive(generation)
+                operation(generation)
             }
             runOnUiThread {
                 if (generation != asyncGeneration || isFinishing || isDestroyed) return@runOnUiThread
-                result.onSuccess { renderStep(STEP_SUCCESS) }
-                    .onFailure(::showFailure)
+                activeTask = null
+                result.onSuccess(onSuccess).onFailure(::showFailure)
             }
         }
+        if (activeTask == null && !isFinishing && !isDestroyed) {
+            showFailure(IllegalStateException(getString(R.string.analytics_import_busy)))
+        }
+    }
+
+    private fun checkImportActive(generation: Long) {
+        if (generation != asyncGeneration || Thread.currentThread().isInterrupted) throw CancellationException()
     }
 
     private fun showFailure(error: Throwable) {
@@ -357,12 +401,15 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
     }
 
     private fun cancelAndFinish() {
-        asyncGeneration++
+        cancelTask()
         finish()
     }
 
-    private fun formatRange(first: LocalDate, last: LocalDate): String =
-        getString(R.string.l10n_import_localized_range, formatDate(first), formatDate(last))
+    private fun cancelTask() {
+        asyncGeneration++
+        AppExecutors.cancel(activeTask)
+        activeTask = null
+    }
 
     private fun formatDate(date: LocalDate): String = AppLocales.date(date)
 

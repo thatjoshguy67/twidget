@@ -1,5 +1,6 @@
 package com.tjg.twidget.analytics
 
+import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import android.content.Intent
 import androidx.work.BackoffPolicy
@@ -52,7 +53,7 @@ class HistoricalAnalyticsWorker(context: Context, parameters: WorkerParameters) 
         return try {
             var root = JSONObject(AnalyticsClient.read("${endpoint.url}/analytics/$encoded?all=true", endpoint.token, applicationContext))
             // A new archive can be empty until its first backfill binds the account ID.
-            if (root.optString("userId").isNotBlank()) {
+            if (root.optStringOrEmpty("userId").isNotBlank()) {
                 HistoricalPostArchive.requireIdentity(root, account, userId)
                 if (!save(root)) return Result.success()
             }
@@ -83,6 +84,7 @@ class HistoricalAnalyticsWorker(context: Context, parameters: WorkerParameters) 
 
     companion object {
         const val ACTION_UPDATED = "com.tjg.twidget.ANALYTICS_ARCHIVE_UPDATED"
+        private fun workTag(account: String) = "twidget-historical-analytics-$account"
         internal fun allowed(settings: TwidgetSettings): Boolean = settings.shareHistory ||
             settings.dataSource in setOf(TwidgetStore.DATA_SOURCE_DEFAULT, TwidgetStore.DATA_SOURCE_SELF_HOSTED)
         private fun sourceKey(settings: TwidgetSettings): String =
@@ -97,6 +99,7 @@ class HistoricalAnalyticsWorker(context: Context, parameters: WorkerParameters) 
             if (analytics != null && !analytics.archiveCoverage.needsBackfill(System.currentTimeMillis()) &&
                 System.currentTimeMillis() - analytics.historicalCheckedAt < 3_600_000) return
             val request = OneTimeWorkRequestBuilder<HistoricalAnalyticsWorker>()
+                .addTag(workTag(account))
                 .setInputData(Data.Builder().putString("account", account).putString("userId", profile.userId)
                     .putString("source", sourceKey(settings))
                     .putLong("generation", TwidgetStore.accountGeneration(context, account)).build())
@@ -104,6 +107,16 @@ class HistoricalAnalyticsWorker(context: Context, parameters: WorkerParameters) 
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 "twidget-history-$account-${sourceKey(settings).hashCode()}", ExistingWorkPolicy.KEEP, request)
+        }
+
+        internal fun cancel(context: Context, username: String) {
+            val account = username.lowercase(Locale.US)
+            val work = WorkManager.getInstance(context.applicationContext)
+            work.cancelAllWorkByTag(workTag(account))
+            work.cancelUniqueWork(workTag(account))
+            runCatching { sourceKey(TwidgetStore.settings(context)) }.getOrNull()?.let { source ->
+                work.cancelUniqueWork("twidget-history-$account-${source.hashCode()}")
+            }
         }
     }
 }

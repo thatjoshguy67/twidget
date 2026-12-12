@@ -8,14 +8,28 @@ import android.content.Intent
 import androidx.work.WorkManager
 import com.tjg.twidget.data.SecureCredentialStore
 import com.tjg.twidget.data.TwidgetStore
+import java.io.File
 
 /** One-time, local upgrade cleanup. Remote Buffer posts and retained draft archives are untouched. */
 internal object RetiredComposerCleanup {
     fun run(context: Context) {
         val preferences = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
         if (preferences.getBoolean("composer_retired_v1", false)) return
-        val work = WorkManager.getInstance(context)
-        val alarms = context.getSystemService(AlarmManager::class.java)
+        val legacyKeys = preferences.all.keys.filter { it.startsWith("buffer_") || it.startsWith("schedule_") || it == "postpone_api_key" }
+        val credentials = setOf(
+            SecureCredentialStore.BUFFER_ACCESS_TOKEN,
+            SecureCredentialStore.BUFFER_REFRESH_TOKEN,
+            SecureCredentialStore.BUFFER_TOKEN_EXPIRY,
+            SecureCredentialStore.LEGACY_POSTPONE_API_KEY,
+        )
+        val schedules = context.getSharedPreferences(ScheduleStore.PREFS_NAME, Context.MODE_PRIVATE)
+        if (legacyKeys.isEmpty() && schedules.all.isEmpty() && !File(context.filesDir, "scheduled-media").exists() &&
+            !SecureCredentialStore.containsAny(context, credentials)) {
+            check(preferences.edit().putBoolean("composer_retired_v1", true).commit())
+            return
+        }
+        val work by lazy { WorkManager.getInstance(context) }
+        val alarms by lazy { context.getSystemService(AlarmManager::class.java) }
         ScheduleStore(context).snapshot().forEach { post ->
             work.cancelUniqueWork("buffer-publish-check-${post.id}").result.get()
             work.cancelUniqueWork("postpone-publish-check-${post.id}").result.get()
@@ -32,15 +46,9 @@ internal object RetiredComposerCleanup {
             deleteNotificationChannel("scheduled_post_reminders")
             deleteNotificationChannel("buffer_post_status")
         }
-        SecureCredentialStore.write(context, mapOf(
-            SecureCredentialStore.BUFFER_ACCESS_TOKEN to "",
-            SecureCredentialStore.BUFFER_REFRESH_TOKEN to "",
-            SecureCredentialStore.BUFFER_TOKEN_EXPIRY to "",
-            SecureCredentialStore.LEGACY_POSTPONE_API_KEY to "",
-        ))
+        SecureCredentialStore.write(context, credentials.associateWith { "" })
         val editor = preferences.edit()
-        preferences.all.keys.filter { it.startsWith("buffer_") || it.startsWith("schedule_") || it == "postpone_api_key" }
-            .forEach(editor::remove)
+        legacyKeys.forEach(editor::remove)
         check(editor.putBoolean("composer_retired_v1", true).commit())
     }
 }

@@ -34,8 +34,9 @@ class NoticeDetailActivity : FoldablePopOverActivity() {
             val safe = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             NoticeReaderChrome.updateInsets(back, safe.left, safe.top, safe.right)
-            scroll.setPadding(safe.left, 0, safe.right, safe.bottom)
+            scroll.setPadding(safe.left, 0, safe.right, maxOf(safe.bottom, ime.bottom))
             insets
         }
         ViewCompat.requestApplyInsets(root)

@@ -53,16 +53,17 @@ object UpdateDownloadNotificationHelper {
             onRejected = { UpdateDownloadController.finish() },
         ) {
             try {
-                for (percent in 0..100 step 5) {
-                    if (!UpdateDownloadController.awaitPermissionToContinue()) {
-                        cancel(appContext)
-                        return@execute
+                UpdateDownloadController.withTransferThread {
+                    for (percent in 0..100 step 5) {
+                        if (!UpdateDownloadController.awaitPermissionToContinue()) break
+                        show(appContext, UpdateDownloadProgress(percent.toLong(), 100L))
+                        Thread.sleep(350L)
                     }
-                    show(appContext, UpdateDownloadProgress(percent.toLong(), 100L))
-                    Thread.sleep(350L)
                 }
-                cancel(appContext)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
             } finally {
+                cancel(appContext)
                 UpdateDownloadController.finish()
             }
         }

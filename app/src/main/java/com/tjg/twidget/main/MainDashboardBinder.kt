@@ -1050,6 +1050,7 @@ internal class MainDashboardBinder(
         isFocusable = enabled
         contentDescription = if (enabled) activity.getString(card.labelRes) else null
         content.importantForAccessibility = if (enabled) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        content.findViewById<View>(R.id.dashboard_view_report)?.visibility = if (enabled) View.INVISIBLE else View.VISIBLE
         if (enabled && card.supportsSizeVariants) {
             val label = activity.getString(if (card.span(activity, activity.selectedAccount) == 2)
                 R.string.dashboard_shrink_card else R.string.dashboard_expand_card, activity.getString(card.labelRes))
@@ -1094,8 +1095,8 @@ internal class MainDashboardBinder(
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
                     setMargins(-inset, -inset, -inset, -inset)
                 })
-            addView(removeCardButton(card), FrameLayout.LayoutParams(activity.dp(30), activity.dp(30), Gravity.TOP or Gravity.END).apply {
-                topMargin = activity.dp(10); marginEnd = activity.dp(10)
+            addView(removeCardButton(card), FrameLayout.LayoutParams(activity.dp(28), activity.dp(28), Gravity.TOP or Gravity.END).apply {
+                topMargin = -activity.dp(6); marginEnd = -activity.dp(6)
             })
         }
         if (!enabled && hadControls) {

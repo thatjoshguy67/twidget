@@ -1,9 +1,9 @@
 package com.tjg.twidget.bridge
 
 import android.content.Context
-import com.tjg.twidget.analytics.XAnalyticsMovement
 import com.tjg.twidget.analytics.InteractionData
 import com.tjg.twidget.analytics.InteractionStore
+import com.tjg.twidget.analytics.XAnalyticsMovement
 import com.tjg.twidget.analytics.mergeInteractions
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.core.NetworkResponseParsers
@@ -15,6 +15,7 @@ import com.tjg.twidget.data.TwidgetSettings
 import com.tjg.twidget.core.json
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,13 +37,19 @@ object HistoryPool {
         if (stats.isPrivate == true) return stats
         val username = stats.userName.trim().trimStart('@')
         if (username.isBlank()) return stats
+        // saveStats must publish the rename before the new handle owns companion data.
+        if (stats.requestedUsername?.trim()?.trimStart('@')?.equals(username, true) == false) return stats
+        val generation = stats.accountGeneration ?: TwidgetStore.accountGeneration(context, username)
         // A follower reconciliation can finish after today's first profile sync.
         if (!force && !needsSync(context, username)) return stats
-        markAttempted(context, username)
-        val (pooled, followerContext) = runCatching { fetchPooledHistory(context, username, stats.userId, endpoint) }.getOrNull() ?: return stats
-        runCatching { syncInteractions(context, username, stats.userId, endpoint) }
-        markSynced(context, username)
-        return stats.copy(history = stats.history + pooled, historyUserId = stats.userId, followerContext = followerContext ?: stats.followerContext)
+        return runCatching {
+            TwidgetStore.withAccountGeneration(context, username, generation) { markAttempted(context, username) }
+            val (pooled, followerContext) = fetchPooledHistory(context, username, stats.userId, endpoint, generation)
+            runCatching { syncInteractions(context, username, stats.userId, endpoint, generation) }
+            TwidgetStore.withAccountGeneration(context, username, generation) { markSynced(context, username) }
+            stats.copy(history = stats.history + pooled, historyUserId = stats.userId,
+                followerContext = followerContext ?: stats.followerContext)
+        }.getOrDefault(stats)
     }
 
     fun importAnalytics(
@@ -80,21 +87,27 @@ object HistoryPool {
     }
 
     /** Exchange only for an ID-bound pooled account; never upload to a recycled handle. */
-    fun syncInteractions(context: Context, username: String, userId: String, endpoint: BridgeEndpoint) {
+    internal fun syncInteractions(context: Context, username: String, userId: String, endpoint: BridgeEndpoint, generation: Long) {
         if (userId.isBlank()) return
         val url = "${endpoint.url}/history/${encode(username)}/interactions"
         val remote = JSONObject(request(context, "GET", url, null, endpoint.token))
         if (remote.optString("userId") != userId) return
-        InteractionStore.seedCsv(context, username)
         val remoteData = InteractionStore.decode(remote)
-        val merged = InteractionStore.merge(context, username,
-            mergeInteractions(remoteData, InteractionStore.all(context, username)))
+        val merged = TwidgetStore.withAccountGeneration(context, username, generation) {
+            InteractionStore.seedCsv(context, username)
+            InteractionStore.merge(context, username, mergeInteractions(remoteData, InteractionStore.all(context, username)))
+        }
         val remoteDays = remoteData.daily.associateBy { it.date }
         val remotePosts = remoteData.posts.associateBy { it.id }
         val dailyChunks = merged.daily.filter { it != remoteDays[it.date] }.chunked(50)
         val postChunks = merged.posts.filter { it != remotePosts[it.id] }.chunked(50)
         val chunks = maxOf(dailyChunks.size, postChunks.size)
         repeat(chunks) { index ->
+            val sharing = TwidgetStore.withAccountGeneration(context, username, generation) {
+                val current = TwidgetStore.settings(context)
+                current.shareHistory && TwidgetStore.bridgeEndpoint(current) == endpoint
+            }
+            if (!sharing) return
             val payload = InteractionStore.encode(InteractionData(
                 dailyChunks.getOrElse(index) { emptyList() }, postChunks.getOrElse(index) { emptyList() },
             )).put("userId", userId)
@@ -103,10 +116,12 @@ object HistoryPool {
     }
 
     // Registers the account when unknown and returns the pooled history.
-    private fun fetchPooledHistory(context: Context, username: String, userId: String, endpoint: BridgeEndpoint): Pair<List<HistorySample>, com.tjg.twidget.data.FollowerContext?> {
+    private fun fetchPooledHistory(context: Context, username: String, userId: String, endpoint: BridgeEndpoint, generation: Long): Pair<List<HistorySample>, com.tjg.twidget.data.FollowerContext?> {
         val body = request(context, "GET", "${endpoint.url}/history/${encode(username)}?userId=${encode(userId)}", null, endpoint.token)
         val history = availableHistory(body, userId, username) ?: throw IllegalStateException("Shared history account identity is not verified")
-        FollowerLossStore.decode(body, userId)?.let { FollowerLossStore.save(context, userId, it) }
+        FollowerLossStore.decode(body, userId)?.let { observations ->
+            TwidgetStore.withAccountGeneration(context, username, generation) { FollowerLossStore.save(context, userId, observations) }
+        }
         return history to com.tjg.twidget.data.FollowerContext.parse(JSONObject(body).optJSONObject("followerContext"))
     }
 
@@ -126,32 +141,38 @@ object HistoryPool {
         return parseHistory(root.optJSONArray("history") ?: JSONArray())
     }
 
-    fun migrateHandle(context: Context, old: String, next: String, userId: String) {
+    fun migrateHandle(context: Context, old: String, next: String, userId: String): Boolean {
         val settings = TwidgetStore.settings(context)
-        if (!settings.shareHistory) return
+        if (!settings.shareHistory) return false
         val endpoint = TwidgetStore.bridgeEndpoint(settings)
         request(context, "POST", "${endpoint.url}/history/${encode(old)}/handle", JSONObject()
             .put("username", next).put("userId", userId).toString(), endpoint.token)
+        return true
     }
 
     private fun parseHistory(array: JSONArray): List<HistorySample> =
         NetworkResponseParsers.parseBridgeHistoryArray(array)
 
     private fun needsSync(context: Context, username: String): Boolean =
-        poolPrefs(context).getLong("synced_${username.lowercase()}", 0L) < System.currentTimeMillis() - SYNC_INTERVAL_MS &&
-            poolPrefs(context).getLong("attempted_${username.lowercase()}", 0L) <
+        poolPrefs(context).getLong("synced_${username.lowercase(Locale.US)}", 0L) < System.currentTimeMillis() - SYNC_INTERVAL_MS &&
+            poolPrefs(context).getLong("attempted_${username.lowercase(Locale.US)}", 0L) <
                 System.currentTimeMillis() - RETRY_DELAY_MS
 
     private fun markAttempted(context: Context, username: String) {
         poolPrefs(context).edit()
-            .putLong("attempted_${username.lowercase()}", System.currentTimeMillis())
+            .putLong("attempted_${username.lowercase(Locale.US)}", System.currentTimeMillis())
             .apply()
     }
 
     private fun markSynced(context: Context, username: String) {
         poolPrefs(context).edit()
-            .putLong("synced_${username.lowercase()}", System.currentTimeMillis())
+            .putLong("synced_${username.lowercase(Locale.US)}", System.currentTimeMillis())
             .apply()
+    }
+
+    internal fun clearTimestamps(context: Context, username: String) {
+        val account = username.lowercase(Locale.US)
+        poolPrefs(context).edit().remove("attempted_$account").remove("synced_$account").apply()
     }
 
     private fun poolPrefs(context: Context) =

@@ -6,6 +6,8 @@ import { appendFollowerChange, followerChangeObservation, canResumeTopFollowersS
 import { PRIMARY_PROFILE_RETENTION_DAYS, primaryProfileSummary } from "./primary-profiles.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const GRAPH_MARKERS = ["graphAt", "graphSamples", "graphSkipped", "graphEnumerated", "graphTotal"];
+
 
 // Legacy follower rows stay handle-only. Interaction snapshots have their own
 // verified owner so a recycled handle cannot expose the previous owner's data.
@@ -104,6 +106,14 @@ export class SharedJsonCache {
     this.local.set(key, value);
   }
 
+  async delete(key) {
+    this.local.delete(key);
+    if (this.client) {
+      try { await this.client.del(`${this.prefix}:${key}`); }
+      catch (error) { console.warn(`Redis cache deletion failed (${this.prefix}):`, error?.message || error); }
+    }
+  }
+
   sweep(maxAgeMs, timestampField) {
     const now = Date.now();
     for (const [key, value] of this.local) {
@@ -149,7 +159,7 @@ export class LocalHistoryRepository {
 
   backendName() { return "json"; }
   async healthCheck() { return true; }
-  async close() { await this.persist(); }
+  async close() { if (this.persistedRevision < this.revision) await this.persist(); }
   async countAccounts() { return Object.keys(this.store.accounts).length; }
   async hasAccount(key) { return Object.hasOwn(this.store.accounts, key); }
   async followerEventObservations() {
@@ -195,13 +205,35 @@ export class LocalHistoryRepository {
     return normalizeStoredSamples(this.store.accounts[key], all ? Number.MAX_SAFE_INTEGER : this.maxHistoryDays, this.sampleRetentionDays, this.now());
   }
   async getInteractions(key) { return ownedInteractions(this.store.interactions[key], this.store.meta[key]); }
-  async storeInteractions(key, data, { expectedUserId } = {}) {
+  async storeInteractions(key, data, { expectedUserId, fillOnly, provider } = {}) {
     const meta = this.store.meta[key] || {};
     const userId = meta.userId || meta.verifiedUserId || "";
     if (!Object.hasOwn(this.store.accounts, key) || (expectedUserId !== undefined && userId !== expectedUserId)) return false;
-    this.store.interactions[key] = { ...mergeInteractionData(ownedInteractions(this.store.interactions[key], meta), data), userId };
+    this.store.interactions[key] = { ...mergeInteractionData(ownedInteractions(this.store.interactions[key], meta), data, { fillOnly, provider }), userId };
     await this.persist();
     return true;
+  }
+  async purgeLegacyGraphSamples(key) {
+    const existing = this.store.accounts[key];
+    const samples = Array.isArray(existing) ? existing : [];
+    const kept = samples.filter(sample => sample?.src !== "graph");
+    const removed = samples.length - kept.length;
+    if (removed) this.store.accounts[key] = kept;
+    const meta = this.store.meta[key];
+    const markers = GRAPH_MARKERS.filter(marker => meta && Object.hasOwn(meta, marker));
+    for (const marker of markers) delete meta[marker];
+    if (removed || markers.length) await this.persist();
+    return removed;
+  }
+  async storeVerifiedHistory(key, userId, samples, { preferExisting = false, verifyIdentity = false } = {}) {
+    const meta = this.store.meta[key] || {};
+    if (!Object.hasOwn(this.store.accounts, key) || meta.userId || (!verifyIdentity && meta.verifiedUserId !== userId)) return null;
+    const verifiedHistory = mergeSamples(meta.verifiedUserId === userId ? meta.verifiedHistory || [] : [], samples, {
+      preferExisting, maxHistoryDays: this.maxHistoryDays, sampleRetentionDays: this.sampleRetentionDays, now: this.now(),
+    });
+    this.store.meta[key] = { ...meta, verifiedUserId: userId, verifiedHistory };
+    await this.persist();
+    return verifiedHistory;
   }
   async getMeta(key) { return { ...(this.store.meta[key] || {}) }; }
   async setMeta(key, meta) {
@@ -353,17 +385,30 @@ export class LocalHistoryRepository {
         this.scanIdentities.set(scan.previous, previousIndex);
       }
     }
+    const replaced = new Set();
+    let nextIndex = Math.max(scan.followers.length, (scan.followers.at(-1)?.scanIndex ?? -1) + 1);
     for (const value of followers) {
-      if (scan.kind === "head") scan.knownStreak = indexedFollower(previousIndex, value) ? Number(scan.knownStreak || 0) + 1 : 0;
+      if (scan.kind === "head") scan.knownStreak = knownFollower(previousIndex, value) ? Number(scan.knownStreak || 0) + 1 : 0;
       if (!topFollowerIdentity(value)) continue;
-      const row = indexedFollower(index, value);
-      if (row) { if (scan.kind !== "head") Object.assign(row, value); }
-      else {
-        const added = { ...value, scanIndex: scan.followers.length };
+      const byId = value.id ? index.get(`id:${value.id}`) : null;
+      const byName = index.get(`name:${value.username.toLowerCase()}`);
+      if (scan.kind === "head" && (byId || byName)) continue;
+      if (byId && byName && byId !== byName) {
+        unindexFollower(index, byId);
+        replaced.add(byId);
+      }
+      const row = byName || byId;
+      if (row) {
+        unindexFollower(index, row);
+        Object.assign(row, value);
+        indexFollower(index, row);
+      } else {
+        const added = { ...value, scanIndex: nextIndex++ };
         scan.followers.push(added);
         indexFollower(index, added);
       }
     }
+    if (replaced.size) scan.followers = scan.followers.filter(row => !replaced.has(row));
     scan.processed = Number(scan.processed || 0) + followers.length;
     scan.failureCount = 0;
     scan.retryAt = 0;
@@ -413,10 +458,10 @@ export class LocalHistoryRepository {
     await this.persist();
     return topFollowersScanSummary(scan);
   }
-  async getTopFollowersSnapshot(key, { offset = 0, limit = 250 } = {}) {
+  async getTopFollowersSnapshot(key, { offset = 0, limit = 250, scanId } = {}) {
     const current = this.store.topFollowers[key];
     const scan = current?.status === "complete" ? current : current?.previous;
-    if (!scan || scan.status !== "complete" || !scan.followers.length) return null;
+    if (!scan || (scanId && scan.scanId !== scanId) || scan.status !== "complete" || !scan.followers.length) return null;
     let ordered = this.rankedSnapshots.get(scan);
     if (!ordered) {
       ordered = [...scan.followers].sort(topFollowersRankOrder);
@@ -443,7 +488,7 @@ export class LocalHistoryRepository {
   async prune() {
     const now = this.now();
     const deletedPrimaryProfiles = this.prunePrimaryProfiles();
-    let deletedAccounts = 0;
+    const deletedAccountKeys = [];
     let deletedSamples = 0;
     if (this.inactiveAccountDays > 0) {
       const cutoff = now - this.inactiveAccountDays * DAY_MS;
@@ -455,7 +500,7 @@ export class LocalHistoryRepository {
           deletedSamples += samples.length;
           // Retention is one atomic mutation and one snapshot publication.
           this.removeAccountState(key);
-          deletedAccounts += 1;
+          deletedAccountKeys.push(key);
         }
       }
     }
@@ -468,8 +513,8 @@ export class LocalHistoryRepository {
         this.store.accounts[key] = kept;
       }
     }
-    if (deletedAccounts || deletedSamples || deletedPrimaryProfiles) await this.persist();
-    return { deletedAccounts, deletedSamples };
+    if (deletedAccountKeys.length || deletedSamples || deletedPrimaryProfiles) await this.persist();
+    return { deletedAccounts: deletedAccountKeys.length, deletedAccountKeys, deletedSamples };
   }
   async importLegacyStore(parsed) {
     for (const [key, samples] of Object.entries(objectValue(parsed?.accounts))) {
@@ -627,6 +672,10 @@ export class PostgresHistoryRepository {
         likes_known = COALESCE(likes_known, NOT estimated AND (source IS DISTINCT FROM 'wayback' OR likes > 0))
       WHERE followers_known IS NULL OR following_known IS NULL OR posts_known IS NULL OR likes_known IS NULL;
 
+      UPDATE twidget_history_samples SET estimated = true,
+        followers_known = false, following_known = false, posts_known = false, likes_known = false
+      WHERE source = 'wayback' AND (NOT estimated OR followers_known OR following_known OR posts_known OR likes_known);
+
       UPDATE twidget_history_samples SET source = 'live'
       WHERE source IS NULL AND NOT estimated;
 
@@ -661,7 +710,7 @@ export class PostgresHistoryRepository {
       (extract(epoch FROM s.sample_date::timestamp AT TIME ZONE 'UTC')*1000)::bigint::text AS ts,
       s.followers::text, s.followers_known AS known, s.source, s.estimated
       FROM twidget_history_samples s JOIN twidget_history_accounts a USING(username)
-      WHERE s.sample_date >= CURRENT_DATE - 35 AND s.source='live' AND s.followers_known
+      WHERE s.sample_date >= (NOW() AT TIME ZONE 'UTC')::date - 35 AND s.source='live' AND s.followers_known
       AND NOT s.estimated AND COALESCE(a.metadata->>'userId','') <> ''`);
     return result.rows.map(row => ({ ...row, ts: Number(row.ts), followers: Number(row.followers) }));
   }
@@ -714,7 +763,7 @@ export class PostgresHistoryRepository {
     let retention = "";
     if (this.sampleRetentionDays > 0) {
       params.push(this.sampleRetentionDays);
-      retention = "AND sample_date >= (CURRENT_DATE - $2::int)";
+      retention = "AND sample_date >= ((NOW() AT TIME ZONE 'UTC')::date - $2::int)";
     }
     const result = await this.pool.query(`
       SELECT sample_date::text, followers::text, followers_known,
@@ -735,7 +784,7 @@ export class PostgresHistoryRepository {
       LEFT JOIN twidget_interactions i ON i.username = a.username WHERE a.username = $1`, [key]);
     return ownedInteractions(result.rows[0]?.data, result.rows[0]?.metadata);
   }
-  async storeInteractions(key, data, { expectedUserId } = {}) {
+  async storeInteractions(key, data, { expectedUserId, fillOnly, provider } = {}) {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
@@ -744,10 +793,42 @@ export class PostgresHistoryRepository {
       const userId = meta.userId || meta.verifiedUserId || "";
       if (!account.rowCount || (expectedUserId !== undefined && userId !== expectedUserId)) { await client.query("ROLLBACK"); return false; }
       const old = await client.query("SELECT data FROM twidget_interactions WHERE username = $1", [key]);
-      const merged = { ...mergeInteractionData(ownedInteractions(old.rows[0]?.data, meta), data), userId };
+      const merged = { ...mergeInteractionData(ownedInteractions(old.rows[0]?.data, meta), data, { fillOnly, provider }), userId };
       await client.query("INSERT INTO twidget_interactions (username, data) VALUES ($1, $2::jsonb) ON CONFLICT (username) DO UPDATE SET data = EXCLUDED.data", [key, JSON.stringify(merged)]);
       await client.query("COMMIT");
       return true;
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+    finally { client.release(); }
+  }
+  async purgeLegacyGraphSamples(key) {
+    const result = await this.pool.query(`
+      WITH removed AS (
+        DELETE FROM twidget_history_samples WHERE username = $1 AND source = 'graph' RETURNING 1
+      ), metadata_cleanup AS (
+        UPDATE twidget_history_accounts SET metadata = metadata - $2::text[]
+        WHERE username = $1 AND metadata ?| $2::text[]
+      )
+      SELECT count(*)::int AS removed FROM removed
+    `, [key, GRAPH_MARKERS]);
+    return result.rows[0].removed;
+  }
+  async storeVerifiedHistory(key, userId, samples, { preferExisting = false, verifyIdentity = false } = {}) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const account = await client.query("SELECT metadata FROM twidget_history_accounts WHERE username = $1 FOR UPDATE", [key]);
+      const meta = account.rows[0]?.metadata;
+      if (!meta || meta.userId || (!verifyIdentity && meta.verifiedUserId !== userId)) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const verifiedHistory = mergeSamples(meta.verifiedUserId === userId ? meta.verifiedHistory || [] : [], samples, {
+        preferExisting, maxHistoryDays: this.maxHistoryDays, sampleRetentionDays: this.sampleRetentionDays, now: Date.now(),
+      });
+      await client.query("UPDATE twidget_history_accounts SET metadata = metadata || $2::jsonb WHERE username = $1",
+        [key, JSON.stringify({ verifiedUserId: userId, verifiedHistory })]);
+      await client.query("COMMIT");
+      return verifiedHistory;
     } catch (error) { await client.query("ROLLBACK"); throw error; }
     finally { client.release(); }
   }
@@ -871,8 +952,12 @@ export class PostgresHistoryRepository {
             ((follower_id <> '' AND follower_id = ANY($2::text[])) OR lower(follower_username) = ANY($3::text[]))
         `, [state.baseScanId, followers.map(v => v.id || ""), followers.map(v => v.username.toLowerCase())]);
         const ids = new Set(known.rows.map(v => v.follower_id).filter(Boolean));
-        const names = new Set(known.rows.map(v => v.username));
-        for (const value of followers) state.knownStreak = ids.has(value.id) || names.has(value.username.toLowerCase()) ? Number(state.knownStreak || 0) + 1 : 0;
+        const names = new Map(known.rows.map(v => [v.username, v.follower_id]));
+        for (const value of followers) {
+          const priorId = names.get(value.username.toLowerCase());
+          const matched = ids.has(value.id) || (priorId !== undefined && (!priorId || !value.id));
+          state.knownStreak = matched ? Number(state.knownStreak || 0) + 1 : 0;
+        }
       }
       state.processed = Number(state.processed || 0) + followers.length;
       state.failureCount = 0;
@@ -882,10 +967,16 @@ export class PostgresHistoryRepository {
       const payload = followers.map((value, index) => ({ ...value, scanIndex: base + index }));
       let countDelta = 0;
       if (payload.length) {
-        const removed = await client.query(`
-          DELETE FROM twidget_top_followers WHERE scan_id = $1::uuid AND follower_id <> ''
-            AND follower_id = ANY($2::text[]) AND lower(follower_username) <> ALL($3::text[])
-        `, [scanId, payload.map(v => v.id || ""), payload.map(v => v.username.toLowerCase())]);
+        let removedCount = 0;
+        if (state.kind !== "head") {
+          const removed = await client.query(`
+            DELETE FROM twidget_top_followers old
+            USING jsonb_to_recordset($2::jsonb) AS incoming(id text, username text)
+            WHERE old.scan_id = $1::uuid AND old.follower_id <> '' AND old.follower_id = incoming.id
+              AND lower(old.follower_username) <> lower(incoming.username)
+          `, [scanId, JSON.stringify(payload)]);
+          removedCount = removed.rowCount;
+        }
         const inserted = await client.query(`
           INSERT INTO twidget_top_followers
             (scan_id, scan_index, follower_id, follower_username, display_name, followers, verified, avatar, mutual)
@@ -895,7 +986,10 @@ export class PostgresHistoryRepository {
             scan_index integer, id varchar(80), username varchar(15), name varchar(100),
             followers bigint, verified boolean, avatar text, mutual boolean
           )
-          ${state.kind === "head" ? "ON CONFLICT DO NOTHING" : `ON CONFLICT (scan_id, lower(follower_username)) DO UPDATE SET
+          ${state.kind === "head" ? `
+            WHERE NOT EXISTS (SELECT 1 FROM twidget_top_followers known
+              WHERE known.scan_id = $1::uuid AND known.follower_id = value.id AND value.id <> '')
+            ON CONFLICT DO NOTHING` : `ON CONFLICT (scan_id, lower(follower_username)) DO UPDATE SET
             follower_id = EXCLUDED.follower_id, display_name = EXCLUDED.display_name,
             followers = EXCLUDED.followers, verified = EXCLUDED.verified,
             avatar = EXCLUDED.avatar, mutual = EXCLUDED.mutual`}
@@ -910,7 +1004,7 @@ export class PostgresHistoryRepository {
           avatar: value.avatar,
           mutual: value.mutual,
         })))]);
-        countDelta = inserted.rows.filter(row => row.inserted).length - removed.rowCount;
+        countDelta = inserted.rows.filter(row => row.inserted).length - removedCount;
       }
       const updated = await client.query(`
         UPDATE twidget_top_follower_scans SET
@@ -1007,29 +1101,40 @@ export class PostgresHistoryRepository {
       topFollowersRetryState({}, error, 0).retryAt]);
     return result.rows[0] ? topFollowersScanFromRow(result.rows[0]) : null;
   }
-  async getTopFollowersSnapshot(key, { offset = 0, limit = 250 } = {}) {
-    const scan = await this.pool.query(`
-      SELECT scan_id::text, status, cursor, pages, scanned, error, scan_state,
-             extract(epoch from started_at) * 1000 AS started_at_ms,
-             extract(epoch from updated_at) * 1000 AS updated_at_ms,
-             extract(epoch from completed_at) * 1000 AS completed_at_ms
-      FROM twidget_top_follower_scans
-      WHERE username = $1 AND status = 'complete'
-      ORDER BY completed_at DESC LIMIT 1
-    `, [key]);
-    if (!scan.rows[0]) return null;
-    const followers = await this.pool.query(`
-      SELECT follower_id AS id, follower_username AS username, display_name AS name,
-             followers::text, verified, avatar, mutual, scan_index
-      FROM twidget_top_followers
-      WHERE scan_id = $1::uuid
-      ORDER BY twidget_top_followers.followers DESC, lower(display_name), lower(follower_username), follower_id, scan_index
-      OFFSET $2 LIMIT $3
-    `, [scan.rows[0].scan_id, offset, limit]);
+  async getTopFollowersSnapshot(key, { offset = 0, limit = 250, scanId } = {}) {
+    const result = await this.pool.query(`
+      WITH scan AS (
+        SELECT scan_id, status, cursor, pages, scanned, error, scan_state,
+               extract(epoch from started_at) * 1000 AS started_at_ms,
+               extract(epoch from updated_at) * 1000 AS updated_at_ms,
+               extract(epoch from completed_at) * 1000 AS completed_at_ms
+        FROM twidget_top_follower_scans
+        WHERE username = $1 AND status = 'complete' AND ($4::text IS NULL OR scan_id::text = lower($4))
+        ORDER BY completed_at DESC NULLS LAST, scan_id DESC LIMIT 1
+      )
+      SELECT scan.*, COALESCE(page.rows, '[]'::jsonb) AS followers
+      FROM scan
+      CROSS JOIN LATERAL (
+        SELECT jsonb_agg(to_jsonb(follower) - 'follower_count' ORDER BY
+          follower.follower_count DESC, lower(follower.name), lower(follower.username), follower.id, follower.scan_index
+        ) AS rows
+        FROM (
+          SELECT follower_id AS id, follower_username AS username, display_name AS name,
+                 followers::text, verified, avatar, mutual, scan_index,
+                 twidget_top_followers.followers AS follower_count
+          FROM twidget_top_followers
+          WHERE scan_id = scan.scan_id
+          ORDER BY follower_count DESC, lower(display_name), lower(follower_username), follower_id, scan_index
+          OFFSET $2 LIMIT $3
+        ) follower
+      ) page
+    `, [key, offset, limit, scanId || null]);
+    const scan = result.rows[0];
+    if (!scan) return null;
     return {
-      ...topFollowersScanFromRow(scan.rows[0]),
-      total: Number(scan.rows[0].scanned || 0),
-      followers: followers.rows.map((value) => ({
+      ...topFollowersScanFromRow(scan),
+      total: Number(scan.scanned || 0),
+      followers: scan.followers.map((value) => ({
         id: value.id || "",
         username: value.username,
         name: value.name || value.username,
@@ -1174,20 +1279,41 @@ export class PostgresHistoryRepository {
       await client.query(`INSERT INTO twidget_history_accounts (username, metadata, created_at, last_accessed_at)
         SELECT $2, metadata || jsonb_build_object('userId', $3::text), created_at, last_accessed_at FROM twidget_history_accounts WHERE username = $1
         ON CONFLICT (username) DO UPDATE SET metadata = EXCLUDED.metadata || twidget_history_accounts.metadata || jsonb_build_object('userId', $3::text)`, [oldKey, newKey, userId]);
+      const replacesEstimate = "twidget_history_samples.estimated AND NOT EXCLUDED.estimated";
       const overlap = ["followers", "following", "posts", "likes"].flatMap(metric => [
-        `${metric} = CASE WHEN twidget_history_samples.${metric}_known THEN twidget_history_samples.${metric} ELSE EXCLUDED.${metric} END`,
-        `${metric}_known = twidget_history_samples.${metric}_known OR EXCLUDED.${metric}_known`,
+        `${metric} = CASE WHEN (${replacesEstimate}) OR
+          (twidget_history_samples.estimated = EXCLUDED.estimated AND
+            NOT twidget_history_samples.${metric}_known AND EXCLUDED.${metric}_known)
+          THEN EXCLUDED.${metric} ELSE twidget_history_samples.${metric} END`,
+        `${metric}_known = CASE WHEN ${replacesEstimate} THEN EXCLUDED.${metric}_known
+          WHEN twidget_history_samples.estimated = EXCLUDED.estimated
+          THEN twidget_history_samples.${metric}_known OR EXCLUDED.${metric}_known
+          ELSE twidget_history_samples.${metric}_known END`,
       ]).join(", ");
       await client.query(`INSERT INTO twidget_history_samples
         (username, sample_date, followers, followers_known, following, following_known, posts, posts_known, likes, likes_known, source, estimated, observed_at)
         SELECT $2, sample_date, followers, followers_known, following, following_known, posts, posts_known, likes, likes_known, source, estimated, observed_at
-        FROM twidget_history_samples WHERE username = $1 ON CONFLICT (username, sample_date) DO UPDATE SET ${overlap}`, [oldKey, newKey]);
+        FROM twidget_history_samples WHERE username = $1 ON CONFLICT (username, sample_date) DO UPDATE SET ${overlap},
+          source = CASE WHEN ${replacesEstimate} THEN EXCLUDED.source ELSE twidget_history_samples.source END,
+          observed_at = CASE WHEN ${replacesEstimate} THEN EXCLUDED.observed_at ELSE twidget_history_samples.observed_at END,
+          estimated = twidget_history_samples.estimated AND EXCLUDED.estimated`, [oldKey, newKey]);
       const interactionRows = await client.query("SELECT username, data FROM twidget_interactions WHERE username = ANY($1::text[])", [[oldKey, newKey]]);
       const sourceInteractions = interactionRows.rows.find(row => row.username === oldKey)?.data;
       if (sourceInteractions) {
         const targetInteractions = interactionRows.rows.find(row => row.username === newKey)?.data;
         await client.query("INSERT INTO twidget_interactions (username, data) VALUES ($1, $2::jsonb) ON CONFLICT (username) DO UPDATE SET data = EXCLUDED.data", [newKey, JSON.stringify({ ...mergeInteractionData(ownedInteractions(targetInteractions, destination?.metadata), ownedInteractions(sourceInteractions, source.metadata)), userId })]);
       }
+      await client.query(`
+        WITH running AS (
+          SELECT scan_id FROM twidget_top_follower_scans
+          WHERE username IN ($1, $2) AND status = 'running'
+          ORDER BY (username = $2) DESC, updated_at DESC, scan_id
+          FOR UPDATE
+          OFFSET 1
+        )
+        UPDATE twidget_top_follower_scans SET status = 'failed', error = 'handle_moved', updated_at = now()
+        FROM running WHERE twidget_top_follower_scans.scan_id = running.scan_id
+      `, [oldKey, newKey]);
       await client.query("UPDATE twidget_top_follower_scans SET username = $2 WHERE username = $1", [oldKey, newKey]);
       await client.query("UPDATE twidget_primary_profiles SET username = $2 WHERE username = $1", [oldKey, newKey]);
       await client.query("DELETE FROM twidget_history_accounts WHERE username = $1", [oldKey]);
@@ -1201,24 +1327,24 @@ export class PostgresHistoryRepository {
     return result.rowCount > 0;
   }
   async prune() {
-    let deletedAccounts = 0;
+    const deletedAccountKeys = [];
     let deletedSamples = 0;
     await this.pool.query("DELETE FROM twidget_primary_profiles WHERE last_seen_at < now() - ($1::int * interval '1 day')", [PRIMARY_PROFILE_RETENTION_DAYS]);
     if (this.inactiveAccountDays > 0) {
       const result = await this.pool.query(
-        "DELETE FROM twidget_history_accounts WHERE last_accessed_at < now() - ($1::int * interval '1 day')",
+        "DELETE FROM twidget_history_accounts WHERE last_accessed_at < now() - ($1::int * interval '1 day') RETURNING username",
         [this.inactiveAccountDays],
       );
-      deletedAccounts = result.rowCount;
+      deletedAccountKeys.push(...result.rows.map(row => row.username));
     }
     if (this.sampleRetentionDays > 0) {
       const result = await this.pool.query(
-        "DELETE FROM twidget_history_samples WHERE sample_date < CURRENT_DATE - $1::int",
+        "DELETE FROM twidget_history_samples WHERE sample_date < (NOW() AT TIME ZONE 'UTC')::date - $1::int",
         [this.sampleRetentionDays],
       );
       deletedSamples = result.rowCount;
     }
-    return { deletedAccounts, deletedSamples };
+    return { deletedAccounts: deletedAccountKeys.length, deletedAccountKeys, deletedSamples };
   }
   async importLegacyStore(parsed) {
     for (const [key, samples] of Object.entries(objectValue(parsed?.accounts))) {
@@ -1235,7 +1361,7 @@ export function normalizeHistorySample(sample) {
   const ts = utcDayFromLabel(sample.dayLabel, rawTimestamp) || startOfDay(rawTimestamp);
   if (!ts) return null;
   const suppliedSrc = stringValue(sample.src);
-  const estimated = Boolean(sample.est);
+  const estimated = Boolean(sample.est || suppliedSrc === "wayback");
   const src = suppliedSrc || (estimated ? "" : "live");
   const normalized = {
     dayLabel: stringValue(sample.dayLabel) || dayLabel(ts),
@@ -1309,7 +1435,7 @@ function sampleFromRow(row) {
     likesKnown: Boolean(row.likes_known),
     ts,
     ...(row.source ? { src: row.source } : {}),
-    ...(row.estimated ? { est: true } : {}),
+    ...(row.estimated || row.source === "wayback" ? { est: true } : {}),
   };
 }
 
@@ -1433,8 +1559,13 @@ function indexFollower(index, value) {
   if (value.id) index.set(`id:${value.id}`, value);
   index.set(`name:${value.username.toLowerCase()}`, value);
 }
-function indexedFollower(index, value) {
-  return index?.get(`id:${value.id}`) || index?.get(`name:${value.username.toLowerCase()}`);
+function unindexFollower(index, value) {
+  if (value.id) index.delete(`id:${value.id}`);
+  index.delete(`name:${value.username.toLowerCase()}`);
+}
+function knownFollower(index, value) {
+  const byName = index?.get(`name:${value.username.toLowerCase()}`);
+  return index?.has(`id:${value.id}`) || Boolean(byName && (!value.id || !byName.id));
 }
 
 function topFollowerIdentity(value) {

@@ -87,3 +87,27 @@ test('verified legacy interaction ownership survives restart and excludes recycl
   assert.equal(await reopened.storeInteractions('example', normalizeInteractionData({ daily: [], posts: [] }), { expectedUserId: '43' }), true);
   assert.deepEqual(await reopened.getInteractions('example'), { daily: [], posts: [] });
 });
+
+test('invalid counter and date deltas, duplicate rows, and ambiguous post IDs are rejected', () => {
+  const now = Date.UTC(2026, 11, 1);
+  const daily = { date: '2026-12-01', likes: 1 };
+  const post = { id: '123', createdAt: now - 1000, capturedAt: now, isReply: false };
+  for (const input of [
+    { daily: [{ ...daily, likes: Number.MAX_SAFE_INTEGER }], posts: [] },
+    { daily: [{ ...daily, date: '2026-12-04' }], posts: [] },
+    { daily: [daily, daily], posts: [] },
+    { daily: [], posts: [post, post] },
+    { daily: [], posts: [{ ...post, capturedAt: post.createdAt - 1 }] },
+    { daily: [], posts: [{ ...post, id: 123 }] },
+  ]) assert.throws(() => normalizeInteractionData(input, now), /invalid_interactions/);
+});
+
+test('provider observations correct initial public counters and later public sync preserves corrections', () => {
+  const post = { id: '123', createdAt: 1, capturedAt: 2, isReply: false };
+  const data = (likes, capturedAt) => normalizeInteractionData({ daily: [], posts: [{ ...post, capturedAt, likes }] });
+  const publicSeed = mergeInteractionData({}, data(99, 10), { fillOnly: true });
+  const verified = mergeInteractionData(publicSeed, data(5, 3), { provider: true });
+  const retry = mergeInteractionData(verified, data(999, 20), { fillOnly: true });
+  assert.equal(retry.posts[0].likes, 5);
+  assert.equal(retry.posts[0].capturedAt, 3);
+});

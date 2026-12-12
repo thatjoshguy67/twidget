@@ -12,7 +12,7 @@ internal object FollowerCountCard {
         ((existing as? FollowerCountCardView) ?: FollowerCountCardView(context).apply {
             id = R.id.followers_value
             setBackgroundResource(R.drawable.dashboard_card_bg)
-            val inset = (12 * resources.displayMetrics.density).toInt()
+            val inset = (18 * resources.displayMetrics.density).toInt()
             setPadding(inset, inset, inset, inset)
         }).apply { bind(stats, delta) }
 }

@@ -32,20 +32,22 @@ internal object BriefWidgetDynamicBackground {
     fun budget(total: Long, variants: Int): Long = minOf(1_048_576L, total / (variants * 3L))
 
     fun bytes(width: Int, height: Int, perThemeBudget: Long, frames: Int = frameCount()): Long {
-        val dimensions = widgetBitmapSize(width, height, perThemeBudget / frames)
+        val dimensions = widgetBitmapSize(width.coerceAtLeast(1), height.coerceAtLeast(1), perThemeBudget / frames)
         return dimensions.width.toLong() * dimensions.height * 4L * frames
     }
 
     fun render(context: Context, settings: TwidgetWidgetSettings, width: Int, height: Int,
         dark: Boolean, phase: Float, budgetBytes: Long, background: Int? = null,
         now: ZonedDateTime = ZonedDateTime.now(), clipToSurface: Boolean = true): Bitmap {
-        val (bitmap, canvas) = widgetArtworkSurface(width, height, budgetBytes)
-        val corner = radius(context, height.toFloat())
+        val logicalWidth = width.coerceAtLeast(1)
+        val logicalHeight = height.coerceAtLeast(1)
+        val (bitmap, canvas) = widgetArtworkSurface(logicalWidth, logicalHeight, budgetBytes)
+        val corner = radius(context, logicalHeight.toFloat())
         background?.let { colour ->
-            canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), corner, corner,
+            canvas.drawRoundRect(RectF(0f, 0f, logicalWidth.toFloat(), logicalHeight.toFloat()), corner, corner,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colour })
         }
-        draw(canvas, settings, width.toFloat(), height.toFloat(), dark, phase, corner, now, clipToSurface, context.resources.displayMetrics.density)
+        draw(canvas, settings, logicalWidth.toFloat(), logicalHeight.toFloat(), dark, phase, corner, now, clipToSurface, context.resources.displayMetrics.density)
         return bitmap
     }
 

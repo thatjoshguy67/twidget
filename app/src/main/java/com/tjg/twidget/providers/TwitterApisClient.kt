@@ -1,5 +1,6 @@
 package com.tjg.twidget.providers
 
+import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.data.ProfileStats
@@ -49,7 +50,7 @@ object TwitterApisClient {
         val metrics = user.optJSONObject("public_metrics")
         val sources = listOfNotNull(user, legacy, metrics)
         fun string(vararg names: String): String = sources.firstNotNullOfOrNull { source ->
-            names.firstNotNullOfOrNull { name -> source.optString(name).takeIf(String::isNotBlank) }
+            names.firstNotNullOfOrNull { name -> source.optStringOrEmpty(name).takeIf(String::isNotBlank) }
         }.orEmpty()
         fun count(vararg names: String): Long = sources.firstNotNullOfOrNull { source ->
             names.firstNotNullOfOrNull { name ->
@@ -128,7 +129,7 @@ object TwitterApisClient {
             }
         }
         val nextCursor = sequenceOf(container, root)
-            .map { it.optString("next_cursor").ifBlank { it.optString("nextCursor") } }
+            .map { it.optStringOrEmpty("next_cursor").ifBlank { it.optStringOrEmpty("nextCursor") } }
             .firstOrNull { it.isNotBlank() }
             .orEmpty()
         val hasMore = sequenceOf(container, root)

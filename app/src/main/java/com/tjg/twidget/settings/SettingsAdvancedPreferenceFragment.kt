@@ -101,9 +101,14 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
                     android.widget.Toast.makeText(context, R.string.bridge_url_restricted, android.widget.Toast.LENGTH_LONG).show()
                     return@setOnPreferenceChangeListener false
                 }
-                save(settings.copy(bridgeUrl = url))
-                preference.summary = url.ifBlank { TwidgetStore.sharedBridgeUrl(context) }
-                true
+                try {
+                    save(settings.copy(bridgeUrl = url))
+                    preference.summary = url.ifBlank { TwidgetStore.sharedBridgeUrl(context) }
+                    true
+                } catch (e: IllegalArgumentException) {
+                    android.widget.Toast.makeText(context, e.message, android.widget.Toast.LENGTH_LONG).show()
+                    false
+                }
             }
         })
         screen.addPreference(EditTextPreference(context).apply {

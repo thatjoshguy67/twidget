@@ -38,7 +38,7 @@ test("local history persists UTC samples and applies configured retention", asyn
   assert.deepEqual((await repository.getHistory("active")).map((item) => item.followers), [10]);
 
   const result = await repository.prune();
-  assert.deepEqual(result, { deletedAccounts: 1, deletedSamples: 1 });
+  assert.deepEqual(result, { deletedAccounts: 1, deletedAccountKeys: ["old"], deletedSamples: 1 });
   assert.deepEqual((await repository.getHistory("active")).map((item) => item.followers), [10]);
   assert.equal(await repository.hasAccount("old"), false);
 
@@ -101,7 +101,7 @@ test("history merge never lets an estimate replace a real daily sample", () => {
   assert.equal(merged[0].est, undefined);
 });
 
-test("legacy Wayback zero fields migrate to unknown while observed client zero remains known", async (t) => {
+test("legacy Wayback rows become unverified estimates while observed client zero remains known", async (t) => {
   const temp = await mkdtemp(path.join(os.tmpdir(), "twidget-history-known-test-"));
   const filePath = path.join(temp, "history.json");
   t.after(() => rm(temp, { recursive: true, force: true }));
@@ -119,9 +119,11 @@ test("legacy Wayback zero fields migrate to unknown while observed client zero r
   const repository = new LocalHistoryRepository({ filePath, maxHistoryDays: 400, now: () => ts });
   await repository.initialize();
   const [wayback, client] = await repository.getHistory("example");
+  assert.equal(wayback.est, true);
+  assert.equal(wayback.followers, 10);
   assert.deepEqual(
     [wayback.followersKnown, wayback.followingKnown, wayback.postsKnown, wayback.likesKnown],
-    [true, false, false, false],
+    [false, false, false, false],
   );
   assert.deepEqual(
     [client.followersKnown, client.followingKnown, client.postsKnown, client.likesKnown],
@@ -134,7 +136,7 @@ test("same-day merge preserves a previously known metric when a later source omi
   const ts = Date.UTC(2026, 6, 10);
   const merged = mergeSamples(
     [{ ...sample(ts, 100), following: 7, followingKnown: true }],
-    [{ ...sample(ts, 101), following: 0, followingKnown: false, src: "wayback" }],
+    [{ ...sample(ts, 101), following: 0, followingKnown: false, src: "x_analytics" }],
     { preferExisting: false, maxHistoryDays: 400, sampleRetentionDays: 0, now: ts },
   );
   assert.equal(merged[0].followers, 101);
@@ -146,7 +148,7 @@ test("same-day merge preserves a previously known metric when a later source omi
     following: 0,
     followingKnown: true,
     src: "wayback",
-  }).followingKnown, true);
+  }).followingKnown, false);
 });
 
 test("bounded local limiter rejects new keys at capacity without weakening a bucket", async () => {

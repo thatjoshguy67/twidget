@@ -275,8 +275,8 @@
     <string name="analytics_import_cannot_open">Twidget konnte diese Datei nicht öffnen.</string>
     <string name="analytics_import_unknown_error">Unbekannter Fehler beim Importieren aufgetreten.</string>
     <string name="analytics_import_failed">Datei öffnen: %1$s</string>
-    <string name="analytics_import_confirm_bridge">%2$d Tage Follower-Verlauf für @%1$s prüfen und beisteuern?\n\nZeitraum: %3$s bis %4$s\nAktueller lokaler Stand: %5$s Follower\n\nDie Bridge ruft @\%1$s unabhängig ab, rekonstruiert die CSV aus täglichen Follows und Unfollows und gleicht sie mit gespeicherten Snapshots ab. Der Import wird verweigert, wenn der letzte Stand oder Trend zu stark abweicht.</string>
-    <string name="analytics_import_confirm_local">%2$d Tage lokaler Follower-Verlauf in @%1$s importieren?\n\nZeitraum: %3$s bis %4$s\nAktueller lokaler Stand: \%5$s Follower\n\nTwidget rekonstruiert die CSV aus täglichen Follows und Unfollows und gleicht jeden sich überschneidenden Tag mit vertrauenswürdigen lokalen Snapshots ab. Der Import wird verweigert, wenn der letzte Stand oder Trend zu stark abweicht. Es wird nichts hochgeladen.</string>
+    <string name="analytics_import_confirm_bridge">%2$d Tage Follower-Verlauf für @%1$s prüfen und beisteuern?\n\nZeitraum: %3$s bis %4$s\nAktueller lokaler Stand: %5$s Follower\n\nDie Bridge ruft @%1$s unabhängig ab, rekonstruiert die CSV aus täglichen Follows und Unfollows und gleicht sie mit gespeicherten Snapshots ab. Der Import wird verweigert, wenn der letzte Stand oder Trend zu stark abweicht.</string>
+    <string name="analytics_import_confirm_local">%2$d Tage lokaler Follower-Verlauf in @%1$s importieren?\n\nZeitraum: %3$s bis %4$s\nAktueller lokaler Stand: %5$s Follower\n\nTwidget rekonstruiert die CSV aus täglichen Follows und Unfollows und gleicht jeden sich überschneidenden Tag mit vertrauenswürdigen lokalen Snapshots ab. Der Import wird verweigert, wenn der letzte Stand oder Trend zu stark abweicht. Es wird nichts hochgeladen.</string>
     <string name="analytics_import_checking_bridge">CSV wird mit Bridge-Verlauf abgeglichen…</string>
     <string name="analytics_import_busy">Twidget ist ausgelastet. Bitte versuche den Import später erneut.</string>
     <string name="analytics_import_trend_mismatch">Die Follower-Änderungen stimmen nicht mit dem gespeicherten Verlauf überein.</string>
@@ -563,7 +563,7 @@
     <string name="top_followers_find_with_bridge">Top-Follower finden</string>
     <string name="top_followers_bridge_scan_requested">Dein erstes Ranking wird vorbereitet. Twidget hält es täglich aktuell, solange der gemeinsame Verlauf aktiviert ist.</string>
     <string name="top_followers_results_title">Deine Top-Follower</string>
-    <string name="top_follower_accessibility">Nummer %1$d, \%2$s, um %3$s Uhr, mit \%4$s Followern. Öffnet das X-Profil.</string>
+    <string name="top_follower_accessibility">Nummer %1$d, %2$s, @%3$s, mit %4$s Followern. Öffnet das X-Profil.</string>
     <string name="top_follower_row">%1$d. @%2$s · %3$s Follower</string>
     <string name="top_followers_ready">Bereit, deine größten Follower zu finden</string>
     <string name="top_followers_setup">Aktiviere den geteilten Verlauf unter Daten und Quellen, um deine Top-Follower zu finden.</string>
@@ -894,13 +894,13 @@
         <item quantity="other">%d Karten verfügbar</item>
     </plurals>
     <string name="debug_haptics_title">Haptik</string>
-    <string name="debug_haptics_actions">App-Effekte</string>
     <string name="settings_haptics_level">Erweiterte Haptik</string>
     <string name="settings_haptics_level_summary">%1$s · Zusätzliche Effekte in Twidget</string>
     <string name="settings_haptics_off">Aus</string>
     <string name="settings_haptics_minimal">Minimal</string>
     <string name="settings_haptics_default">Standard</string>
     <string name="settings_haptics_expressive">Ausdrucksstark</string>
+    <string name="debug_haptics_actions">App-Effekte</string>
     <string name="debug_haptics_unsupported">Auf diesem Gerät nicht unterstützt</string>
     <string name="debug_haptics_hold">Ansteigendes Haltefeedback → Bearbeitungsimpuls</string>
     <string name="debug_haptics_enter">Bearbeitungsmodus öffnen</string>

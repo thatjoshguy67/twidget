@@ -1,5 +1,6 @@
 package com.tjg.twidget.analytics
 
+import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.banger.BangerClient
 import com.tjg.twidget.banger.BangerResult
@@ -151,7 +152,7 @@ object AnalyticsClient {
         }
         if (settings.shareHistory) {
             val userId = TwidgetStore.currentStats(context, clean).userId
-            runCatching { com.tjg.twidget.bridge.HistoryPool.syncInteractions(context, clean, userId, endpoint) }
+            runCatching { com.tjg.twidget.bridge.HistoryPool.syncInteractions(context, clean, userId, endpoint, generation) }
         }
         HistoricalAnalyticsWorker.enqueue(context, clean)
         return result
@@ -174,7 +175,7 @@ object AnalyticsClient {
     internal fun observations(context: Context, username: String, postUrl: String): List<PostObservation> {
         val root = prefs(context).getString(key(context, username), null)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
-        if (!root?.optString("userName").equals(username.trim().trimStart('@'), true)) return emptyList()
+        if (!root?.optStringOrEmpty("userName").equals(username.trim().trimStart('@'), true)) return emptyList()
         return PostObservationHistory.read(root?.optJSONArray(PostObservationHistory.FIELD), postUrl)
     }
 
@@ -194,7 +195,7 @@ object AnalyticsClient {
         } else analytics
         val retained = withArchive.copy(reviewPosts = ReviewPostRetention.merge(withArchive, previousAnalytics))
         val encoded = serialize(retained).put(PostObservationHistory.FIELD,
-            PostObservationHistory.record(previous?.takeIf { it.optString("userName").equals(analytics.userName, true) }
+            PostObservationHistory.record(previous?.takeIf { it.optStringOrEmpty("userName").equals(analytics.userName, true) }
                 ?.optJSONArray(PostObservationHistory.FIELD), analytics))
         prefs(context).edit().putString(cacheKey, encoded.toString()).apply()
     }
@@ -419,12 +420,12 @@ object AnalyticsClient {
     internal fun isOwnWeeklyPost(status: JSONObject, username: String, weekAgo: Long, now: Long, includeReplies: Boolean = false): Boolean =
         FxPostPolicy.isOwnInWindow(
             FxStatusCandidate(
-                type = status.optString("type"),
-                authorUsername = status.optJSONObject("author")?.optString("screen_name").orEmpty(),
-                url = status.optString("url"),
+                type = status.optStringOrEmpty("type"),
+                authorUsername = status.optJSONObject("author")?.optStringOrEmpty("screen_name").orEmpty(),
+                url = status.optStringOrEmpty("url"),
                 timestamp = fxTimestamp(status),
-                id = status.optString("id"),
-                conversationId = status.optString("conversation_id"),
+                id = status.optStringOrEmpty("id"),
+                conversationId = status.optStringOrEmpty("conversation_id"),
                 isRepost = hasValue(status, "reposted_by"),
                 isReply = hasValue(status, "replying_to") ||
                     hasValue(status, "in_reply_to_status_id") ||
@@ -443,17 +444,17 @@ object AnalyticsClient {
         val reposts = status.optLong("reposts")
         val quotes = status.optLong("quotes")
         return PostSummary(
-            url = safeWebUrl(status.optString("url")),
-            text = status.optString("text").replace(Regex("\\s+"), " ").trim().take(180),
-            fullText = status.optString("text").takeIf {
+            url = safeWebUrl(status.optStringOrEmpty("url")),
+            text = status.optStringOrEmpty("text").replace(Regex("\\s+"), " ").trim().take(180),
+            fullText = status.optStringOrEmpty("text").takeIf {
                 it.length <= 10_000 && !status.optBoolean("truncated", false)
             },
             isReply = hasValue(status, "replying_to") || hasValue(status, "in_reply_to_status_id") ||
                 hasValue(status, "in_reply_to_status_id_str") ||
                 (hasValue(status, "conversation_id") && hasValue(status, "id") &&
-                    status.optString("conversation_id") != status.optString("id")),
-            conversationId = status.optString("conversation_id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
-            replyToId = status.optString("in_reply_to_status_id").ifBlank { status.optString("in_reply_to_status_id_str") }.ifBlank { status.optString("replying_to_status") }.takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+                    status.optStringOrEmpty("conversation_id") != status.optStringOrEmpty("id")),
+            conversationId = status.optStringOrEmpty("conversation_id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+            replyToId = status.optStringOrEmpty("in_reply_to_status_id").ifBlank { status.optStringOrEmpty("in_reply_to_status_id_str") }.ifBlank { status.optStringOrEmpty("replying_to_status") }.takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
             views = status.optLong("views"),
             viewsKnown = status.has("views") && !status.isNull("views"),
             likesKnown = status.has("likes") && !status.isNull("likes"),
@@ -467,17 +468,17 @@ object AnalyticsClient {
             quotes = quotes,
             engagements = likes + replies + reposts + quotes,
             timestamp = fxTimestamp(status),
-            createdAt = status.optString("created_at"),
-            authorName = author.optString("name"),
-            authorUserName = author.optString("screen_name"),
-            authorAvatar = highResolutionProfileImageUrl(author.optString("avatar_url")),
+            createdAt = status.optStringOrEmpty("created_at"),
+            authorName = author.optStringOrEmpty("name"),
+            authorUserName = author.optStringOrEmpty("screen_name"),
+            authorAvatar = highResolutionProfileImageUrl(author.optStringOrEmpty("avatar_url")),
             links = parseFxLinks(status.optJSONObject("raw_text")?.optJSONArray("facets")),
             media = parseFxMedia(status.optJSONObject("media")?.optJSONArray("all")),
             quotedPost = status.optJSONObject("quote")?.let { quoted ->
                 val source = quoted.optJSONObject("author") ?: JSONObject()
-                val full = quoted.optString("text")
-                QuotedPost(safeWebUrl(quoted.optString("url")), full.take(10_000), source.optString("name"), source.optString("screen_name"),
-                    safeWebUrl(source.optString("avatar_url")), parseFxMedia(quoted.optJSONObject("media")?.optJSONArray("all")).take(4),
+                val full = quoted.optStringOrEmpty("text")
+                QuotedPost(safeWebUrl(quoted.optStringOrEmpty("url")), full.take(10_000), source.optStringOrEmpty("name"), source.optStringOrEmpty("screen_name"),
+                    safeWebUrl(source.optStringOrEmpty("avatar_url")), parseFxMedia(quoted.optJSONObject("media")?.optJSONArray("all")).take(4),
                     full.length <= 10_000 && !quoted.optBoolean("truncated"), fxTimestamp(quoted))
                     .takeIf { it.url.isNotBlank() || it.text.isNotBlank() || it.media.isNotEmpty() }
             },
@@ -488,9 +489,9 @@ object AnalyticsClient {
         array ?: return emptyList()
         return List(array.length()) { index -> array.optJSONObject(index) }
             .mapNotNull { item ->
-                item?.takeIf { it.optString("type") == "url" } ?: return@mapNotNull null
-                val url = safeWebUrl(item.optString("replacement").ifBlank { item.optString("original") })
-                val display = item.optString("display")
+                item?.takeIf { it.optStringOrEmpty("type") == "url" } ?: return@mapNotNull null
+                val url = safeWebUrl(item.optStringOrEmpty("replacement").ifBlank { item.optStringOrEmpty("original") })
+                val display = item.optStringOrEmpty("display")
                 PostLink(display, url).takeIf { display.isNotBlank() && url.isNotBlank() }
             }
     }
@@ -500,14 +501,14 @@ object AnalyticsClient {
         return List(array.length()) { index -> array.optJSONObject(index) }
             .mapNotNull { item ->
                 item ?: return@mapNotNull null
-                val url = safeWebUrl(item.optString("thumbnail_url").ifBlank { item.optString("url") })
+                val url = safeWebUrl(item.optStringOrEmpty("thumbnail_url").ifBlank { item.optStringOrEmpty("url") })
                 PostMedia(
-                    type = item.optString("type"),
+                    type = item.optStringOrEmpty("type"),
                     url = url,
-                    alt = item.optString("altText"),
+                    alt = item.optStringOrEmpty("altText"),
                     width = item.optLong("width"),
                     height = item.optLong("height"),
-                    playbackUrl = safeWebUrl(item.optString("url")).takeIf { item.optString("type") !in listOf("photo", "image") }.orEmpty(),
+                    playbackUrl = safeWebUrl(item.optStringOrEmpty("url")).takeIf { item.optStringOrEmpty("type") !in listOf("photo", "image") }.orEmpty(),
                 ).takeIf { url.isNotBlank() }
             }
             .take(4)
@@ -557,7 +558,7 @@ object AnalyticsClient {
     }
 
     private fun tweetString(json: JSONObject, vararg names: String): String = names.firstNotNullOfOrNull { name ->
-        json.optString(name).takeIf { it.isNotBlank() && it != "null" }
+        json.optStringOrEmpty(name).takeIf { it.isNotBlank() && it != "null" }
     }.orEmpty()
 
     private fun tweetLong(json: JSONObject, vararg names: String): Long = names.firstNotNullOfOrNull { name ->
@@ -583,7 +584,7 @@ object AnalyticsClient {
         if (numeric > 0) return if (numeric < 1_000_000_000_000L) numeric * 1000 else numeric
         return runCatching {
             SimpleDateFormat("EEE MMM dd HH:mm:ss Z yyyy", Locale.US)
-                .parse(status.optString("created_at"))?.time ?: 0L
+                .parse(status.optStringOrEmpty("created_at"))?.time ?: 0L
         }.getOrDefault(0L)
     }
 

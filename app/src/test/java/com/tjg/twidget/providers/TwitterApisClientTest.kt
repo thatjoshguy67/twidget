@@ -8,6 +8,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TwitterApisClientTest {
+    @Test fun nullProfileAndCursorAliasesFallThrough() {
+        val profile = TwitterApisClient.parseProfile(
+            """{"data":{"username":null,"screen_name":"person","name":"Person"}}""", "fallback",
+        )
+        assertEquals("person", profile.userName)
+        val page = TwitterApisClient.parseTimelinePage("""{"tweets":[],"next_cursor":null,"nextCursor":"next"}""")
+        assertEquals("next", page.nextCursor)
+        val lastPage = TwitterApisClient.parseTimelinePage("""{"tweets":[],"next_cursor":null}""")
+        assertEquals("", lastPage.nextCursor)
+        assertFalse(lastPage.hasMore)
+    }
+
     @Test
     fun parsesProfileMetrics() {
         val profile = TwitterApisClient.parseProfile(

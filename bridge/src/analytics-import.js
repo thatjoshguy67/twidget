@@ -7,7 +7,7 @@ export function prepareAnalyticsImport({ movements, currentFollowers, existing, 
     return failure("current_followers_unavailable");
   }
   const today = startOfUtcDay(now);
-  if (normalized.movements.at(-1).ts !== today) {
+  if (Math.abs(normalized.movements.at(-1).ts - today) > DAY_MS) {
     return failure("analytics_export_not_current");
   }
 
@@ -46,7 +46,7 @@ export function prepareAnalyticsImport({ movements, currentFollowers, existing, 
   const byDay = new Map(samples.map((sample) => [sample.ts, sample]));
   const trusted = (Array.isArray(existing) ? existing : [])
     .filter((sample) => sample && !sample.est && sample.followersKnown !== false)
-    .filter((sample) => !["client", "x_analytics"].includes(String(sample.src || "")))
+    .filter((sample) => !["client", "x_analytics", "wayback", "graph"].includes(String(sample.src || "")))
     .filter((sample) => Number.isFinite(Number(sample.followers)) && byDay.has(Number(sample.ts)))
     .sort((a, b) => Number(a.ts) - Number(b.ts));
 

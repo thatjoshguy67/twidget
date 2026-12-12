@@ -23,9 +23,19 @@ class BangerScanWorker(context: Context, params: WorkerParameters) : Worker(cont
         if (username.isBlank() || TwidgetStore.accounts(applicationContext).none { it.equals(username, true) }) {
             return Result.success()
         }
+        val generation = TwidgetStore.accountGeneration(applicationContext, username)
+        fun publishProgress(scanning: Boolean, count: Int) =
+            TwidgetStore.withAccountGeneration(applicationContext, username, generation) {
+                if (!isStopped) publish(username, scanning, count)
+            }
+        if (runAttemptCount >= MAX_ATTEMPTS) {
+            runCatching { publishProgress(false, postsScanned(applicationContext, username)) }
+            return Result.failure()
+        }
         val deadline = System.currentTimeMillis() + RUN_BUDGET_MS
         return try {
-            do {
+            var previousCount = BangerClient.cached(applicationContext, username)?.postsScanned ?: 0
+            while (!isStopped && System.currentTimeMillis() < deadline) {
                 val settings = TwidgetStore.settings(applicationContext)
                 val result = BangerClient.refresh(
                     applicationContext,
@@ -33,13 +43,19 @@ class BangerScanWorker(context: Context, params: WorkerParameters) : Worker(cont
                     settings,
                     TwidgetStore.bridgeEndpoint(settings),
                 )
-                AnalyticsClient.cacheBanger(applicationContext, username, result)
-                publish(username, scanning = !result.complete && !result.capped, result.postsScanned)
+                if (isStopped) return Result.success()
+                TwidgetStore.withAccountGeneration(applicationContext, username, generation) {
+                    AnalyticsClient.cacheBanger(applicationContext, username, result)
+                    publishProgress(!result.complete && !result.capped, result.postsScanned)
+                }
                 if (result.complete || result.capped) return Result.success()
-            } while (System.currentTimeMillis() < deadline && !isStopped)
+                val advanced = if (settings.shareHistory) result.postsScanned > previousCount else result.cursorAdvanced
+                if (!advanced) break
+                previousCount = result.postsScanned
+            }
             Result.retry()
         } catch (_: Exception) {
-            publish(username, scanning = true, postsScanned(applicationContext, username))
+            runCatching { publishProgress(true, postsScanned(applicationContext, username)) }
             Result.retry()
         }
     }
@@ -58,6 +74,7 @@ class BangerScanWorker(context: Context, params: WorkerParameters) : Worker(cont
 
     companion object {
         private const val KEY_USERNAME = "username"
+        private const val MAX_ATTEMPTS = 5
         private const val RUN_BUDGET_MS = 3 * 60 * 1000L
         const val ACTION_UPDATED = "com.tjg.twidget.BANGER_SCAN_UPDATED"
         const val EXTRA_USERNAME = "username"
@@ -74,7 +91,7 @@ class BangerScanWorker(context: Context, params: WorkerParameters) : Worker(cont
             WorkManager.getInstance(context.applicationContext).cancelUniqueWork("twidget-banger-$key")
         }
 
-        fun enqueue(context: Context, username: String) {
+        fun enqueue(context: Context, username: String, force: Boolean = false) {
             val clean = username.trim().trimStart('@')
             if (clean.isBlank()) return
             scanPrefs(context).edit()
@@ -87,7 +104,7 @@ class BangerScanWorker(context: Context, params: WorkerParameters) : Worker(cont
                 .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 "twidget-banger-${clean.lowercase(Locale.US)}",
-                ExistingWorkPolicy.REPLACE,
+                if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                 request,
             )
         }

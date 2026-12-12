@@ -18,20 +18,20 @@ internal object NetworkResponseParsers {
         val user = json.optJSONObject("user")
             ?: throw IllegalStateException(
                 "FxTwitter returned no user for @$fallbackUsername" +
-                    json.optString("message")
+                    json.optStringOrEmpty("message")
                         .takeIf { it.isNotBlank() && it != "OK" }
                         ?.let { " ($it)" }
                         .orEmpty()
             )
         return ProfileStats(
-            userId = user.optString("id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
-            fullName = user.optString("name"),
-            userName = user.optString("screen_name").trimStart('@'),
+            userId = user.optStringOrEmpty("id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+            fullName = user.optStringOrEmpty("name"),
+            userName = user.optStringOrEmpty("screen_name").trimStart('@'),
             followersCount = user.optLong("followers"),
             followingsCount = user.optLong("following"),
             statusesCount = user.optLong("statuses", user.optLong("tweets")),
             likeCount = user.optLong("likes"),
-            profileImage = user.optString("avatar_url"),
+            profileImage = user.optStringOrEmpty("avatar_url"),
             isVerified = user.optJSONObject("verification")?.optBoolean("verified", false)
                 ?: if (user.has("verified")) user.optBoolean("verified") else null,
             isPrivate = if (user.has("protected")) user.optBoolean("protected") else null,
@@ -49,22 +49,22 @@ internal object NetworkResponseParsers {
     fun parseXApiUser(json: JSONObject, fallbackUsername: String): ProfileStats {
         val user = json.optJSONObject("data")
             ?: throw IllegalStateException(
-                json.optJSONArray("errors")?.optJSONObject(0)?.optString("detail")
+                json.optJSONArray("errors")?.optJSONObject(0)?.optStringOrEmpty("detail")
                     ?.takeIf { it.isNotBlank() } ?: "X API returned no user for @$fallbackUsername"
             )
         val metrics = user.optJSONObject("public_metrics") ?: JSONObject()
         return ProfileStats(
-            userId = user.optString("id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
-            fullName = user.optString("name").ifBlank { fallbackUsername },
-            userName = user.optString("username").ifBlank { fallbackUsername }.trimStart('@'),
+            userId = user.optStringOrEmpty("id").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+            fullName = user.optStringOrEmpty("name").ifBlank { fallbackUsername },
+            userName = user.optStringOrEmpty("username").ifBlank { fallbackUsername }.trimStart('@'),
             followersCount = metrics.optLong("followers_count"),
             followingsCount = metrics.optLong("following_count"),
             statusesCount = metrics.optLong("tweet_count"),
             likeCount = 0,
-            profileImage = highResolutionProfileImageUrl(user.optString("profile_image_url")),
+            profileImage = highResolutionProfileImageUrl(user.optStringOrEmpty("profile_image_url")),
             isVerified = if (user.has("verified") || user.has("verified_type")) {
                 user.optBoolean("verified", false) ||
-                    user.optString("verified_type").let { it.isNotBlank() && it != "none" }
+                    user.optStringOrEmpty("verified_type").let { it.isNotBlank() && it != "none" }
             } else {
                 null
             },
@@ -94,7 +94,7 @@ internal object NetworkResponseParsers {
         return ProfileStats(
             followerContext = com.tjg.twidget.data.FollowerContext.parse(json.optJSONObject("followerContext")),
             userId = listOf("userId", "id_str", "rest_id", "id").firstNotNullOfOrNull { key ->
-                user.optString(key).takeIf { it.matches(Regex("[0-9]+")) }
+                user.optStringOrEmpty(key).takeIf { it.matches(Regex("[0-9]+")) }
             }.orEmpty(),
             fullName = findString(user, setOf("fullName", "name", "displayName", "display_name")).orEmpty(),
             userName = findString(user, setOf("userName", "username", "screenName", "screen_name", "handle")).orEmpty().trimStart('@'),
@@ -104,13 +104,13 @@ internal object NetworkResponseParsers {
             likeCount = findLong(user, setOf("likeCount", "likesCount", "favouritesCount", "favoritesCount", "favourites_count", "favorites_count")),
             profileImage = bridgeProfileImageUrl(user),
             profileDetails = com.tjg.twidget.data.SharedProfileDetails.fromJson(user),
-            profileExpiresAt = runCatching { java.time.Instant.parse(json.optJSONObject("profileMetadata")?.optString("expiresAt")).toEpochMilli() }
+            profileExpiresAt = runCatching { java.time.Instant.parse(json.optJSONObject("profileMetadata")?.optStringOrEmpty("expiresAt")).toEpochMilli() }
                 .getOrDefault(0L),
             isVerified = findBoolean(user, setOf("isVerified", "verified", "blueVerified", "blue_verified", "is_blue_verified", "verifiedType", "verified_type")),
             isPrivate = findBoolean(user, setOf("isPrivate", "private", "protected", "isProtected", "is_protected", "protectedProfile")),
             history = parseBridgeHistory(json, user),
-            historyUserId = json.optString("historyUserId"),
-            syncedAt = runCatching { java.time.Instant.parse(json.optJSONObject("profileMetadata")?.optString("fetchedAt")).toEpochMilli() }
+            historyUserId = json.optStringOrEmpty("historyUserId"),
+            syncedAt = runCatching { java.time.Instant.parse(json.optJSONObject("profileMetadata")?.optStringOrEmpty("fetchedAt")).toEpochMilli() }
                 .getOrNull()?.takeIf { it > 0 } ?: System.currentTimeMillis(),
             followersKnown = known("followersCount", "followersKnown", setOf("followersCount", "followers_count", "followerCount", "follower_count")),
             followingKnown = known("followingsCount", "followingKnown", setOf("followingsCount", "followingCount", "friends_count", "following_count")),
@@ -125,7 +125,9 @@ internal object NetworkResponseParsers {
                 sample ?: return@mapNotNull null
                 val timestamp = sample.optLong("ts", sample.optLong("timestamp", 0L))
                 if (timestamp <= 0L) return@mapNotNull null
-                val dayLabel = sample.optString("dayLabel", "")
+                val dayLabel = sample.optStringOrEmpty("dayLabel")
+                fun known(flag: String, vararg metrics: String): Boolean =
+                    if (sample.has(flag)) sample.optBoolean(flag) else metrics.any { !sample.isNull(it) }
                 HistorySample(
                     dayLabel = dayLabel,
                     followers = sample.optLong("followers", 0L),
@@ -134,13 +136,12 @@ internal object NetworkResponseParsers {
                     likes = sample.optLong("likes", 0L),
                     timestamp = HistoryDates.localDayFromServer(timestamp, dayLabel),
                     estimated = sample.optBoolean("est", false),
-                    followersKnown = sample.has("followers") && !sample.isNull("followers"),
-                    followingKnown = (sample.has("following") && !sample.isNull("following")) ||
-                        (sample.has("followings") && !sample.isNull("followings")),
-                    postsKnown = sample.has("posts") && !sample.isNull("posts"),
-                    likesKnown = sample.has("likes") && !sample.isNull("likes"),
-                    imported = sample.optString("src") == "x_analytics",
-                    sharedImport = sample.optString("src") == "x_analytics",
+                    followersKnown = known("followersKnown", "followers"),
+                    followingKnown = known("followingKnown", "following", "followings"),
+                    postsKnown = known("postsKnown", "posts"),
+                    likesKnown = known("likesKnown", "likes"),
+                    imported = sample.optStringOrEmpty("src") == "x_analytics",
+                    sharedImport = sample.optStringOrEmpty("src") == "x_analytics",
                 )
             }
 
@@ -156,7 +157,7 @@ internal object NetworkResponseParsers {
         val engagement = json.optJSONObject("engagement") ?: JSONObject()
         val benchmarks = json.optJSONObject("benchmarks") ?: JSONObject()
         return PostAnalytics(
-            userName = json.optString("userName"),
+            userName = json.optStringOrEmpty("userName"),
             followers = json.optLong("followers"),
             postsAnalyzed = json.optInt("postsAnalyzed", json.optInt("postCount",
                 json.optJSONObject("dashboardStats")?.optInt("originalPostCount") ?: 0)),
@@ -198,9 +199,9 @@ internal object NetworkResponseParsers {
 
     private fun parseBridgeHistory(root: JSONObject, user: JSONObject): List<HistorySample> {
         val userId = listOf("userId", "id_str", "rest_id", "id").firstNotNullOfOrNull { key ->
-            user.optString(key).takeIf { it.matches(Regex("[0-9]+")) }
+            user.optStringOrEmpty(key).takeIf { it.matches(Regex("[0-9]+")) }
         }.orEmpty()
-        if (userId.isBlank() || root.optString("historyUserId") != userId) return emptyList()
+        if (userId.isBlank() || root.optStringOrEmpty("historyUserId") != userId) return emptyList()
         val array = root.optJSONArray("history") ?: user.optJSONArray("history") ?: return emptyList()
         return parseBridgeHistoryArray(array).map { it.copy(imported = false, sharedImport = false) }
     }
@@ -208,17 +209,17 @@ internal object NetworkResponseParsers {
     internal fun parseBridgePost(json: JSONObject?): PostSummary? {
         json ?: return null
         return PostSummary(
-            url = safeWebUrl(json.optString("url")),
-            text = json.optString("text"),
-            fullText = json.optString("fullText").takeIf {
+            url = safeWebUrl(json.optStringOrEmpty("url")),
+            text = json.optStringOrEmpty("text"),
+            fullText = json.optStringOrEmpty("fullText").takeIf {
                 !json.isNull("fullText") && it.isNotBlank() && it.length <= 10_000
             },
             isReply = json.optBoolean("isReply", false),
             observedAt = json.optLong("observedAt", 0L),
             bookmarks = json.optLong("bookmarks").takeIf { json.has("bookmarks") && !json.isNull("bookmarks") &&
                 json.optBoolean("bookmarksKnown", true) && it >= 0 },
-            conversationId = json.optString("conversationId").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
-            replyToId = json.optString("replyToId").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+            conversationId = json.optStringOrEmpty("conversationId").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
+            replyToId = json.optStringOrEmpty("replyToId").takeIf { it.matches(Regex("[0-9]+")) }.orEmpty(),
             viewsKnown = json.optBoolean("viewsKnown", json.has("views") && !json.isNull("views")),
             likesKnown = json.optBoolean("likesKnown", json.has("likes") && !json.isNull("likes")),
             repostsKnown = json.optBoolean("repostsKnown", json.has("reposts") && !json.isNull("reposts")),
@@ -231,17 +232,17 @@ internal object NetworkResponseParsers {
             quotes = json.optLong("quotes"),
             engagements = json.optLong("engagements"),
             timestamp = json.optLong("ts"),
-            createdAt = json.optString("createdAt"),
-            authorName = json.optString("authorName"),
-            authorUserName = json.optString("authorUserName"),
-            authorAvatar = safeWebUrl(json.optString("authorAvatar")),
+            createdAt = json.optStringOrEmpty("createdAt"),
+            authorName = json.optStringOrEmpty("authorName"),
+            authorUserName = json.optStringOrEmpty("authorUserName"),
+            authorAvatar = safeWebUrl(json.optStringOrEmpty("authorAvatar")),
             links = parseBridgeLinks(json.optJSONArray("links")),
             media = parseBridgeMedia(json.optJSONArray("media")),
             quotedPost = json.optJSONObject("quotedPost")?.let { source ->
-                QuotedPost(safeWebUrl(source.optString("url")), source.optString("text").take(10_000),
-                    source.optString("authorName"), source.optString("authorUserName"), safeWebUrl(source.optString("authorAvatar")),
+                QuotedPost(safeWebUrl(source.optStringOrEmpty("url")), source.optStringOrEmpty("text").take(10_000),
+                    source.optStringOrEmpty("authorName"), source.optStringOrEmpty("authorUserName"), safeWebUrl(source.optStringOrEmpty("authorAvatar")),
                     parseBridgeMedia(source.optJSONArray("media")).take(4),
-                    source.optBoolean("textComplete", false) && source.optString("text").length <= 10_000, source.optLong("ts").coerceAtLeast(0))
+                    source.optBoolean("textComplete", false) && source.optStringOrEmpty("text").length <= 10_000, source.optLong("ts").coerceAtLeast(0))
                     .takeIf { it.url.isNotBlank() || it.text.isNotBlank() || it.media.isNotEmpty() }
             },
         )
@@ -253,8 +254,8 @@ internal object NetworkResponseParsers {
             .mapNotNull { item ->
                 item ?: return@mapNotNull null
                 PostLink(
-                    display = item.optString("display"),
-                    url = safeWebUrl(item.optString("url")),
+                    display = item.optStringOrEmpty("display"),
+                    url = safeWebUrl(item.optStringOrEmpty("url")),
                 )
             }
             .filter { it.display.isNotBlank() && it.url.isNotBlank() }
@@ -266,10 +267,10 @@ internal object NetworkResponseParsers {
             .mapNotNull { item ->
                 item ?: return@mapNotNull null
                 PostMedia(
-                    type = item.optString("type"),
-                    url = safeWebUrl(item.optString("url")),
-                    playbackUrl = safeWebUrl(item.optString("playbackUrl")),
-                    alt = item.optString("alt"),
+                    type = item.optStringOrEmpty("type"),
+                    url = safeWebUrl(item.optStringOrEmpty("url")),
+                    playbackUrl = safeWebUrl(item.optStringOrEmpty("playbackUrl")),
+                    alt = item.optStringOrEmpty("alt"),
                     width = item.optLong("width"),
                     height = item.optLong("height"),
                 )
@@ -313,7 +314,7 @@ internal object NetworkResponseParsers {
 
     private fun findString(json: JSONObject, keys: Set<String>, depth: Int = 0): String? {
         if (depth > 4) return null
-        keys.firstNotNullOfOrNull { key -> json.optString(key).takeIf { it.isNotBlank() } }?.let { return it }
+        keys.firstNotNullOfOrNull { key -> json.optStringOrEmpty(key).takeIf { it.isNotBlank() } }?.let { return it }
         val names = json.names() ?: return null
         for (index in 0 until names.length()) {
             when (val value = json.opt(names.getString(index))) {

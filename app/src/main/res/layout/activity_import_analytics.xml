@@ -172,94 +172,90 @@
                 </LinearLayout>
             </ScrollView>
 
-            <LinearLayout
+            <ScrollView
                 android:id="@+id/import_step_confirm"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:paddingStart="28dp"
-                android:paddingTop="72dp"
-                android:paddingEnd="28dp"
+                android:fillViewport="true"
                 android:visibility="gone">
 
-                <ImageView
-                    android:id="@+id/import_account_avatar"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/avatar_twidget"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:id="@+id/import_account_title"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
-                    android:fontFamily="sec"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="34sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingStart="28dp"
+                    android:paddingTop="48dp"
+                    android:paddingEnd="28dp"
+                    android:paddingBottom="24dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="48dp"
-                    android:fontFamily="sec"
-                    android:text="@string/import_range"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    <ImageView
+                        android:id="@+id/import_account_avatar"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
+                        android:background="@drawable/avatar_twidget"
+                        android:contentDescription="@null" />
 
-                <TextView
-                    android:id="@+id/import_range_value"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:fontFamily="sec"
-                    android:gravity="center"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="18sp" />
+                    <TextView
+                        android:id="@+id/import_account_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="22dp"
+                        android:fontFamily="sec"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="34sp"
+                        android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:fontFamily="sec"
-                    android:text="@string/import_detected_followers"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/import_sharing_disclosure"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:fontFamily="sec"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="16sp" />
 
-                <TextView
-                    android:id="@+id/import_detected_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:fontFamily="sec"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="18sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:fontFamily="sec"
+                        android:text="@string/import_detected_followers"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:fontFamily="sec"
-                    android:text="@string/import_metrics_detected"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/import_detected_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:fontFamily="sec"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="18sp" />
 
-                <TextView
-                    android:id="@+id/import_metrics_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:fontFamily="sec"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="18sp" />
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:fontFamily="sec"
+                        android:text="@string/import_metrics_detected"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/import_metrics_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:fontFamily="sec"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="18sp" />
+                </LinearLayout>
+            </ScrollView>
 
             <LinearLayout
                 android:id="@+id/import_step_loading"

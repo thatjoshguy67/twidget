@@ -78,8 +78,25 @@ internal object MilestoneCelebration {
         !seen && goal.configured && goal.target.isFinite() && goal.target > 0 &&
             current != null && current.isFinite() && current >= goal.target
 
+    private fun findActivity(context: Context): Activity? {
+        var current: Context? = context
+        while (current is android.content.ContextWrapper) {
+            if (current is Activity) return current
+            current = current.baseContext
+        }
+        return current as? Activity
+    }
+
     /** Per account/metric/target, shared by Brief and account goals. No fake progress is persisted. */
     fun attach(anchor: View, account: String, goal: AccountGoalSettings, current: Double?) {
+        (anchor.getTag(R.id.milestone_celebration_listener) as? View.OnAttachStateChangeListener)?.let { previous ->
+            anchor.removeOnAttachStateChangeListener(previous)
+            if (previous is Runnable) anchor.removeCallbacks(previous)
+            if (previous is android.view.ViewTreeObserver.OnScrollChangedListener && anchor.viewTreeObserver.isAlive) {
+                anchor.viewTreeObserver.removeOnScrollChangedListener(previous)
+            }
+            anchor.setTag(R.id.milestone_celebration_listener, null)
+        }
         if (!eligible(current, goal, false)) return
         val observer = object : View.OnAttachStateChangeListener, android.view.ViewTreeObserver.OnScrollChangedListener, Runnable {
             private var queued = false
@@ -102,7 +119,7 @@ internal object MilestoneCelebration {
             override fun run() {
                 queued = false
                 if (forceEnabled(anchor.context)) return // Debug playback never consumes a real achievement.
-                val activity = anchor.context as? Activity ?: return
+                val activity = findActivity(anchor.context) ?: return
                 if (!anchor.isAttachedToWindow || !anchor.isShown || !activity.hasWindowFocus()) return
                 val visible = android.graphics.Rect()
                 if (!anchor.getGlobalVisibleRect(visible) || visible.height() < anchor.height / 2) return
@@ -110,13 +127,21 @@ internal object MilestoneCelebration {
                 val achievement = "${goal.metric.storageId}:${goal.target}"
                 val prefs = AccountPreferences.open(anchor.context, PREFS)
                 val celebrated = prefs.getStringSet(key, emptySet()).orEmpty()
-                if (!eligible(current, goal, achievement in celebrated)) return
+                if (!eligible(current, goal, achievement in celebrated)) {
+                    anchor.removeOnAttachStateChangeListener(this)
+                    if (anchor.viewTreeObserver.isAlive) anchor.viewTreeObserver.removeOnScrollChangedListener(this)
+                    anchor.setTag(R.id.milestone_celebration_listener, null)
+                    return
+                }
                 if (show(activity)) {
                     prefs.edit().putStringSet(key, (celebrated + achievement).toMutableSet()).apply()
+                    anchor.removeOnAttachStateChangeListener(this)
                     if (anchor.viewTreeObserver.isAlive) anchor.viewTreeObserver.removeOnScrollChangedListener(this)
+                    anchor.setTag(R.id.milestone_celebration_listener, null)
                 }
             }
         }
+        anchor.setTag(R.id.milestone_celebration_listener, observer)
         anchor.addOnAttachStateChangeListener(observer)
         if (anchor.isAttachedToWindow) observer.onViewAttachedToWindow(anchor)
     }

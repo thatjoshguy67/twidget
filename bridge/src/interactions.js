@@ -3,24 +3,34 @@
 export const interactionFields = ["likes", "reposts", "replies", "shares", "quotes", "bookmarks", "views"];
 const counter = value => value == null ? null : Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 
-export function normalizeInteractionData(input) {
+const DAY_MS = 86_400_000;
+
+export function normalizeInteractionData(input, now = Date.now()) {
   if (!input || !Array.isArray(input.daily) || !Array.isArray(input.posts) || input.daily.length > 366 || input.posts.length > 2000) throw new Error("invalid_interactions");
+  const seenDays = new Set();
   const daily = input.daily.map(row => {
     if (typeof row?.date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(row.date) || !Number.isFinite(Date.parse(`${row.date}T00:00:00Z`)) || new Date(`${row.date}T00:00:00Z`).toISOString().slice(0, 10) !== row.date) throw new Error("invalid_interactions");
+    if (seenDays.has(row.date) || Date.parse(row.date) > now + DAY_MS) throw new Error("invalid_interactions");
+    seenDays.add(row.date);
     const result = { date: row.date };
     for (const field of interactionFields) {
       const value = counter(row[field]);
-      if (value === undefined) throw new Error("invalid_interactions");
+      if (value === undefined || value > (field === "views" ? 10_000_000_000 : 1_000_000_000)) throw new Error("invalid_interactions");
       result[field] = value;
     }
     return result;
   });
+  const seenPosts = new Set();
   const posts = input.posts.map(row => {
-    if (!/^[0-9]{1,30}$/.test(row?.id || "") || !Number.isSafeInteger(row.createdAt) || row.createdAt <= 0 || !Number.isSafeInteger(row.capturedAt) || row.capturedAt <= 0 || typeof row.isReply !== "boolean") throw new Error("invalid_interactions");
+    if (typeof row?.id !== "string" || !/^[0-9]{1,30}$/.test(row.id) || seenPosts.has(row.id) ||
+        !Number.isSafeInteger(row.createdAt) || row.createdAt <= 0 ||
+        !Number.isSafeInteger(row.capturedAt) || row.capturedAt < row.createdAt ||
+        row.capturedAt > now + DAY_MS || typeof row.isReply !== "boolean") throw new Error("invalid_interactions");
+    seenPosts.add(row.id);
     const result = { id: row.id, createdAt: row.createdAt, capturedAt: row.capturedAt, isReply: row.isReply };
     for (const field of interactionFields) {
       const value = counter(row[field]);
-      if (value === undefined) throw new Error("invalid_interactions");
+      if (value === undefined || value > (field === "views" ? 10_000_000_000 : 1_000_000_000)) throw new Error("invalid_interactions");
       result[field] = value;
     }
     return result;
@@ -28,21 +38,30 @@ export function normalizeInteractionData(input) {
   return { daily, posts };
 }
 
-export function mergeInteractionData(existing, incoming) {
+export function mergeInteractionData(existing, incoming, { fillOnly = false, provider = false } = {}) {
   const daily = new Map((existing?.daily || []).map(row => [row.date, row]));
   for (const row of incoming.daily) {
     const old = daily.get(row.date);
     const next = { ...row };
-    for (const field of interactionFields) next[field] = row[field] ?? old?.[field] ?? null;
+    if (fillOnly && !old && daily.size >= 366) continue;
+    for (const field of interactionFields) {
+      next[field] = fillOnly ? old?.[field] ?? row[field] : row[field] ?? old?.[field] ?? null;
+    }
     daily.set(row.date, next);
   }
   const posts = new Map((existing?.posts || []).map(row => [row.id, row]));
   for (const row of incoming.posts) {
     const old = posts.get(row.id);
-    const next = old && old.capturedAt > row.capturedAt ? { ...old } : { ...row };
+    if (fillOnly && !old && posts.size >= 2000) continue;
+    const keepMetadata = old && (fillOnly || (!provider && old.capturedAt > row.capturedAt));
+    const next = { ...(keepMetadata ? old : row) };
     for (const field of interactionFields) {
-      const values = [row[field], old?.[field]].filter(value => value != null);
-      next[field] = values.length ? Math.max(...values) : null;
+      if (fillOnly) next[field] = old?.[field] ?? row[field];
+      else if (provider) next[field] = row[field] ?? old?.[field] ?? null;
+      else {
+        const values = [row[field], old?.[field]].filter(value => value != null);
+        next[field] = values.length ? Math.max(...values) : null;
+      }
     }
     posts.set(row.id, next);
   }

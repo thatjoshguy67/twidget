@@ -909,13 +909,13 @@
         <item quantity="other">%d cartes disponibles</item>
     </plurals>
     <string name="debug_haptics_title">Retours haptiques</string>
-    <string name="debug_haptics_actions">Effets de l\'application</string>
     <string name="settings_haptics_level">Retours haptiques avancés</string>
     <string name="settings_haptics_level_summary">%1$s · Effets supplémentaires dans Twidget</string>
     <string name="settings_haptics_off">Désactivés</string>
     <string name="settings_haptics_minimal">Minimal</string>
     <string name="settings_haptics_default">Par défaut</string>
     <string name="settings_haptics_expressive">Expressif</string>
+    <string name="debug_haptics_actions">Effets de l\'application</string>
     <string name="debug_haptics_unsupported">Non pris en charge sur cet appareil</string>
     <string name="debug_haptics_hold">Montée au maintien → pop du mode édition</string>
     <string name="debug_haptics_enter">Entrer en mode édition</string>

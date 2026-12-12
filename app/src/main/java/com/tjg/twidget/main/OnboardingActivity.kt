@@ -108,7 +108,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         onboardingMaterial = OnboardingMaterialDrawable(resources,
             resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         findViewById<View>(R.id.onboarding_root).background = onboardingMaterial
-        applyFooterScreenInsets(findViewById(R.id.onboarding_content), findViewById(R.id.onboarding_footer), padRootForIme = false)
+        applyFooterScreenInsets(findViewById(R.id.onboarding_content), findViewById(R.id.onboarding_footer), padRootForIme = true)
         primaryButtonBaseElevation = findViewById<AppCompatButton>(R.id.primary_button).elevation
         findViewById<AdaptiveCoordinatorLayout>(R.id.onboarding_root).configureAdaptiveMargin(
             AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ADP_DEFAULT,
@@ -491,7 +491,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 step == STEP_PERMISSIONS && !permissionState().allGranted ->
                     getString(R.string.onboarding_allow_permissions)
                 step == STEP_PERMISSIONS -> getString(R.string.continue_button)
-                step == STEP_CONFIRM -> getString(R.string.onboarding_confirm_yes)
+                step == STEP_CONFIRM -> getString(if (addAccountMode) R.string.add_account else R.string.onboarding_confirm_yes)
                 step == STEP_PROFILE -> getString(R.string.continue_button)
                 step == STEP_WIDGETS -> getString(R.string.add_widget)
                 else -> getString(R.string.continue_button)
@@ -590,6 +590,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 .setDuration(200)
                 .setInterpolator(AccelerateDecelerateInterpolator())
                 .withEndAction {
+                    if (step != STEP_WIDGETS || isFinishing || isDestroyed) return@withEndAction
                     previewIndex = (previewIndex + 1) % previewSpecs.size
                     applyPreviewSpec(previewSpecs[previewIndex])
                     host.animate()
@@ -734,7 +735,12 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         heading.animate().cancel()
         heading.alpha = if (willAnimate) .35f else 1f
         if (willAnimate) heading.animate().alpha(1f).setDuration(220).start()
-        heading.setText(if (confirm) R.string.onboarding_confirm_title else R.string.onboarding_profile_title)
+        heading.setText(when {
+            confirm && addAccountMode -> R.string.onboarding_add_account_confirm_title
+            confirm -> R.string.onboarding_confirm_title
+            addAccountMode -> R.string.add_account
+            else -> R.string.onboarding_profile_title
+        })
         findViewById<View>(R.id.profile_subtitle).visibility = if (confirm) View.INVISIBLE else View.VISIBLE
         findViewById<View>(R.id.share_history_option).visibility =
             if (!confirm && shouldShowOnboardingHistoryOption(addAccountMode)) View.VISIBLE else View.GONE
@@ -756,7 +762,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         input.visibility = View.VISIBLE
         input.isEnabled = !confirm
         profile.visibility = View.VISIBLE
-        extras.visibility = if (confirm) View.VISIBLE else View.GONE
+        extras.visibility = if (confirm && !addAccountMode) View.VISIBLE else View.GONE
         // Wait for the actual viewport width. A layout listener must never call renderIdentity(false):
         // it can run again during the expansion and silently replace the animation with its last frame.
         val pending = object : android.view.ViewTreeObserver.OnPreDrawListener {

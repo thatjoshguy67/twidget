@@ -10,6 +10,10 @@ data class FollowerLossObservation(val from: Long, val to: Long, val lost: Long)
 object FollowerLossStore {
     private const val PREFS = "twidget_follower_losses"
 
+    internal fun clear(context: Context, userId: String) {
+        if (userId.isNotBlank()) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(userId).apply()
+    }
+
     internal fun decode(body: String, userId: String): List<FollowerLossObservation>? {
         val root = JSONObject(body)
         if (!userId.matches(Regex("[0-9]+")) || root.optString("userId") != userId) return null

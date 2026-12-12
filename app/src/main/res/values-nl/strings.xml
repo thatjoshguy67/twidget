@@ -375,7 +375,7 @@
     <string name="sync_failed">Synchronisatie mislukt; gecachte statistieken worden getoond.</string>
     <string name="onboarding_overview_title">Welkom bij Twidget</string>
     <string name="onboarding_welcome_terms">Door Twidget te gebruiken ga je akkoord met het Privacybeleid van Twidget en de algemene voorwaarden van elk platform.</string>
-    <string name="onboarding_privacy_link">Twidget-privacybeleid</string>
+    <string name="onboarding_privacy_link">Privacybeleid van Twidget</string>
     <string name="onboarding_done_title">Je bent helemaal klaar!</string>
     <string name="onboarding_done_summary">Statistieken worden dagelijks vastgelegd, dus geef het een week om volledig te vullen.</string>
     <string name="get_started">Aan de slag</string>
@@ -863,13 +863,13 @@
         <item quantity="other">%d kaarten beschikbaar</item>
     </plurals>
     <string name="debug_haptics_title">Haptiek</string>
-    <string name="debug_haptics_actions">App-effecten</string>
     <string name="settings_haptics_level">Uitgebreide haptische feedback</string>
     <string name="settings_haptics_level_summary">%1$s · Extra effecten in Twidget</string>
     <string name="settings_haptics_off">Uit</string>
     <string name="settings_haptics_minimal">Minimaal</string>
     <string name="settings_haptics_default">Standaard</string>
     <string name="settings_haptics_expressive">Expressief</string>
+    <string name="debug_haptics_actions">App-effecten</string>
     <string name="debug_haptics_unsupported">Niet ondersteund op dit apparaat</string>
     <string name="debug_haptics_hold">Vasthouden → bewerkingsmodus</string>
     <string name="debug_haptics_enter">Bewerkingsmodus openen</string>

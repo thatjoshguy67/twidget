@@ -20,6 +20,18 @@ concurrency:
 jobs:
   bridge:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: twidget-test
+          POSTGRES_DB: twidget-test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      TWIDGET_TEST_POSTGRES_URL: postgres://postgres:twidget-test@localhost:5432/twidget-test
     defaults:
       run:
         working-directory: bridge
@@ -229,7 +241,7 @@ jobs:
             # Until the stable section is prepared, publish Unreleased notes
             # instead of a bare comparison URL.
             awk '
-              /^## Unreleased$/ { capture = 1; next }
+              /^## \[?Unreleased\]?$/ { capture = 1; next }
               capture && /^## / { capture = 0 }
               capture { print }
             ' CHANGELOG.md > release-notes.md

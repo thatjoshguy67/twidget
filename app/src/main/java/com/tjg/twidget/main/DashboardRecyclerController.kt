@@ -294,7 +294,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         return true
     }
     fun prepareAddedCard(card: DashboardCardType, span: Int, order: List<String>, rawY: Float, ready: (View?) -> Unit) {
-        val view = recycler ?: return
+        val view = recycler ?: run { ready(null); return }
         incomingCard = card.id
         overrides[card.id] = span
         cancelled = false

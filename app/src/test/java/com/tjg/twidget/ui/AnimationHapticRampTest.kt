@@ -38,10 +38,10 @@ class AnimationHapticRampTest {
         }
     }
 
-    @Test fun controlledAmplitudeStartsMinimalAndRisesWithoutDropping() {
+    @Test fun controlledAmplitudeStartsAtTheNewFloorAndRisesWithoutDropping() {
         val ramp = AnimationHapticRamp.create(2633L, true)
-        assertEquals(6, ramp.amplitudes.first())
-        assertEquals(120, ramp.amplitudes.last())
+        assertEquals(28, ramp.amplitudes.first())
+        assertEquals(108, ramp.amplitudes.last())
         assertTrue(ramp.amplitudes.toList().zipWithNext().all { (a, b) -> a <= b })
     }
 
@@ -49,6 +49,7 @@ class AnimationHapticRampTest {
         val ramp = AnimationHapticRamp.create(2600L, false)
         val pulses = ramp.timings.indices.filter { ramp.amplitudes[it] == -1 }.map { ramp.timings[it] }
         assertTrue(pulses.first() < pulses.last())
+        assertTrue(pulses.last() <= 9L)
         assertTrue(pulses.zipWithNext().all { (a, b) -> a <= b })
     }
 }

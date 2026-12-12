@@ -30,3 +30,25 @@ test('archive counts original posts separately from authored replies', async t =
  assert.equal(empty.postCount,0);
  assert.equal(empty.replyCount,0);
 });
+
+test('archive creates parent directories, bounds retention, and removes or moves entries', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'analytics-limits-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const repo = { filePath: path.join(dir, 'missing', 'history.json') };
+  const archive = new AnalyticsArchive(repo, { maxAccounts: 2, maxPosts: 2 });
+  await archive.initialize();
+  await archive.record('example', '1', [{ id: '1', ts: 1 }, { id: '2', ts: 2 }, { id: '3', ts: 3 }]);
+  assert.deepEqual((await archive.get('example')).posts.map(post => post.id), ['2', '3']);
+  assert.deepEqual((await archive.get('example')).backfill, { status: 'not_started' });
+  await archive.renameAccount('example', 'moved', '1');
+  assert.equal((await archive.get('example')).postCount, 0);
+  assert.equal((await archive.get('moved')).postCount, 2);
+  await archive.deleteAccount('moved');
+  assert.equal((await archive.get('moved')).postCount, 0);
+  await Promise.all(['constructor', '__proto__', 'another'].map(key => archive.record(key, '2', [{ id: '4', ts: 4 }])));
+  await archive.close();
+  assert.equal(Object.keys(JSON.parse(await fs.readFile(archive.path, 'utf8'))).length, 2);
+  const reopened = new AnalyticsArchive(repo, { maxAccounts: 1, maxPosts: 1 });
+  await reopened.initialize();
+  assert.equal(Object.keys(JSON.parse(await fs.readFile(archive.path, 'utf8'))).length, 1);
+});

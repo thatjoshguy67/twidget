@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.bridge.BridgeImportException
+import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.AppAppearance
 import java.io.File
@@ -47,10 +48,13 @@ class AnalyticsImportErrorInstrumentedTest {
                             message = "Pool HTTP 422: raw server JSON should not be displayed",
                             comparisonDay = "2026-09-19",
                         ))
-                        assertEquals("7,767", activity.findViewById<TextView>(R.id.import_stored_value).text.toString())
-                        assertEquals("7,800", activity.findViewById<TextView>(R.id.import_failure_detected_value).text.toString())
+                        val numbers = java.text.NumberFormat.getIntegerInstance(AppLocales.applicationLocale())
+                        assertEquals(numbers.format(7767), activity.findViewById<TextView>(R.id.import_stored_value).text.toString())
+                        assertEquals(numbers.format(7800), activity.findViewById<TextView>(R.id.import_failure_detected_value).text.toString())
                         assertTrue(activity.findViewById<TextView>(R.id.import_failure_difference).text.contains("33"))
-                        assertTrue(activity.findViewById<TextView>(R.id.import_failure_date).text.contains("19th September, 2026"))
+                        val day = AppLocales.date(java.time.LocalDate.of(2026, 9, 19))
+                        assertEquals(activity.getString(R.string.import_failure_comparison_day, day),
+                            activity.findViewById<TextView>(R.id.import_failure_date).text.toString())
                         assertEquals(activity.getString(R.string.import_calculated_followers),
                             activity.findViewById<TextView>(R.id.import_failure_detected_label).text.toString())
                         assertFalse(activity.findViewById<TextView>(R.id.import_failure_reason).text.contains("HTTP"))
@@ -81,7 +85,8 @@ class AnalyticsImportErrorInstrumentedTest {
                             4_192, null, "Technical reconstruction detail", code = "analytics_impossible_followers",
                         ))
                         assertEquals(View.GONE, activity.findViewById<View>(R.id.import_failure_counts).visibility)
-                        assertTrue(activity.findViewById<TextView>(R.id.import_failure_help).text.contains("Refresh"))
+                        assertEquals(activity.getString(R.string.import_failure_refresh_help),
+                            activity.findViewById<TextView>(R.id.import_failure_help).text.toString())
                         showFailure(activity, BridgeImportException(503, "profile_fetch_failed", null, null, "Raw response"))
                         assertEquals(activity.getString(R.string.import_failure_connection),
                             activity.findViewById<TextView>(R.id.import_failure_reason).text.toString())

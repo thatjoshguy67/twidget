@@ -30,13 +30,13 @@ internal data class AnimationHapticRamp(val timings: LongArray, val amplitudes: 
             repeat(steps) { index ->
                 val length = durationMs / steps + if (index < durationMs % steps) 1 else 0
                 val progress = if (steps == 1) 1f else index.toFloat() / (steps - 1)
-                val strength = progress * progress
+                val amplitude = (28 + 80 * progress * progress).toInt()
                 if (amplitudeControl) {
                     timings += length
-                    amplitudes += (6 + 114 * strength).toInt()
+                    amplitudes += amplitude
                 } else {
-                    // Fixed-strength motors approximate the rise with increasing duty cycle.
-                    val on = (length * (.06f + .54f * strength)).toLong().coerceIn(1, length)
+                    // Fixed-strength motors approximate the rise with increasing pulse duration.
+                    val on = (length * amplitude / 255.0).toLong().coerceIn(1, length)
                     timings += on
                     amplitudes += -1 // VibrationEffect.DEFAULT_AMPLITUDE
                     if (length > on) {

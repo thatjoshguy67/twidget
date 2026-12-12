@@ -310,7 +310,10 @@ class AnimatedTitleView @JvmOverloads constructor(
         }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            canvas.drawText(title, glyph.start, glyph.end, glyph.x, glyph.baseline, paint)
+            val text = geometry.text
+            if (glyph.start >= 0 && glyph.end <= text.length) {
+                canvas.drawText(text, glyph.start, glyph.end, glyph.x, glyph.baseline, paint)
+            }
         }
     }
 

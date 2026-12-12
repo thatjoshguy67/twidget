@@ -1,6 +1,8 @@
 package com.tjg.twidget.update
 
 import android.content.Context
+import android.app.NotificationManager
+import android.os.Build
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -31,7 +33,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : Worker(con
                 TwidgetStore.updateCheckVersion(context, installedVersion),
                 AboutActivity.savedUpdateChannel(context),
             )
-        }.getOrElse { return Result.retry() }
+        }.getOrElse { return if (runAttemptCount >= 5) Result.failure() else Result.retry() }
 
         TwidgetStore.setUpdateAvailable(
             context,
@@ -102,9 +104,14 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : Worker(con
             val manager = WorkManager.getInstance(context.applicationContext)
             manager.cancelUniqueWork(PERIODIC_WORK_NAME)
             manager.cancelUniqueWork(REMINDER_WORK_NAME)
+            manager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
             UpdateNotificationHelper.cancel(context)
-            (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
-                .deleteNotificationChannel("app_updates")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.getSystemService(NotificationManager::class.java).apply {
+                    deleteNotificationChannel("app_updates")
+                    deleteNotificationChannel("app_update_download")
+                }
+            }
             TwidgetStore.setUpdateAvailable(context, false)
             TwidgetStore.setFakeUpdateAvailable(context, false)
             java.io.File(context.cacheDir, "updates").deleteRecursively()

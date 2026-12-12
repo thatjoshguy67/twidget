@@ -65,7 +65,9 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
         super.onSaveInstanceState(outState)
     }
     override fun onResume() {
-        super.onResume(); buildScreen()
+        super.onResume()
+        if (!canUpdatePreferenceView()) return
+        buildScreen()
         if (page == BriefDebugPage.AI && diagnostics == null) refreshNano()
     }
 
@@ -76,7 +78,7 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
             BriefDebugPage.AI -> ai(screen)
             BriefDebugPage.RANKING -> ranking(screen)
             BriefDebugPage.PREVIEW_PARAMETERS -> previewParameters(screen)
-            BriefDebugPage.REVIEW_UI -> previewParameters(screen)
+            BriefDebugPage.REVIEW_UI -> reviewUi(screen)
             BriefDebugPage.REVIEW_ENGINE -> reviewEngine(screen)
             BriefDebugPage.REVIEW_AI -> reviewAi(screen)
             BriefDebugPage.REVIEW_LOG -> reviewLog(screen)
@@ -207,46 +209,56 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
         val context = requireContext()
         if (TwidgetStore.debugMenuUnlocked(context)) {
             if (BriefOpenAi.method(context) != "gemini") {
-            for (review in listOf(false, true)) screen.addPreference(Preference(context).apply {
-                title = if (review) "OpenAI tweet review model" else "OpenAI Brief model"
-                val modelKey = BriefOpenAi.modelKey(context, review)
-                summary = BriefOpenAi.selectedModel(context, review)
-                setOnPreferenceClickListener {
-                    lifecycleScope.launch {
-                        try {
-                            val models = runInterruptible(Dispatchers.IO) { BriefOpenAi.models(context) }
-                            if (!isAdded) return@launch
-                            AlertDialog.Builder(context).setTitle(if (review) "Tweet review model" else "Brief model").setItems(models.map { it.second }.toTypedArray()) { _, i ->
-                                BriefOpenAi.prefs(context).edit().putString(modelKey, models[i].first).apply()
-                                BriefStore.resetAi(context, username); buildScreen()
-                            }.setNeutralButton("Use default") { _, _ ->
-                                BriefOpenAi.prefs(context).edit().remove(modelKey).apply()
-                                BriefStore.resetAi(context, username); buildScreen()
-                            }.show()
-                        } catch (error: Exception) {
-                            if (error is kotlinx.coroutines.CancellationException) throw error
-                            if (isAdded) AlertDialog.Builder(context).setMessage("Could not load models. Check your connection and sign in again if needed.").setPositiveButton(android.R.string.ok, null).show()
+                for (review in listOf(false, true)) screen.addPreference(Preference(context).apply {
+                    title = if (review) "OpenAI tweet review model" else "OpenAI Brief model"
+                    val modelKey = BriefOpenAi.modelKey(context, review)
+                    summary = BriefOpenAi.selectedModel(context, review)
+                    setOnPreferenceClickListener {
+                        if (!canUpdatePreferenceView()) return@setOnPreferenceClickListener false
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            try {
+                                val models = runInterruptible(Dispatchers.IO) { BriefOpenAi.models(context) }
+                                if (!canUpdatePreferenceView()) return@launch
+                                AlertDialog.Builder(context)
+                                    .setTitle(if (review) "Tweet review model" else "Brief model")
+                                    .setItems(models.map { it.second }.toTypedArray()) { _, i ->
+                                        BriefOpenAi.prefs(context).edit().putString(modelKey, models[i].first).apply()
+                                        BriefStore.resetAi(context, username)
+                                        if (canUpdatePreferenceView()) buildScreen()
+                                    }.setNeutralButton("Use default") { _, _ ->
+                                        BriefOpenAi.prefs(context).edit().remove(modelKey).apply()
+                                        BriefStore.resetAi(context, username)
+                                        if (canUpdatePreferenceView()) buildScreen()
+                                    }.show()
+                            } catch (error: Exception) {
+                                if (error is CancellationException) throw error
+                                if (canUpdatePreferenceView()) AlertDialog.Builder(context)
+                                    .setMessage("Could not load models. Check your connection and sign in again if needed.")
+                                    .setPositiveButton(android.R.string.ok, null).show()
+                            }
                         }
-                    }; true
-                }
-            })
-
+                        true
+                    }
+                })
             }
             for (review in listOf(false, true)) screen.addPreference(Preference(context).apply {
                 title = if (review) "Gemini tweet review model" else "Gemini Brief model"
                 summary = BriefModelPolicy.geminiModel(context, review)
                 setOnPreferenceClickListener {
+                    if (!canUpdatePreferenceView()) return@setOnPreferenceClickListener false
                     val input = android.widget.EditText(context).apply { setText(BriefModelPolicy.geminiModel(context, review)) }
                     AlertDialog.Builder(context).setTitle(title).setView(input)
                         .setNeutralButton("Use default") { _, _ ->
                             BriefOpenAi.prefs(context).edit().remove("gemini_model_$review").apply()
-                            BriefStore.resetAi(context, username); buildScreen()
+                            BriefStore.resetAi(context, username)
+                            if (canUpdatePreferenceView()) buildScreen()
                         }
                         .setPositiveButton(R.string.save) { _, _ ->
                             val model = input.text.toString().trim()
                             if (model.matches(Regex("gemini-[a-zA-Z0-9.-]+"))) {
                                 BriefOpenAi.prefs(context).edit().putString("gemini_model_$review", model).apply()
-                                BriefStore.resetAi(context, username); buildScreen()
+                                BriefStore.resetAi(context, username)
+                                if (canUpdatePreferenceView()) buildScreen()
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
                     true
@@ -431,19 +443,21 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
     private fun cloudConfig() = getString(R.string.l10n_debug_cloud_config,
         GeminiCloudBriefProvider.ENDPOINT.substringAfter("/models/").substringBefore(':'),
         getString(if (BriefSettingsStore.cloudConfigured(requireContext())) R.string.l10n_debug_key_present else R.string.l10n_debug_key_missing))
-    private fun show(title: String, body: String) = showDebugText(requireContext(), title, body, copyable = true)
+    private fun show(title: String, body: String) {
+        if (canUpdatePreferenceView()) showDebugText(requireContext(), title, body, copyable = true)
+    }
     private fun date(at: Long) = if (at > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at)) else getString(R.string.brief_debug_nano_no_attempt)
     private fun copy(value: String) {
         (requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Twidget debug", value))
         Toast.makeText(requireContext(), R.string.copied, Toast.LENGTH_SHORT).show()
     }
     private fun work(block: suspend () -> Unit) {
-        if (busy) return
+        if (busy || !canUpdatePreferenceView()) return
         busy = true; buildScreen()
         viewLifecycleOwner.lifecycleScope.launch {
             try { block() }
             catch (error: Exception) { if (error is CancellationException) throw error; testResult = error.javaClass.simpleName; show(getString(R.string.debug_test_failed), testResult.orEmpty()) }
-            finally { busy = false; if (isAdded && view != null) buildScreen() }
+            finally { busy = false; if (canUpdatePreferenceView()) buildScreen() }
         }
     }
     private fun group(screen: PreferenceScreen, title: Int) { screen.addPreference(PreferenceCategory(requireContext()).apply { setTitle(title); isIconSpaceReserved = false }) }

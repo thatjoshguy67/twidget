@@ -12,6 +12,38 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NetworkResponseParsersTest {
+    @Test fun bridgeHistoryHonorsKnownFlagsAndLegacyMetricPresence() {
+        val samples = NetworkResponseParsers.parseBridgeHistoryArray(JSONArray("""[
+            {"ts":1720569600000,"followers":0,"followersKnown":false,"following":0,"followingKnown":false,
+             "posts":0,"postsKnown":false,"likes":0,"likesKnown":false},
+            {"ts":1720656000000,"followers":0,"followings":12,"posts":null},
+            {"ts":1720742400000,"followersKnown":true}
+        ]"""))
+        with(samples[0]) {
+            assertFalse(followersKnown || followingKnown || postsKnown || likesKnown)
+        }
+        with(samples[1]) {
+            assertTrue(followersKnown && followingKnown)
+            assertEquals(12L, following)
+            assertFalse(postsKnown || likesKnown)
+        }
+        assertTrue(samples[2].followersKnown)
+    }
+
+    @Test fun nullFieldsDoNotBlockProfileFallbacksOrBecomePostText() {
+        val profile = NetworkResponseParsers.parseXApiUser(
+            JSONObject("""{"data":{"name":null,"username":null,"verified_type":null}}"""), "fallback",
+        )
+        assertEquals("fallback", profile.fullName)
+        assertEquals("fallback", profile.userName)
+        val post = NetworkResponseParsers.parseBridgePost(JSONObject("""{
+            "text":null,"quotedPost":{"text":null},"media":[{"url":"https://example.com/image","alt":null}]
+        }"""))!!
+        assertEquals("", post.text)
+        assertEquals("", post.media.single().alt)
+        assertNull(post.quotedPost)
+    }
+
     @Test fun fxProfileRetainsTheBioForAccountConfirmation() {
         val profile = NetworkResponseParsers.parseFxTwitterUser(JSONObject("""{"user":{"screen_name":"example","description":"A profile bio"}}"""), "example")
         assertEquals("A profile bio", profile.profileDetails.bio)

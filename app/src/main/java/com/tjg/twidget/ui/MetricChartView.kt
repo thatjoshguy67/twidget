@@ -126,6 +126,9 @@ class MetricChartView @JvmOverloads constructor(
         invalidate()
     }
     private var barGradient: LinearGradient? = null
+    private var barGradientTop = Float.NaN
+    private var barGradientBottom = Float.NaN
+    private var barGradientCompact = false
     private var activeIndex = -1
     private val hideTooltipRunnable = Runnable { clearActiveBar() }
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -215,22 +218,18 @@ class MetricChartView @JvmOverloads constructor(
         return glyphHeight + 6f * density
     }
 
-    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
-        super.onSizeChanged(width, height, oldWidth, oldHeight)
-        val density = resources.displayMetrics.density
-        val top = if (compactCardInsets) 0f else 12f * density
+    private fun barGradient(top: Float, bottom: Float): LinearGradient {
+        val previous = barGradient
+        if (previous != null && top == barGradientTop && bottom == barGradientBottom &&
+            compactCardInsets == barGradientCompact) return previous
         val accent = context.getColor(R.color.oneui_accent)
-        val (seriesTop, seriesBottom) = MetricChartScale.insetPlot(top,
-            (height - bottomLabelSpace(density)).coerceAtLeast(top + 1f), 4f * density)
-        barGradient = LinearGradient(
-            0f,
-            seriesTop,
-            0f,
-            seriesBottom,
-            intArrayOf(accent, if (compactCardInsets) 0xff85a3de.toInt() else ColorUtils.blendARGB(accent, Color.WHITE, 0.35f)),
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        val bottomColor = if (compactCardInsets) 0xff85a3de.toInt() else ColorUtils.blendARGB(accent, Color.WHITE, .35f)
+        return LinearGradient(0f, top, 0f, bottom, accent, bottomColor, Shader.TileMode.CLAMP).also {
+            barGradient = it
+            barGradientTop = top
+            barGradientBottom = bottom
+            barGradientCompact = compactCardInsets
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -250,7 +249,7 @@ class MetricChartView @JvmOverloads constructor(
         val chartBottom = height - bottomLabels
         val maxUnfollows = unfollowValues.filterNotNull().maxOrNull() ?: 0L
         val hasUnfollows = maxUnfollows > 0L
-        val upperBottom = if (hasUnfollows) top + (chartBottom - top) * .66f else chartBottom
+        val upperBottom = if (hasUnfollows) top + (chartBottom - top) * .78f else chartBottom
         val (seriesTop, seriesBottom) = MetricChartScale.insetPlot(top, upperBottom, 4f * density)
         val chartHeight = seriesBottom - seriesTop
         if (chartHeight <= 0f) return
@@ -270,7 +269,8 @@ class MetricChartView @JvmOverloads constructor(
         // Reserve a real gutter after the widest formatted Y label. A fixed
         // plot origin collapses this gap as soon as values gain commas/digits.
         val axisWidth = maxOf(axisLabels.maxOf(axisLabelPaint::measureText), lossAxisLabel?.let(axisLabelPaint::measureText) ?: 0f)
-        val left = labelInset + axisWidth + (if (narrow) 6f else if (compactCardInsets) 10f else 8f) * density
+        val gutter = (if (narrow) 6f else if (compactCardInsets) 10f else 8f) * density
+        val left = labelInset + axisWidth + gutter
         val widthAvailable = width - left - right
         if (widthAvailable <= 0f) return
         val barSlot = widthAvailable / labels.size
@@ -353,7 +353,7 @@ class MetricChartView @JvmOverloads constructor(
             canvas.drawPath(linePath, linePaint)
         }
 
-        barPaint.shader = barGradient
+        barPaint.shader = barGradient(seriesTop, seriesBottom)
 
         labels.forEachIndexed { index, _ ->
             val value = values[index]
@@ -423,7 +423,7 @@ class MetricChartView @JvmOverloads constructor(
 
         if (hasUnfollows) {
             val label = lossAxisLabel ?: "–"
-            canvas.drawText(label, left - axisLabelPaint.measureText(label) - 6f * density,
+            canvas.drawText(label, left - gutter - axisLabelPaint.measureText(label),
                 chartBottom - 4f * density, axisLabelPaint)
         }
         val axisTextBounds = android.graphics.Rect()
@@ -435,7 +435,6 @@ class MetricChartView @JvmOverloads constructor(
                 axisLabels.lastIndex -> seriesBottom - axisTextBounds.bottom
                 else -> y - (axisTextBounds.top + axisTextBounds.bottom) / 2f
             }
-            val gutter = (if (narrow) 6f else if (compactCardInsets) 10f else 8f) * density
             canvas.drawText(label, left - gutter - axisLabelPaint.measureText(label), baseline, axisLabelPaint)
         }
         var nextLabelLeft = Float.POSITIVE_INFINITY

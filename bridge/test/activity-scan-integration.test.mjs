@@ -176,3 +176,27 @@ test('PostgreSQL: exact page counts, atomic head publication, weekly clock and r
   await r.completeTopFollowersScan('example', reconciled);
   assert.equal((await r.getTopFollowersSnapshot('example')).total, 1);
 });
+
+for (const backend of ['json', 'postgres']) {
+  test(`${backend}: renamed follower handles keep their identity across scan types`, {
+    skip: backend === 'postgres' && !process.env.TWIDGET_TEST_POSTGRES_URL,
+  }, async t => {
+    const repository = await repositoryFor(t, backend);
+    await repository.registerAccount('example', [{ ts: Date.now(), followers: 2 }], 5, '123');
+    const full = crypto.randomUUID();
+    await repository.startTopFollowersScan('example', full);
+    await repository.appendTopFollowersPage('example', full, [{ ...follower('1'), username: 'first' }], 'next');
+    await repository.appendTopFollowersPage('example', full, [{ ...follower('1'), username: 'renamed' }], 'more');
+    await repository.appendTopFollowersPage('example', full, [{ ...follower('2'), username: 'first' }], '');
+    await repository.completeTopFollowersScan('example', full);
+    const snapshot = await repository.getTopFollowersSnapshot('example', { scanId: full });
+    assert.deepEqual(snapshot.followers.map(row => [row.id, row.username]).sort(), [['1', 'renamed'], ['2', 'first']]);
+    const head = crypto.randomUUID();
+    await repository.startTopFollowersScan('example', head, Date.now(), { kind: 'head' });
+    const progress = await repository.appendTopFollowersPage('example', head, [{ ...follower('1'), username: 'first' }], '');
+    assert.equal(progress.scanned, 2);
+    await repository.completeTopFollowersScan('example', head);
+    assert.deepEqual((await repository.getTopFollowersSnapshot('example', { scanId: head })).followers
+      .map(row => [row.id, row.username]).sort(), [['1', 'renamed'], ['2', 'first']]);
+  });
+}

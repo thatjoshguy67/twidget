@@ -15,11 +15,12 @@ async function availablePort() {
   return port;
 }
 
-async function startBridge(t, environment, { store, onOutput = () => {}, onStorePath = () => {} } = {}) {
+async function startBridge(t, environment, { store, archive, onOutput = () => {}, onStorePath = () => {}, onChild = () => {} } = {}) {
   const port = await availablePort();
   const temp = await mkdtemp(path.join(os.tmpdir(), "twidget-bridge-test-"));
   const storePath = path.join(temp, "history.json");
   if (store) await writeFile(storePath, JSON.stringify(store));
+  if (archive) await writeFile(`${storePath}.analytics.json`, JSON.stringify(archive));
   onStorePath(storePath);
   const child = spawn(process.execPath, ["src/server.js"], {
     cwd: path.resolve(import.meta.dirname, ".."),
@@ -34,6 +35,7 @@ async function startBridge(t, environment, { store, onOutput = () => {}, onStore
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  onChild(child);
   child.stdout.on("data", (chunk) => onOutput(String(chunk)));
   child.stderr.on("data", (chunk) => onOutput(String(chunk)));
   t.after(async () => {
@@ -434,6 +436,8 @@ test("bridge security and health defaults", async (t) => {
   assert.equal(healthBody.history.analyticsImport, true);
   assert.equal(healthBody.history.topFollowers.activeDays, 7);
 
+  assert.equal((await fetch(`${base}/?username=%20`)).status, 200);
+  assert.equal((await fetch(`${base}/?username=example`)).status, 401);
   const unauthorizedUser = await fetch(`${base}/user/example`);
   assert.equal(unauthorizedUser.status, 401);
 
@@ -445,6 +449,10 @@ test("bridge security and health defaults", async (t) => {
   assert.equal(userBody.userName, "example");
   assert.equal(userBody.followersCount, 1234);
   assert.equal(authorizedUser.headers.get("x-twidget-cache"), "miss");
+
+  const authorizedRoot = await fetch(`${base}/?username=example`, { headers: { Authorization: "Bearer test-token" } });
+  assert.equal(authorizedRoot.status, 200);
+  assert.equal((await authorizedRoot.json()).userName, "example");
 
   const analytics = await fetch(`${base}/analytics/example`, {
     headers: { Authorization: "Bearer test-token" },
@@ -745,12 +753,15 @@ test('interaction sync validates identity, merges snapshots and retains nulls', 
   assert.equal((await send({ ...data, userId: 'wrong' })).status, 409);
   assert.equal((await send({ ...data, posts: [{ ...data.posts[0], likes: -1 }] })).status, 400);
   assert.equal((await send(data)).status, 200);
-  assert.equal((await send({ ...data, daily: [], posts: [{ ...data.posts[0], capturedAt: 3000, likes: 2, reposts: 3 }] })).status, 200);
+  assert.equal((await send({ ...data, daily: [{ date: "2026-01-01", likes: 99 }], posts: [
+    { ...data.posts[0], createdAt: 2000, capturedAt: 3000, likes: 99, reposts: 3 },
+  ] })).status, 200);
   const saved = await (await fetch(`${base}/history/example/interactions`)).json();
   assert.equal(saved.userId, history.userId);
   assert.equal(saved.daily[0].likes, 0);
   assert.equal(saved.daily[0].shares, null);
   assert.equal(saved.posts[0].likes, 5);
+  assert.equal(saved.posts[0].createdAt, 1000);
   assert.equal(saved.posts[0].reposts, 3);
 });
 
@@ -1106,4 +1117,220 @@ test('verified legacy accounts sync interactions without binding old follower ro
 test('history identity query rejects arrays before upstream work', async t => {
   const base = await startBridge(t, {});
   assert.equal((await fetch(`${base}/history/example?userId=123456&userId=123456`)).status, 400);
+});
+
+test("mixed-case expensive routes and official aliases share one limit", async t => {
+  const now = Date.now();
+  const store = followerStore({ example: { userId: "123456" } }, { example: completedFollowerScan(now) });
+  const base = await startBridge(t, { EXPENSIVE_RATE_LIMIT_MAX: "1", BRIDGE_API_TOKEN: "" }, { store });
+  assert.equal((await fetch(`${base}/API/X/USER/example`)).status, 501);
+  for (const route of ["/X/USER/example", "/ANALYTICS/example", "/HiStOrY/example"]) {
+    assert.equal((await fetch(base + route)).status, 429);
+  }
+  const pinned = await fetch(`${base}/HISTORY/example/TOP-FOLLOWERS/ALL/?scanId=old-scan&limit=1`);
+  assert.equal(pinned.status, 200);
+  assert.equal((await pinned.json()).scanId, "old-scan");
+  assert.equal((await fetch(`${base}/history/example/top-followers/all?scanId=unavailable`)).status, 404);
+  assert.equal((await fetch(`${base}/history/example/top-followers/all?scanId=a&scanId=b`)).status, 400);
+  assert.equal((await fetch(`${base}/HISTORY/example/INTERACTIONS/`)).status, 200);
+});
+
+test("startup graph cleanup preserves older daily rows and all other account state", async t => {
+  const day = Date.UTC(2025, 6, 12);
+  const topFollowers = { example: completedFollowerScan(Date.now()) };
+  const store = {
+    version: 4,
+    accounts: { example: [
+      { ts: day - 2 * DAY, followers: 5, src: "live" },
+      { ts: day - DAY, followers: 99, src: "graph" },
+      { ts: day, followers: 6, src: "live" },
+    ] },
+    meta: { example: { userId: "123456", graphAt: day, graphSamples: 1, custom: true } },
+    access: { example: Date.now() },
+    topFollowers,
+    interactions: { example: { userId: "123456", daily: [{ date: "2025-07-12", likes: 5 }], posts: [] } },
+    primaryProfiles: { ["a".repeat(64)]: { username: "example", lastSeenAt: Date.now() } },
+  };
+  let storePath;
+  await startBridge(t, { HISTORY_MAX_DAYS: "7" }, { store, onStorePath: value => { storePath = value; } });
+  const saved = JSON.parse(await readFile(storePath, "utf8"));
+  assert.deepEqual(saved.accounts.example.map(row => row.followers), [5, 6]);
+  assert.deepEqual(saved.meta.example, { userId: "123456", custom: true });
+  for (const key of ["access", "interactions", "topFollowers", "primaryProfiles"]) {
+    assert.deepEqual(saved[key], store[key]);
+  }
+});
+
+test("full-year CSV stores interactions and verified history for a legacy account", async t => {
+  const day = Math.floor(Date.now() / DAY) * DAY;
+  const store = followerStore({ example: {} });
+  store.accounts.example = [{ ts: day - DAY, followers: 1234, src: "live" }];
+  const base = await startBridge(t, { BRIDGE_API_TOKEN: "" }, { store });
+  const movements = Array.from({ length: 366 }, (_, index) => ({
+    date: new Date(day - (365 - index) * DAY).toISOString().slice(0, 10),
+    newFollows: 1, unfollows: 1, likes: 12345678, reposts: 23456789, replies: 34567890,
+    shares: 45678901, quotes: 56789012, bookmarks: 67890123, impressions: 1234567890,
+  }));
+  const payload = JSON.stringify({ movements });
+  assert.ok(Buffer.byteLength(payload) > 64 * 1024);
+  const response = await fetch(`${base}/history/example/analytics-import`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: payload,
+  });
+  assert.equal(response.status, 200, await response.clone().text());
+  const imported = (await response.json()).history;
+  assert.equal(imported.length, 366);
+  assert.equal(imported[0].src, "x_analytics");
+  const history = await fetch(`${base}/history/example?all=true`).then(res => res.json());
+  assert.equal(history.userId, "123456");
+  assert.deepEqual(history.history, imported);
+  assert.ok(history.legacyHistory.every(row => row.src === "live"));
+  const shared = await fetch(`${base}/history/example/interactions`).then(res => res.json());
+  assert.equal(shared.daily.length, 366);
+  assert.equal(shared.daily[0].views, 1234567890);
+});
+
+function archiveFixture(id, ...posts) {
+  return { userId: id, updatedAt: Date.now(), posts: Object.fromEntries(posts.map(value => [value, { id: value, ts: 1000 }])) };
+}
+
+test("handle moves, admin deletes, and inactive-account pruning remove stale archives", async t => {
+  const store = followerStore({ example: { userId: "123456" }, inactive: { userId: "999" } });
+  store.access = { example: Date.now(), inactive: Date.now() - 10 * DAY };
+  const base = await startBridge(t, { HISTORY_ADMIN_TOKEN: "operator", HISTORY_INACTIVE_ACCOUNT_DAYS: "5" }, {
+    store,
+    archive: { example: archiveFixture("123456", "1"), inactive: archiveFixture("999", "2") },
+  });
+  const all = key => fetch(`${base}/analytics/${key}?all=true`).then(res => res.json());
+  assert.deepEqual((await all("inactive")).posts, []);
+  const moved = await fetch(`${base}/history/example/handle`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "renamed", userId: "123456" }),
+  });
+  assert.equal(moved.status, 200);
+  assert.deepEqual((await all("example")).posts, []);
+  assert.deepEqual((await all("renamed")).posts.map(post => post.id), ["1"]);
+  assert.equal((await fetch(`${base}/admin/history/renamed`, {
+    method: "DELETE", headers: { Authorization: "Bearer operator" },
+  })).status, 204);
+  assert.deepEqual((await all("renamed")).posts, []);
+});
+
+test("private discovery removes pooled and archived data and weekly analytics honors the timeline boundary", async t => {
+  const now = Math.floor(Date.now() / 1000);
+  const provider = http.createServer((req, res) => {
+    const requestPath = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    res.setHeader("Content-Type", "application/json");
+    if (requestPath.endsWith("/statuses")) {
+      const name = requestPath.includes("456") ? "pinned" : "example";
+      const results = (name === "pinned" ? [now - 8 * DAY / 1000, now - 1000] : [now - 1000, now - 8 * DAY / 1000])
+        .map((created_timestamp, index) => ({ type: "status", id: String(index + 1),
+          author: { screen_name: name }, url: `https://x.com/${name}/status/${index + 1}`, created_timestamp }));
+      return res.end(JSON.stringify({ results, cursor: { bottom: "older" } }));
+    }
+    const [id, screen_name, protectedProfile] = requestPath.includes("id:999") ? ["999", "hidden", true]
+      : requestPath.includes("id:456") ? ["456", "pinned", false] : ["123", "example", false];
+    res.end(JSON.stringify({ user: { id, screen_name, followers: 10, protected: protectedProfile } }));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => { provider.closeAllConnections(); provider.close(); });
+  const store = followerStore({ example: { userId: "123" }, pinned: { userId: "456" }, hidden: { userId: "999" } });
+  let storePath;
+  const base = await startBridge(t, { TEST_MOCK_UPSTREAM: "0", FXTWITTER_BASE_URL: `http://127.0.0.1:${provider.address().port}` }, {
+    store, archive: { hidden: archiveFixture("999", "99") }, onStorePath: value => { storePath = value; },
+  });
+  assert.equal((await fetch(`${base}/analytics/example`).then(res => res.json())).activityComplete, true);
+  assert.equal((await fetch(`${base}/analytics/pinned`).then(res => res.json())).activityComplete, false);
+  assert.equal((await fetch(`${base}/analytics/hidden`)).status, 403);
+  assert.equal((await fetch(`${base}/analytics/hidden?all=true`)).status, 403);
+  assert.equal(JSON.parse(await readFile(storePath, "utf8")).accounts.hidden, undefined);
+  assert.equal(JSON.parse(await readFile(`${storePath}.analytics.json`, "utf8")).hidden, undefined);
+});
+
+test("upstream identity mismatches return conflict across history and archive writes", async t => {
+  const provider = http.createServer((_req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ user: { id: "1", screen_name: "different", followers: 10, protected: false } }));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => { provider.closeAllConnections(); provider.close(); });
+  const base = await startBridge(t, { TEST_MOCK_UPSTREAM: "0", FXTWITTER_BASE_URL: `http://127.0.0.1:${provider.address().port}` }, {
+    store: followerStore({ legacy: {}, owned: { userId: "123" } }),
+    archive: { owned: archiveFixture("123", "1") },
+  });
+  for (const [route, method, body] of [
+    ["/history/legacy?userId=123", "GET"],
+    ["/history/owned/analytics-import", "POST", {}],
+    ["/history/owned/handle", "POST", { username: "newname", userId: "123" }],
+    ["/analytics/owned/backfill", "POST"],
+  ]) {
+    const response = await fetch(base + route, {
+      method, ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    assert.equal(response.status, 409, route);
+    assert.equal((await response.json()).error, "profile_identity_mismatch", route);
+  }
+});
+
+test("SIGTERM drains an in-flight analytics request and persists its archive", async t => {
+  let releasePage;
+  const pageReady = new Promise(resolve => { releasePage = resolve; });
+  let started;
+  const requestStarted = new Promise(resolve => { started = resolve; });
+  const provider = http.createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url.includes("/statuses")) {
+      started();
+      await pageReady;
+      return res.end(JSON.stringify({ results: [{ type: "status", id: "1", author: { screen_name: "example" },
+        url: "https://x.com/example/status/1", created_timestamp: Math.floor(Date.now() / 1000) }] }));
+    }
+    res.end(JSON.stringify({ user: { id: "123", screen_name: "example", protected: false } }));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => { releasePage(); provider.closeAllConnections(); provider.close(); });
+  let child, storePath, output = "";
+  const base = await startBridge(t, { TEST_MOCK_UPSTREAM: "0", FXTWITTER_BASE_URL: `http://127.0.0.1:${provider.address().port}` }, {
+    store: followerStore({ example: { userId: "123" } }),
+    onChild: value => { child = value; },
+    onStorePath: value => { storePath = value; },
+    onOutput: value => { output += value; },
+  });
+  const request = fetch(`${base}/analytics/example`);
+  await requestStarted;
+  const exit = new Promise(resolve => child.once("exit", resolve));
+  child.kill("SIGTERM");
+  await waitFor(() => output.includes("SIGTERM received"));
+  releasePage();
+  assert.equal((await request).status, 200);
+  assert.equal(await exit, 0);
+  assert.deepEqual(Object.keys(JSON.parse(await readFile(`${storePath}.analytics.json`, "utf8")).example.posts), ["1"]);
+});
+
+test("Banger checkpoints a cyclic cursor across requests and stops the crawl", async t => {
+  const cursors = [];
+  const provider = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    res.setHeader("Content-Type", "application/json");
+    if (url.pathname.endsWith("/statuses")) {
+      const cursor = url.searchParams.get("cursor");
+      cursors.push(cursor);
+      return res.end(JSON.stringify({ results: [{ type: "status", id: "1", author: { screen_name: "example" },
+        url: "https://x.com/example/status/1", created_timestamp: Math.floor(Date.now() / 1000), likes: 10 }],
+      cursor: { bottom: cursor === "b" ? "a" : cursor === "a" ? "b" : "a" } }));
+    }
+    res.end(JSON.stringify({ user: { id: "123", screen_name: "example", protected: false } }));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => { provider.closeAllConnections(); provider.close(); });
+  const base = await startBridge(t, { BANGER_PAGES_PER_REQUEST: "1", TEST_MOCK_UPSTREAM: "0",
+    FXTWITTER_BASE_URL: `http://127.0.0.1:${provider.address().port}` }, {
+    store: followerStore({ example: { userId: "123" } }),
+  });
+  const banger = () => fetch(`${base}/banger/example`).then(res => res.json());
+  assert.equal((await banger()).complete, false);
+  assert.equal((await banger()).complete, false);
+  const completed = await banger();
+  assert.equal(completed.complete, true);
+  assert.equal((await banger()).postsScanned, completed.postsScanned);
+  assert.deepEqual(cursors, [null, "a", "b", null]);
 });

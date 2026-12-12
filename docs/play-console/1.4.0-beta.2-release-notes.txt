@@ -1,0 +1,62 @@
+<en-GB>
+Twidget 1.4 Beta 2
+• Likes are purple and small segments are easier to see in Engagement Mix.
+• Moving dashboard cards feels smoother. Widget previews better match your home screen.
+• Tweet Reviews show which AI provider was used and distinguish missing data from zero.
+• Improved account setup, switching profiles and importing X Analytics.
+• Added Vietnamese.
+</en-GB>
+
+<de-DE>
+Twidget 1.4 Beta 2
+• Likes sind jetzt lila und kleine Segmente im Interaktionsdiagramm besser zu erkennen.
+• Karten lassen sich flüssiger verschieben. Widget-Vorschauen sehen dem Startbildschirm ähnlicher.
+• Tweet-Bewertungen zeigen den verwendeten KI-Anbieter und unterscheiden fehlende Daten von Nullwerten.
+• Verbesserungen bei der Einrichtung, beim Profilwechsel und beim Import von X Analytics.
+• Vietnamesisch hinzugefügt.
+</de-DE>
+
+<fr-FR>
+Twidget 1.4 bêta 2
+• Les mentions J’aime sont violettes et les petits segments du graphique des interactions sont plus visibles.
+• Le déplacement des cartes est plus fluide. Les aperçus des widgets reflètent mieux l’écran d’accueil.
+• Les avis sur les tweets indiquent le fournisseur d’IA et distinguent les données manquantes des valeurs nulles.
+• Configuration du compte, changement de profil et import X Analytics améliorés.
+• Ajout du vietnamien.
+</fr-FR>
+
+<es-ES>
+Twidget 1.4 beta 2
+• Los Me gusta ahora son morados y los segmentos pequeños del gráfico de interacciones se ven mejor.
+• Mover las tarjetas es más fluido. Las vistas previas de los widgets se ajustan mejor a la pantalla de inicio.
+• Las reseñas de tuits muestran el proveedor de IA y distinguen entre datos ausentes y valores de cero.
+• Mejoras al añadir cuentas, cambiar de perfil e importar datos de X Analytics.
+• Disponible en vietnamita.
+</es-ES>
+
+<ca>
+Twidget 1.4 beta 2
+• Els M’agrada ara són de color lila i els segments petits del gràfic d’interaccions es veuen millor.
+• Les targetes es mouen amb més fluïdesa. Les previsualitzacions dels ginys s’ajusten millor a la pantalla d’inici.
+• Les ressenyes de tuits mostren el proveïdor d’IA i distingeixen les dades absents dels valors zero.
+• Millores en afegir comptes, canviar de perfil i importar dades de X Analytics.
+• Disponible en vietnamita.
+</ca>
+
+<nl-NL>
+Twidget 1.4 bèta 2
+• Likes zijn nu paars en kleine segmenten in de interactiegrafiek zijn beter zichtbaar.
+• Kaarten verplaatsen gaat soepeler. Widgetvoorbeelden lijken meer op het resultaat op je startscherm.
+• Tweetbeoordelingen tonen de gebruikte AI-aanbieder en maken onderscheid tussen ontbrekende gegevens en nulwaarden.
+• Accounts toevoegen, profielen wisselen en X Analytics importeren werkt beter.
+• Vietnamees toegevoegd.
+</nl-NL>
+
+<vi>
+Twidget 1.4 Beta 2
+• Lượt thích có màu tím và các phần nhỏ trong biểu đồ tương tác dễ thấy hơn.
+• Di chuyển thẻ trên bảng điều khiển mượt mà hơn. Bản xem trước tiện ích sát với màn hình chính hơn.
+• Đánh giá bài đăng cho biết nhà cung cấp AI đã dùng và phân biệt dữ liệu bị thiếu với giá trị bằng 0.
+• Cải thiện việc thiết lập tài khoản, chuyển hồ sơ và nhập dữ liệu X Analytics.
+• Bổ sung tiếng Việt.
+</vi>

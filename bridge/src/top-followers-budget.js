@@ -65,18 +65,26 @@ export class TopFollowersBudget {
     return decision;
   }
 
-  // Inspect attribution without changing persisted counters or cooldowns.
-  async usage() {
-    let state;
+  async close() { await this.pending; }
+
+  async readState() {
     if (this.pool) {
       const result = await this.pool.query(`SELECT state FROM ${this.table} WHERE id = 1`);
       if (!result.rows[0]) throw new Error("top_followers_budget_missing");
-      state = structuredClone(result.rows[0].state);
-    } else {
-      await this.pending;
-      try { state = JSON.parse(await fs.readFile(this.filePath, "utf8")); }
-      catch (error) { if (error.code !== "ENOENT") throw error; state = {}; }
+      return structuredClone(result.rows[0].state);
     }
+    await this.pending;
+    return this.readFile();
+  }
+
+  async readFile() {
+    try { return JSON.parse(await fs.readFile(this.filePath, "utf8")); }
+    catch (error) { if (error.code !== "ENOENT") throw error; return {}; }
+  }
+
+  // Inspect attribution without changing persisted counters or cooldowns.
+  async usage() {
+    const state = await this.readState();
     const decision = budgetDecision(state, this.now(), this.dailyLimit, this.monthlyLimit);
     const window = (period, limit) => {
       const byAccount = state[`${period}Accounts`] || {};
@@ -101,7 +109,9 @@ export class TopFollowersBudget {
   }
 
   async status({ primary = true } = {}) {
-    return this.update((state, now) => this.decision(state, now, primary));
+    // Evaluate a snapshot. The next reservation persists any period rollover
+    // under the same lock that meters the request.
+    return this.decision(await this.readState(), this.now(), primary);
   }
 
   async pause(reason) {
@@ -146,9 +156,7 @@ export class TopFollowersBudget {
       } finally { client.release(); }
     }
     const work = this.pending.then(async () => {
-      let state;
-      try { state = JSON.parse(await fs.readFile(this.filePath, "utf8")); }
-      catch (error) { if (error.code !== "ENOENT") throw error; state = {}; }
+      const state = await this.readFile();
       const value = change(state, this.now());
       await fs.mkdir(path.dirname(this.filePath), { recursive: true });
       const temporary = `${this.filePath}.tmp`;

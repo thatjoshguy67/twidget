@@ -1,4 +1,5 @@
 import com.tjg.twidget.buildlogic.loadReleaseKey
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     alias(libs.plugins.twidget.android.application)
@@ -11,6 +12,15 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+
+    // Keep every app and widget language, without shipping library-only locales.
+    androidResources {
+        val locales = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(file("src/main/res/xml/locales_config.xml")).getElementsByTagName("locale")
+        for (index in 0 until locales.length) {
+            localeFilters.add(locales.item(index).attributes.getNamedItem("android:name").nodeValue)
+        }
     }
 
     // Widgets choose their language independently of the app/device locale.

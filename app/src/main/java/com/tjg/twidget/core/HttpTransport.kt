@@ -1,6 +1,7 @@
 package com.tjg.twidget.core
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InterruptedIOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -24,7 +25,9 @@ internal object HttpTransport {
             ?.value.orEmpty()
     }
 
-    class HttpException(val code: Int, message: String) : IllegalStateException(message)
+    class HttpException(val code: Int, message: String) : IllegalStateException(message) {
+        val isPermanentClientError: Boolean get() = code in 400..499 && code != 408 && code != 429
+    }
 
     fun get(
         url: String,
@@ -62,16 +65,22 @@ internal object HttpTransport {
                 connection.doOutput = true
                 val bytes = body.toByteArray(StandardCharsets.UTF_8)
                 connection.setFixedLengthStreamingMode(bytes.size)
-                connection.outputStream.use { it.write(bytes) }
+                checkActive(deadline)
+                connection.outputStream.use {
+                    checkActive(deadline)
+                    it.write(bytes)
+                }
             }
+            checkActive(deadline)
             val code = connection.responseCode
             checkActive(deadline)
             val responseHeaders = connection.headerFields.filterKeys { it != null }.mapKeys { requireNotNull(it.key) }
-            val limit = if (code in 200..299) MAX_RESPONSE_BYTES else MAX_ERROR_BYTES
-            require(connection.contentLengthLong <= limit) { "HTTP response is too large" }
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.use { readUtf8(it, limit, deadline) }.orEmpty()
-            consumed = true
+            val success = code in 200..299
+            val limit = if (success) MAX_RESPONSE_BYTES else MAX_ERROR_BYTES
+            if (success) require(connection.contentLengthLong <= limit) { "HTTP response is too large" }
+            val stream = if (success) connection.inputStream else connection.errorStream
+            val text = stream?.use { readUtf8(it, limit, deadline, truncate = !success) }.orEmpty()
+            consumed = success
             return Response(code, text, responseHeaders)
         } finally {
             // Closing a fully consumed stream releases its connection to the keep-alive pool.
@@ -83,12 +92,12 @@ internal object HttpTransport {
     private const val MAX_RESPONSE_BYTES = 16 * 1024 * 1024
     private const val MAX_ERROR_BYTES = 64 * 1024
 
-    internal fun readUtf8(input: InputStream, limit: Int, deadline: Long = Long.MAX_VALUE): String {
+    internal fun readUtf8(input: InputStream, limit: Int, deadline: Long = Long.MAX_VALUE, truncate: Boolean = false): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        while (true) {
+        while (!truncate || output.size() < limit) {
             checkActive(deadline)
-            val count = input.read(buffer)
+            val count = input.read(buffer, 0, if (truncate) minOf(buffer.size, limit - output.size()) else buffer.size)
             if (count < 0) break
             require(output.size().toLong() + count <= limit) { "HTTP response is too large" }
             output.write(buffer, 0, count)
@@ -119,7 +128,9 @@ internal object HttpTransport {
         readTimeoutMs: Int = 10_000,
         userAgent: String? = null,
     ): HttpURLConnection {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val endpoint = URL(url)
+        if (endpoint.protocol != "http" && endpoint.protocol != "https") throw IOException("Expected an HTTP or HTTPS URL")
+        val connection = endpoint.openConnection() as HttpURLConnection
         connection.connectTimeout = connectTimeoutMs
         connection.readTimeout = readTimeoutMs
         connection.requestMethod = method

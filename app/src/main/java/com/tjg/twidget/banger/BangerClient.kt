@@ -1,5 +1,6 @@
 package com.tjg.twidget.banger
 
+import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.PostSummary
@@ -19,6 +20,7 @@ data class BangerResult(
     val complete: Boolean,
     val postsScanned: Int,
     val capped: Boolean = false,
+    internal val cursorAdvanced: Boolean = false,
 )
 
 /** Builds a durable per-account Hall of Fame without retaining full timelines. */
@@ -108,8 +110,9 @@ object BangerClient {
         var capped = state.optBoolean("capped", false)
         // A raised MAX_POSTS lets a previously capped scan resume from its cursor.
         if (capped && postsScanned < MAX_POSTS) capped = false
-        var cursor = if (complete || capped) "" else state.optString("cursor")
-        val seenCursors = mutableSetOf<String>()
+        var cursor = if (complete || capped) "" else state.optStringOrEmpty("cursor")
+        val initialCursor = cursor
+        val seenCursors = mutableSetOf(cursor)
         val userId = com.tjg.twidget.data.TwidgetStore.currentStats(context, username).userId
         val requested = username.lowercase(Locale.US)
         var fetchedAnyPage = false
@@ -121,9 +124,11 @@ object BangerClient {
             } catch (_: Exception) {
                 break
             }
-            if (root.optInt("code", 200) >= 400) error(root.optString("message", "FxTwitter banger scan failed"))
+            if (root.optInt("code", 200) >= 400) error(root.optStringOrEmpty("message").ifBlank { "FxTwitter banger scan failed" })
             fetchedAnyPage = true
             val results = root.optJSONArray("results") ?: JSONArray()
+            val next = root.optJSONObject("cursor")?.optStringOrEmpty("bottom").orEmpty()
+            if (!complete && !capped && results.length() > 0 && next.isNotBlank() && !seenCursors.add(next)) break
             for (index in 0 until results.length()) {
                 val status = results.optJSONObject(index) ?: continue
                 if (!isOwnPost(status, requested)) continue
@@ -143,13 +148,11 @@ object BangerClient {
                 cursor = ""
                 break
             }
-            val next = root.optJSONObject("cursor")?.optString("bottom").orEmpty()
             if (next.isBlank()) {
                 complete = true
                 cursor = ""
                 break
             }
-            if (!seenCursors.add(next)) break
             cursor = next
         }
         if (!fetchedAnyPage) error("FxTwitter banger scan unavailable")
@@ -163,14 +166,14 @@ object BangerClient {
             .put("updatedAt", System.currentTimeMillis())
         winner?.let { stored.put("post", postToJson(it)) }
         TwidgetStore.withAccountGeneration(context, username, generation) { prefs.edit().putString(key, stored.toString()).apply() }
-        return BangerResult(winner, winnerScore, complete, postsScanned, capped)
+        return BangerResult(winner, winnerScore, complete, postsScanned, capped, cursorAdvanced = cursor != initialCursor)
     }
 
     internal fun isOwnPost(status: JSONObject, username: String): Boolean {
-        if (status.optString("type") != "status") return false
-        if (!status.optJSONObject("author")?.optString("screen_name").orEmpty().equals(username, true)) return false
+        if (status.optStringOrEmpty("type") != "status") return false
+        if (!status.optJSONObject("author")?.optStringOrEmpty("screen_name").orEmpty().equals(username, true)) return false
         if (AnalyticsClient.hasValue(status, "reposted_by")) return false
-        return status.optString("url").lowercase(Locale.US).contains("/$username/status/") &&
+        return status.optStringOrEmpty("url").lowercase(Locale.US).contains("/$username/status/") &&
             AnalyticsClient.fxTimestamp(status) in 1..(System.currentTimeMillis() + 5 * 60_000)
     }
 

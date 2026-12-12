@@ -82,7 +82,7 @@ internal object BriefInsightPolicy {
         val pattern = contentPattern(data, strings, now) ?: return null
         return card(BriefCardType.CONTENT_EXPERIMENT, R.string.brief_experiment_title,
             strings.text(R.string.brief_experiment_body, pattern.metrics.first().label.substringBefore(" ·")),
-            pattern.metrics, pattern.rankSignals.occurredAt, strings).copy(action = BriefCardAction.COMPOSE_TWEET, chartPoints = pattern.chartPoints)
+            pattern.metrics, pattern.rankSignals.occurredAt, strings).copy(chartPoints = pattern.chartPoints)
     }
 
     fun topic(data: PostAnalytics?, strings: BriefStrings, now: Long): BriefCard? {

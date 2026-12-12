@@ -38,10 +38,11 @@ npm test
 - `POST /installation/primary-profile` — opt-in installation default-profile report; `X-Twidget-Install-Key` is a random 64-character lowercase hex capability. `{ "username": "handle" }` replaces the report; `{ "username": null }` removes it. This does not enroll an account or start a scan.
 - `GET /admin/audience` — operator-authenticated counts of reported primary profiles and installs active in the last 7/30 days. Accounts without a report remain unclassified.
 - `GET /history/:username/top-followers` — reads a completed shared ranking.
-- `GET /history/:username/top-followers/all` — paginates the latest completed server-owned follower list.
+- `GET /history/:username/top-followers/all` — paginates the latest completed server-owned follower list. Pass the returned `scanId` on subsequent pages to keep reading the same snapshot. A snapshot that has expired or been replaced returns 404.
 - `GET /history/:username/top-followers/scan` — reads durable server-scan progress.
 - `POST /history/:username/top-followers/scan` — starts or resumes a bounded server-owned scan for an already opted-in account, or reuses a fresh snapshot. Current clients use this only for the first user-requested ranking; subsequent refreshes are bridge-scheduled.
 - `POST /history/:username/top-followers` — legacy trusted-publisher compatibility route; requires `TOP_FOLLOWERS_PUBLISH_TOKEN` on a public bridge or `BRIDGE_API_TOKEN` on a private bridge.
+- `GET /history/:username/interactions` and `POST /history/:username/interactions` — read and sync daily activity and post snapshots for an enrolled account.
 - `POST /history/:username/analytics-import` — reconstructs X Analytics movements and admits gap days only when live and stored follower anchors match within a tight margin.
 - `DELETE /admin/history/:username` — operator-only permanent deletion; hidden unless `HISTORY_ADMIN_TOKEN` is configured.
 - `GET /official/user/:username` — disabled publicly by default, even with an X bearer configured.
@@ -56,9 +57,20 @@ sets short HTTP header/request/keep-alive limits. Ordinary profile lookups no
 longer create persistent history records. Private accounts are rejected from
 the pool and removed if a previously public pooled account becomes private.
 
-Wayback archive fetching and client history uploads are off by default. Both
-can amplify work or weaken data trust and should stay off on a public instance
-unless there is a concrete operational reason to enable them.
+Wayback fetching is off by default. When enabled, its handle-only counts are
+estimates and are excluded from X Analytics CSV validation.
+
+Interaction sync requires an enrolled account and its verified numeric user ID.
+The public ID identifies the account but does not authenticate the sender.
+On a public bridge, Android sync and X Analytics CSV uploads can fill missing
+interaction fields only. Existing counters, post timestamps, and post types are
+preserved. Public uploads cannot displace retained rows at capacity. The bridge
+limits sync bodies to 64 KiB, stores up to 366 daily rows and 2,000 post snapshots
+per account, and rejects duplicate rows, implausible timestamps and out-of-range
+counters. Initial values supplied by public clients are unverified. Observations
+from the server's post provider can correct supplied post counters.
+Self-hosters can use `BRIDGE_API_TOKEN` to restrict sync to authenticated clients
+and allow them to update overlapping daily values.
 
 `BRIDGE_API_TOKEN` protects all data routes for private/self-hosted instances.
 Self-hosted deployments should always set this token. The maintainer-operated
@@ -451,8 +463,12 @@ An account without archived posts returns an empty list, not fabricated history.
 The archive is populated by successful normal analytics refreshes after this
 feature was enabled; it does not backfill older posts or resurrect expired cache
 entries. It uses PostgreSQL when configured, otherwise a sibling JSON file to
-the history store. Account ID changes replace the handle's previous archive.
-No shares metrics are provided. The regular seven-day endpoint is unchanged.
+the history store. It keeps up to 2,000 posts per account by creation date and
+archives for up to `HISTORY_MAX_ACCOUNTS` handles by most recent archive update.
+Account ID changes replace a handle's previous archive. Deletion and inactivity
+pruning remove the associated archive, and verified handle moves carry it to the
+new handle. Once a profile is known to be private, the bridge clears its
+archive and blocks access to it.
 
 Analytics responses now include top-level `postCount` (original posts) and
 `replyCount` (reply posts authored by the account, not replies received). The

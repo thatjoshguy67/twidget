@@ -5,9 +5,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
+import com.tjg.twidget.analytics.ActivityClient
+import com.tjg.twidget.analytics.HistoricalAnalyticsWorker
 import com.tjg.twidget.analytics.XAnalyticsImportPolicy
 import com.tjg.twidget.banger.BangerClient
 import com.tjg.twidget.banger.BangerScanWorker
+import com.tjg.twidget.bridge.BridgeHandleMigrationWorker
+import com.tjg.twidget.bridge.FollowerLossStore
+import com.tjg.twidget.bridge.HistoryPool
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.core.HistoryMigrationPolicy
 import com.tjg.twidget.env.BuildVars
@@ -242,18 +247,25 @@ object TwidgetStore {
     fun saveSettings(context: Context, settings: TwidgetSettings) {
         val previous = this.settings(context)
         val username = normalizeUsername(settings.username)
+        val bridgeUrl = settings.bridgeUrl.trim().trimEnd('/')
+        require(bridgeUrl == previous.bridgeUrl || isValidBridgeUrl(bridgeUrl)) {
+            "Use an HTTPS bridge URL, or HTTP with localhost or 127.0.0.1."
+        }
         SecureCredentialStore.write(
             context,
-            mapOf(
-                SecureCredentialStore.BRIDGE_API_TOKEN to settings.apiKey,
-                SecureCredentialStore.X_API_TOKEN to settings.xApiToken,
-                SecureCredentialStore.X_API_KEY to settings.xApiKey,
-                SecureCredentialStore.X_API_SECRET to settings.xApiSecret,
-            ),
+            buildMap {
+                put(SecureCredentialStore.BRIDGE_API_TOKEN, settings.apiKey)
+                put(SecureCredentialStore.X_API_TOKEN, settings.xApiToken)
+                put(SecureCredentialStore.X_API_KEY, settings.xApiKey)
+                put(SecureCredentialStore.X_API_SECRET, settings.xApiSecret)
+                if (previous.xApiKey != settings.xApiKey.trim() || previous.xApiSecret != settings.xApiSecret.trim()) {
+                    put(SecureCredentialStore.X_API_BEARER, "")
+                }
+            },
         )
         prefs(context).edit()
             .putString(KEY_USERNAME, username)
-            .putString(KEY_BRIDGE_URL, settings.bridgeUrl.trim().trimEnd('/'))
+            .putString(KEY_BRIDGE_URL, bridgeUrl)
             .putBoolean(KEY_REFRESH_ON_LAUNCH, settings.refreshOnLaunch)
             .putInt(KEY_REFRESH_INTERVAL, settings.refreshIntervalMinutes.coerceIn(15, 240))
             .putString(KEY_TAP_ACTION, settings.widgetTapAction)
@@ -262,11 +274,12 @@ object TwidgetStore {
             .apply()
         if (username.isNotBlank()) addAccount(context, username)
         if (previous.username != username || previous.shareHistory != settings.shareHistory ||
-            bridgeEndpoint(previous) != bridgeEndpoint(settings)) {
+            previous.dataSource != settings.dataSource || previous.bridgeUrl != bridgeUrl || previous.apiKey != settings.apiKey.trim()) {
             com.tjg.twidget.bridge.PrimaryProfileReporter.enqueue(context, force = true)
         }
+        if (!previous.shareHistory && settings.shareHistory) BridgeHandleMigrationWorker.enqueueIfPending(context)
         if (previous.dataSource != settings.dataSource || previous.shareHistory != settings.shareHistory) {
-            accounts(context).forEach { BangerScanWorker.enqueue(context, it) }
+            accounts(context).forEach { BangerScanWorker.enqueue(context, it, force = true) }
         }
     }
 
@@ -298,10 +311,20 @@ object TwidgetStore {
     fun bridgeEndpoint(settings: TwidgetSettings): BridgeEndpoint {
         val custom = settings.bridgeUrl.trim().trimEnd('/').takeUnless(::isRestrictedBridgeUrl).orEmpty()
         return if (settings.dataSource == DATA_SOURCE_SELF_HOSTED && custom.isNotBlank()) {
+            require(isValidBridgeUrl(custom)) { "Invalid self-hosted bridge URL." }
             BridgeEndpoint(custom, settings.apiKey)
         } else {
             BridgeEndpoint(if (BuildConfig.DEBUG && settings.useStagingBridge) STAGING_BRIDGE_URL else DEFAULT_BRIDGE_URL, "")
         }
+    }
+
+    internal fun isValidBridgeUrl(value: String): Boolean {
+        if (value.isEmpty()) return true
+        if (isRestrictedBridgeUrl(value)) return false
+        val url = runCatching { URI(value) }.getOrNull() ?: return false
+        if (url.host == null || url.userInfo != null || url.rawQuery != null || url.rawFragment != null) return false
+        return url.scheme.equals("https", true) ||
+            (url.scheme.equals("http", true) && url.host.lowercase(Locale.US) in setOf("localhost", "127.0.0.1"))
     }
 
     fun debugMenuUnlocked(context: Context): Boolean =
@@ -433,7 +456,10 @@ object TwidgetStore {
         return SecureCredentialStore.read(context, SecureCredentialStore.X_API_BEARER)
     }
 
-    fun saveXApiBearer(context: Context, token: String) {
+    @Synchronized
+    internal fun saveXApiBearer(context: Context, token: String, credentials: TwidgetSettings) {
+        val current = settings(context)
+        if (current.xApiKey != credentials.xApiKey || current.xApiSecret != credentials.xApiSecret) return
         SecureCredentialStore.write(
             context,
             mapOf(SecureCredentialStore.X_API_BEARER to token),
@@ -611,13 +637,17 @@ object TwidgetStore {
 
     @Synchronized
     fun removeAccount(context: Context, username: String) {
+        // A delayed removal for an old handle must never follow a rename redirect.
         val cleanUsername = normalizeUsername(username)
         if (cleanUsername.isBlank() || accounts(context).none { it.equals(cleanUsername, true) }) return
+        val userId = currentStats(context, cleanUsername).userId
         val remaining = accounts(context).filterNot { it.equals(cleanUsername, ignoreCase = true) }
         val edit = prefs(context).edit()
             .putBoolean(removedAccountKey(cleanUsername), true)
             .putLong(accountGenerationKey(cleanUsername), accountGeneration(context, cleanUsername) + 1L)
             .putString(KEY_ACCOUNTS, JSONArray(remaining).toString())
+            .remove(BridgeHandleMigrationWorker.PENDING_PREFIX + cleanUsername.lowercase(Locale.US))
+        val formerHandles = mutableListOf<String>()
         // Widgets pinned to the deleted account revert to the default account.
         prefs(context).all.forEach { (key, value) ->
             if (key.startsWith("widget_account") && value is String &&
@@ -625,12 +655,23 @@ object TwidgetStore {
             ) {
                 edit.putString(key, "")
             }
+            if (key.startsWith(AccountHandleMigration.REDIRECT_PREFIX) && value is String && value.equals(cleanUsername, true)) {
+                val alias = key.removePrefix(AccountHandleMigration.REDIRECT_PREFIX)
+                formerHandles.add(alias)
+                edit.remove(BridgeHandleMigrationWorker.PENDING_PREFIX + alias)
+            }
         }
         edit.apply()
         clearCachedStats(context, cleanUsername)
         com.tjg.twidget.analytics.ImportedAnalyticsStore.clear(context, cleanUsername)
         com.tjg.twidget.analytics.InteractionStore.clear(context, cleanUsername)
         com.tjg.twidget.followers.TopFollowersStore.clear(context, cleanUsername)
+        FollowerLossStore.clear(context, userId)
+        (formerHandles + cleanUsername).forEach { handle ->
+            HistoricalAnalyticsWorker.cancel(context, handle)
+            HistoryPool.clearTimestamps(context, handle)
+            ActivityClient.clearRefreshTimestamps(context, handle)
+        }
         BangerClient.clear(context, cleanUsername)
         BangerScanWorker.clear(context, cleanUsername)
         AccountHandleMigration.removeSourceData(context, cleanUsername)
@@ -698,7 +739,7 @@ object TwidgetStore {
         }
         values[AccountHandleMigration.REDIRECT_PREFIX + old.lowercase(Locale.US)] = next
         if (settings(context).shareHistory && profile.userId.isNotBlank()) {
-            values["bridge_handle_migration_${old.lowercase(Locale.US)}"] = JSONObject()
+            values[BridgeHandleMigrationWorker.PENDING_PREFIX + old.lowercase(Locale.US)] = JSONObject()
                 .put("old", old).put("next", next).put("userId", profile.userId).toString()
         }
         AccountHandleMigration.begin(context, old, next, values, removed)
@@ -752,7 +793,7 @@ object TwidgetStore {
     }
 
     private fun dashboardProfileKey(context: Context, key: String, username: String): String =
-        "$key:${normalizeUsername(username).ifBlank { settings(context).username }.lowercase(Locale.US)}"
+        "$key:${canonicalAccount(context, normalizeUsername(username).ifBlank { settings(context).username }).lowercase(Locale.US)}"
 
     private fun ensureDashboardProfile(context: Context, username: String) {
         val store = prefs(context)
@@ -764,6 +805,7 @@ object TwidgetStore {
                 store.getStringSet(KEY_DASHBOARD_LARGE_CARDS, emptySet()).orEmpty().toSet()).apply()
     }
 
+    @Synchronized
     fun dashboardCards(context: Context, username: String = settings(context).username): List<String> {
         ensureDashboardProfile(context, username)
         val saved = prefs(context).getString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), null)?.let { encoded ->
@@ -779,21 +821,36 @@ object TwidgetStore {
         return resolveDashboardCards(saved, DEFAULT_DASHBOARD_CARDS)
     }
 
+    @Synchronized
     fun isDashboardCardExpanded(context: Context, cardId: String, username: String = settings(context).username): Boolean {
         ensureDashboardProfile(context, username)
-        return cardId in prefs(context).getStringSet(dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username), emptySet()).orEmpty()
+        return cardId in expandedDashboardCards(context, dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username))
     }
 
+    @Synchronized
     fun setDashboardCardExpanded(context: Context, cardId: String, expanded: Boolean,
         username: String = settings(context).username) {
         if (cardId !in DEFAULT_DASHBOARD_CARDS) return
         ensureDashboardProfile(context, username)
         val key = dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username)
-        val cards = prefs(context).getStringSet(key, emptySet()).orEmpty().toMutableSet()
+        val cards = expandedDashboardCards(context, key).toMutableSet()
         if (expanded) cards.add(cardId) else cards.remove(cardId)
         prefs(context).edit().putStringSet(key, cards).apply()
     }
 
+    private fun expandedDashboardCards(context: Context, key: String): Set<String> {
+        val store = prefs(context)
+        return try {
+            store.getStringSet(key, emptySet()).orEmpty()
+        } catch (_: ClassCastException) {
+            val value = store.all[key] as? String
+            val repaired = AccountHandleMigration.decodeLegacyDashboardCards(value.orEmpty())
+            store.edit().putStringSet(key, repaired).apply()
+            repaired
+        }
+    }
+
+    @Synchronized
     fun saveDashboardCards(context: Context, cards: List<String>, username: String = settings(context).username) {
         ensureDashboardProfile(context, username)
         val clean = cards.filter { it in DEFAULT_DASHBOARD_CARDS }.distinct()
@@ -801,6 +858,7 @@ object TwidgetStore {
             .putBoolean(dashboardProfileKey(context, "dashboard_interactions_v1", username), true).apply()
     }
 
+    @Synchronized
     fun resetDashboardCards(context: Context, username: String = settings(context).username) {
         prefs(context).edit()
             .putString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), JSONArray(DEFAULT_DASHBOARD_CARDS).toString())

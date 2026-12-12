@@ -240,6 +240,7 @@ object XAnalyticsCsvImporter {
         val text = buildString {
             val buffer = CharArray(4_096)
             while (true) {
+                if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException()
                 val count = reader.read(buffer)
                 if (count < 0) break
                 require(length + count <= MAX_CSV_CHARS) { UiMessages.message(UiMessages.Key.ERROR_CSV_SIZE, MAX_CSV_CHARS) }

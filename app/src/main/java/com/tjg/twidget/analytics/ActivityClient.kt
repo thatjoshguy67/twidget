@@ -169,8 +169,22 @@ object ActivityClient {
     ): Long? = AnalyticsClient.parseTwitterApisPost(tweet, requestedUsername, weekAgo, now)?.timestamp
 
     private fun read(url: String, token: String): String {
-        val headers = if (token.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer $token")
-        return HttpTransport.get(url, headers).body
+        val headers = if (token.isBlank()) emptyMap() else mapOf(
+            "Authorization" to "Bearer $token",
+            "X-Rettiwt-Api-Key" to token,
+        )
+        return HttpTransport.requireSuccess(HttpTransport.get(url, headers), "Activity")
+    }
+
+    internal fun clearRefreshTimestamps(context: Context, username: String) {
+        val account = username.lowercase(Locale.US)
+        val edit = prefs(context).edit()
+        for (source in listOf(TwidgetStore.DATA_SOURCE_DEFAULT, TwidgetStore.DATA_SOURCE_SELF_HOSTED,
+            TwidgetStore.DATA_SOURCE_X_API, TwidgetStore.DATA_SOURCE_TWITTERAPIS, TwidgetStore.DATA_SOURCE_FXTWITTER)) {
+            val key = "refresh_${source}_$account"
+            edit.remove(key).remove("attempt_$key")
+        }
+        edit.apply()
     }
 
     private fun refreshKey(context: Context, username: String) =

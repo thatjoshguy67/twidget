@@ -3,8 +3,10 @@ package com.tjg.twidget.data
 import com.tjg.twidget.core.UiMessages
 import android.content.Context
 import android.content.SharedPreferences
+import com.tjg.twidget.analytics.InteractionStore
 import com.tjg.twidget.schedule.ScheduleStore
 import java.util.Locale
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Explicit account-key mappings: never replace arbitrary substrings or credentials. */
@@ -21,7 +23,10 @@ internal object AccountHandleMigration {
         val next = handle.lowercase(Locale.US)
         val main = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
         require(main.all.keys.none { mainKey(it, next, next) != null } && stores.none { name ->
-            context.getSharedPreferences(name, Context.MODE_PRIVATE).all.keys.any { companionKey(name, it, next, next) != null }
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).all.any { (key, value) ->
+                companionKey(name, key, next, next) != null &&
+                    !InteractionStore.isEmptyRecord(name, value)
+            }
         } && listOf("", ".pending").none { java.io.File(context.filesDir, "top_followers/$next.jsonl$it").exists() }) {
             UiMessages.message(UiMessages.Key.ERROR_ACCOUNT_EXISTS)
         }
@@ -29,11 +34,9 @@ internal object AccountHandleMigration {
 
     fun begin(context: Context, old: String, next: String, values: Map<String, Any?>, removed: Set<String>) {
         val encoded = JSONObject()
-        values.forEach { (key, value) -> encoded.put(key, JSONObject().put("type", when(value) {
-            is Long -> "long"; is Int -> "int"; is Boolean -> "boolean"; is Float -> "float"; else -> "string"
-        }).put("value", value)) }
+        values.forEach { (key, value) -> encoded.put(key, encodeValue(key, value)) }
         val journal = JSONObject().put("old", old).put("next", next).put("values", encoded)
-            .put("removed", org.json.JSONArray(removed.toList())).put("published", false)
+            .put("removed", JSONArray(removed.toList())).put("published", false)
         durable(context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).edit().putString(JOURNAL, journal.toString()).commit())
         recover(context)
     }
@@ -59,13 +62,7 @@ internal object AccountHandleMigration {
                 for (i in 0 until removed.length()) edit.remove(removed.getString(i))
                 val values = journal.getJSONObject("values")
                 values.keys().forEach { key ->
-                    val entry = values.getJSONObject(key)
-                    val value: Any = when(entry.getString("type")) {
-                        "long" -> entry.getLong("value"); "int" -> entry.getInt("value")
-                        "boolean" -> entry.getBoolean("value"); "float" -> entry.getDouble("value").toFloat()
-                        else -> entry.getString("value")
-                    }
-                    put(edit, key, value)
+                    put(edit, key, decodeValue(key, values.getJSONObject(key)))
                 }
                 journal.put("published", true)
                 durable(edit.putString(JOURNAL, journal.toString()).commit())
@@ -75,6 +72,38 @@ internal object AccountHandleMigration {
             checkpoint?.invoke("cleanup")
             durable(main.edit().remove(JOURNAL).commit())
         } finally { recovering = false }
+    }
+
+    internal fun encodeValue(key: String, value: Any?): JSONObject {
+        val type = when (value) {
+            is Long -> "long"
+            is Int -> "int"
+            is Boolean -> "boolean"
+            is Float -> "float"
+            is Set<*> -> "stringSet"
+            else -> "string"
+        }
+        val encoded = if (value is Set<*>) JSONArray(stringSet(key, value).toList()) else value
+        return JSONObject().put("type", type).put("value", encoded)
+    }
+
+    internal fun decodeValue(key: String, entry: JSONObject): Any = when (entry.getString("type")) {
+        "long" -> entry.getLong("value")
+        "int" -> entry.getInt("value")
+        "boolean" -> entry.getBoolean("value")
+        "float" -> entry.getDouble("value").toFloat()
+        "stringSet" -> entry.getJSONArray("value").let { array ->
+            (0 until array.length()).map(array::getString).toSet()
+        }
+        else -> entry.getString("value").let { value ->
+            if (key.startsWith("dashboard_large_cards:")) decodeLegacyDashboardCards(value) else value
+        }
+    }
+
+    fun decodeLegacyDashboardCards(value: String): Set<String> {
+        if (!value.startsWith('[') || !value.endsWith(']')) return emptySet()
+        return value.substring(1, value.lastIndex).split(',')
+            .map { it.trim().removeSurrounding("\"") }.filter { it.isNotEmpty() }.toSet()
     }
 
     fun mainKey(key: String, oldHandle: String, newHandle: String): String? {
@@ -174,10 +203,12 @@ internal object AccountHandleMigration {
             is Int -> edit.putInt(key, value)
             is Boolean -> edit.putBoolean(key, value)
             is Float -> edit.putFloat(key, value)
-            is Set<*> -> edit.putStringSet(key, value.map { element ->
-                element as? String ?: error("Unsupported account preference: $key")
-            }.toSet())
+            is Set<*> -> edit.putStringSet(key, stringSet(key, value))
             else -> error("Unsupported account preference: $key")
         }
     }
+
+    private fun stringSet(key: String, value: Set<*>): Set<String> = value.map { element ->
+        element as? String ?: error("Unsupported account preference: $key")
+    }.toSet()
 }

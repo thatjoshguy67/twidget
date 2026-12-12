@@ -42,7 +42,7 @@ class BriefWidgetAppearanceReceiver : BroadcastReceiver() {
         if (intent.action !in setOf(BriefWidgetAppearanceSchedule.ACTION, Intent.ACTION_TIME_CHANGED,
                 Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
         val result = goAsync()
-        AppExecutors.execute {
+        AppExecutors.execute(onRejected = { result.finish() }) {
             try {
                 TwidgetBriefWidget.updateAll(context)
                 BriefWidgetAppearanceSchedule.schedule(context)

@@ -928,13 +928,13 @@
         <item quantity="other">%d cards available</item>
     </plurals>
     <string name="debug_haptics_title">Haptics</string>
-    <string name="debug_haptics_actions">App effects</string>
     <string name="settings_haptics_level">Enhanced haptics</string>
     <string name="settings_haptics_level_summary">%1$s · Extra effects in Twidget</string>
     <string name="settings_haptics_off">Off</string>
     <string name="settings_haptics_minimal">Minimal</string>
     <string name="settings_haptics_default">Default</string>
     <string name="settings_haptics_expressive">Expressive</string>
+    <string name="debug_haptics_actions">App effects</string>
     <string name="debug_haptics_unsupported">Not supported on this device</string>
     <string name="debug_haptics_hold">Hold ramp → edit-mode pop</string>
     <string name="debug_haptics_enter">Enter edit mode</string>

@@ -147,6 +147,14 @@ open class TwidgetWidget : AppWidgetProvider() {
                         )
                     }
                 }
+                if (responsiveViews.isEmpty()) {
+                    val width = artworkWidth.coerceAtLeast(1)
+                    val height = artworkHeight.coerceAtLeast(1)
+                    responsiveViews[SizeF(width.toFloat(), height.toFloat())] = createRemoteViews(
+                        context, appWidgetId, width, height, mode, widgetSettings, account, stats, delta,
+                        drawArtworkBackground = false,
+                    )
+                }
                 RemoteViews(responsiveViews)
             } else {
                 createRemoteViews(
@@ -159,7 +167,7 @@ open class TwidgetWidget : AppWidgetProvider() {
                     account = account,
                     stats = stats,
                     delta = delta,
-                    drawArtworkBackground = !TwidgetFonts.hasSystemOneUiSans,
+                    drawArtworkBackground = Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !TwidgetFonts.hasSystemOneUiSans,
                 )
             }
             if (!widgetSizeOptionsMatch(options, appWidgetManager.getAppWidgetOptions(appWidgetId))) return
@@ -185,15 +193,13 @@ open class TwidgetWidget : AppWidgetProvider() {
                 val backgroundColor = WidgetColors.resolve(context, widgetSettings, dark).background
                 // RemoteViews may reuse the old view when the style changes.
                 setInt(android.R.id.background, "setBackgroundResource",
-                    if (widgetSettings.style == WidgetStyle.MATERIAL) R.drawable.widget_material_surface
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.drawable.widget_brief_host_surface
+                    else if (widgetSettings.style == WidgetStyle.MATERIAL) R.drawable.widget_material_surface
                     else if (mode == LAYOUT_MODE_COMPACT_2X1 || mode == LAYOUT_MODE_COMPACT_STRIP)
                         R.drawable.widget_one_ui_pill_surface
                     else R.drawable.widget_preview_glass_bg)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Tint the existing rounded shape instead of replacing it
-                    // with a rectangular ColorDrawable. One UI uses this
-                    // drawable as the glass/blur surface; replacing it made the
-                    // milestone widget translucent but left the wallpaper sharp.
+                    // The host clips and blurs this surface using its current corner mask.
                     setWidgetBackgroundTint(context, widgetSettings)
                 } else {
                     setInt(

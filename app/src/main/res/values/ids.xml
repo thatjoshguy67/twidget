@@ -15,4 +15,5 @@
     <item name="brief_surface_outline_host" type="id" />
     <item name="dashboard_mode_transition" type="id" />
     <item name="dashboard_jiggle_amount" type="id" />
+    <item name="milestone_celebration_listener" type="id" />
 </resources>

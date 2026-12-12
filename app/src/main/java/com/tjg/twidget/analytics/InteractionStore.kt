@@ -17,9 +17,20 @@ object InteractionStore {
         return runCatching { decode(JSONObject(raw)) }.getOrDefault(InteractionData())
     }
     fun merge(context: Context, username: String, data: InteractionData): InteractionData = synchronized(TwidgetStore) {
+        val prefs = AccountPreferences.open(context, PREFS)
+        val account = key(username)
+        if (data.daily.isEmpty() && data.posts.isEmpty() && !prefs.contains(account)) return@synchronized data
         val merged = mergeInteractions(all(context, username), data)
-        AccountPreferences.open(context, PREFS).edit().putString(key(username), encode(merged).toString()).apply()
+        prefs.edit().putString(account, encode(merged).toString()).apply()
         merged
+    }
+
+    internal fun isEmptyRecord(store: String, value: Any?): Boolean {
+        if (store != PREFS || value !is String) return false
+        return runCatching {
+            val record = JSONObject(value)
+            record.length() == 2 && record.getJSONArray("daily").length() == 0 && record.getJSONArray("posts").length() == 0
+        }.getOrDefault(false)
     }
     fun seedCsv(context: Context, username: String) = saveCsv(context, username, ImportedAnalyticsStore.all(context, username))
     fun saveCsv(context: Context, username: String, rows: List<XAnalyticsMovement>) {

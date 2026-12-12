@@ -30,6 +30,7 @@ object SecureCredentialStore {
     const val TWITTERAPIS_API_KEY = "twitterapis_api_key"
     const val GEMINI_API_KEY = "gemini_api_key"
     const val PRIMARY_PROFILE_BRIDGE_TOKEN = "primary_profile_bridge_token"
+    const val PRIMARY_PROFILE_INSTALL_KEY = "primary_profile_install_key"
 
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "com.tjg.twidget.credentials.v1"
@@ -50,6 +51,7 @@ object SecureCredentialStore {
         "openai_api_key",
         "chatgpt_accounts",
         PRIMARY_PROFILE_BRIDGE_TOKEN,
+        PRIMARY_PROFILE_INSTALL_KEY,
     )
     private val lock = Any()
 
@@ -75,6 +77,21 @@ object SecureCredentialStore {
         requireCredentialName(name)
         val envelope = securePrefs(context).getString(name, null) ?: return@synchronized ""
         EncryptedCredentialCodec.decrypt(envelope, name, secretKey())
+    }
+
+    /** Preserve an existing capability if Keystore access fails. */
+    internal fun readOrCreate(context: Context, name: String, initialValue: () -> String): String = synchronized(lock) {
+        requireCredentialName(name)
+        val existing = securePrefs(context).getString(name, null)
+        if (existing != null) return@synchronized EncryptedCredentialCodec.decrypt(existing, name, secretKey())
+        val value = initialValue()
+        write(context, mapOf(name to value))
+        value
+    }
+
+    internal fun containsAny(context: Context, names: Set<String>): Boolean = synchronized(lock) {
+        val prefs = securePrefs(context)
+        names.any(prefs::contains)
     }
 
     /** Atomically updates a set of credentials; blank values remove them. */

@@ -136,14 +136,29 @@ test("the reported 4192 count and 4203 net gain can leave honest gaps", () => {
   assert.ok(result.samples.every((sample) => sample.followers >= 0));
 });
 
-test("snapshot allowance cannot anchor an export from another day", () => {
-  const result = prepareAnalyticsImport({
-    movements: movements().slice(0, -1),
+test("accepts CSV exports one UTC day ahead or behind and rejects older exports", () => {
+  const base = {
     currentFollowers: 7_767,
     existing: [trusted(TODAY - DAY, 7_767)],
     now: TODAY,
+  };
+  assert.equal(prepareAnalyticsImport({ ...base, movements: movements().slice(0, -1) }).ok, true);
+  const ahead = prepareAnalyticsImport({ ...base, movements: [...movements(),
+    { date: "2026-07-12", newFollows: 0, unfollows: 0 }],
   });
-  assert.equal(result.error, "analytics_export_not_current");
+  assert.equal(ahead.ok, true);
+  assert.ok(ahead.samples.every(sample => sample.ts < TODAY));
+  assert.equal(prepareAnalyticsImport({ ...base, movements: movements().slice(0, -2) }).error, "analytics_export_not_current");
+});
+
+test("old Wayback rows cannot validate a CSV even when they were stored without an estimate flag", () => {
+  const result = prepareAnalyticsImport({
+    movements: movements(),
+    currentFollowers: 7_767,
+    existing: [{ ...trusted(TODAY - DAY, 7_764), src: "wayback" }],
+    now: TODAY,
+  });
+  assert.equal(result.error, "insufficient_trusted_history");
 });
 
 function movements() {

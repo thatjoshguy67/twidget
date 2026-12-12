@@ -4,6 +4,30 @@ All notable changes to Twidget are documented here.
 
 ## [Unreleased]
 
+## [1.4.0-beta.2]
+
+### Dashboard and widgets
+
+- Likes now use purple, keeping red for losses. Small engagement categories keep a rounded segment, with a <1% label when needed. The chart leaves the centre empty and shows the counts beside each category.
+- Improved feedback when dragging cards, resizing the dashboard and switching layouts. Fixed cases where an interrupted animation or an open card drawer could get in the way of editing.
+- Widget previews follow the launcher's corner radius more closely. Improved sizing when the launcher hasn't reported the widget dimensions yet.
+
+### Your Brief and Tweet Reviews
+
+- Made it clearer which AI provider handles each request. Reviews distinguish missing measurements from observed zeroes and stay with the right account when you switch profiles.
+- Restored the progressive reveal when opening a saved Brief and reduced interruptions during refreshes.
+
+### Accounts and analytics
+
+- Fixed cases where setup could say a valid account didn't exist. Adding a second account now has its own confirmation.
+- Improved handling of renamed accounts, late refreshes after account removal and incomplete responses from data providers.
+- X Analytics imports show where your data will go before you confirm. Twidget checks the account again before saving and keeps observed zeroes in the imported history.
+- Improved recovery from interrupted update downloads. Beta and release builds use the production bridge even if an older install had staging enabled.
+
+### Languages and design
+
+- Added Vietnamese translations with thanks to @hoanghuysoft. Thanks to @aaronthetechie1 for the updated follower filters and font tip.
+
 ## [1.4.0-beta.1]
 
 A redesigned dashboard, smarter insights and new ways to see your profile data. An update worthy of jumping straight to v1.4.0! Here's everything new.

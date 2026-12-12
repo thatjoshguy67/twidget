@@ -6,6 +6,7 @@ object UpdateDownloadController {
     private var active = false
     private var paused = false
     private var stopped = false
+    private var transferThread: Thread? = null
 
     /** Starts a transfer unless another update download is already active. */
     fun tryBegin(): Boolean = synchronized(lock) {
@@ -20,6 +21,7 @@ object UpdateDownloadController {
         active = false
         paused = false
         stopped = false
+        transferThread = null
         lock.notifyAll()
     }
 
@@ -37,6 +39,7 @@ object UpdateDownloadController {
         if (!active) return@synchronized
         stopped = true
         paused = false
+        transferThread?.interrupt()
         lock.notifyAll()
     }
 
@@ -46,7 +49,22 @@ object UpdateDownloadController {
 
     /** Blocks the transfer while paused and returns false after Stop was selected. */
     fun awaitPermissionToContinue(): Boolean = synchronized(lock) {
-        while (active && paused && !stopped) lock.wait()
-        active && !stopped
+        try {
+            while (active && paused && !stopped) lock.wait()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return@synchronized false
+        }
+        active && !stopped && !Thread.currentThread().isInterrupted
+    }
+
+    internal fun <T> withTransferThread(transfer: () -> T): T {
+        val thread = Thread.currentThread()
+        synchronized(lock) { if (active) transferThread = thread }
+        return try {
+            transfer()
+        } finally {
+            synchronized(lock) { if (transferThread == thread) transferThread = null }
+        }
     }
 }

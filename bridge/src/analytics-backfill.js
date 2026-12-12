@@ -18,19 +18,20 @@ export async function fetchTimelinePage(username, cursor = null, fetcher = fetch
   return { results: json.results, mode: mode === 'standard' ? 'standard' : 'with_replies', cursor: typeof next === 'string' && next ? next : null };
 }
 
-export async function backfillAnalytics({ username, profile, archive, normalize, baseUrl = 'https://api.fxtwitter.com', page = (u, c, mode, id) => fetchTimelinePage(id ? `id:${id}` : u, c, fetch, mode, 100, baseUrl), maxPages = 2, restart = false }) {
-  return archive.withBackfillLock(username, async () => {
-    const existing = await archive.get(username);
+export async function backfillAnalytics({ username, profile, archive, normalize, baseUrl = 'https://api.fxtwitter.com', page = (u, c, mode, id) => fetchTimelinePage(id ? `id:${id}` : u, c, fetch, mode, 100, baseUrl), maxPages = 2, restart = false, signal }) {
+  return archive.withBackfillLock(username, async client => {
+    const existing = await archive.get(username, client);
     let state = existing.userId === profile.userId && !restart ? { ...existing.backfill } : {};
     if (state.status === 'exhausted') return existing;
     let cursor = state.cursor || null;
     const seen = new Set(cursor ? [cursor] : []);
     for (let i = 0; i < maxPages; i++) {
+      if (signal?.aborted) return null;
       let result;
       try { result = await page(username, cursor, state.timelineMode || 'auto', profile.userId); }
       catch (error) {
-        await archive.record(username, profile.userId, [], { ...state, status: 'error', cursor, error: String(error.message), updatedAt: Date.now() });
-        return archive.get(username);
+        await archive.record(username, profile.userId, [], { ...state, status: 'error', cursor, error: String(error.message), updatedAt: Date.now() }, client, signal);
+        return signal?.aborted ? null : archive.get(username, client);
       }
       const posts = result.results.filter(status => ownFxPostEligible(status, username, { windowStart: 1, includeReplies: true })).map(normalize);
       const repeated = result.cursor && seen.has(result.cursor);
@@ -39,11 +40,11 @@ export async function backfillAnalytics({ username, profile, archive, normalize,
         oldestPostAt: [state.oldestPostAt, ...posts.map(post => post.ts)]
           .filter(value => Number.isSafeInteger(value) && value > 0).reduce((oldest, value) => oldest == null ? value : Math.min(oldest, value), null),
         startedAt: state.startedAt || Date.now(), updatedAt: Date.now() };
-      await archive.record(username, profile.userId, posts, state);
+      await archive.record(username, profile.userId, posts, state, client, signal);
       if (!result.cursor || repeated) break;
       cursor = result.cursor;
       seen.add(cursor);
     }
-    return archive.get(username);
+    return signal?.aborted ? null : archive.get(username, client);
   });
 }

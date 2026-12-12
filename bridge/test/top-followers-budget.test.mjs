@@ -131,3 +131,22 @@ test("introducing tracked limits counts previous spend conservatively without re
   assert.equal(usage.tracked.requests, 5);
   assert.equal(usage.primary.requests, 1);
 });
+
+test('budget status reports rollover without writing the file ledger', async t => {
+  const fs = await import('node:fs/promises');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'budget-read-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const filePath = path.join(dir, 'budget.json');
+  let now = Date.UTC(2026, 10, 30);
+  const budget = new TopFollowersBudget({ filePath, dailyLimit: 1, now: () => now });
+  await budget.reserve('example');
+  const original = await fs.readFile(filePath, 'utf8');
+  const originalInode = (await fs.stat(filePath)).ino;
+  assert.equal((await budget.status()).allowed, false);
+  assert.equal((await fs.stat(filePath)).ino, originalInode);
+  now += 86_400_000;
+  assert.equal((await budget.status()).allowed, true);
+  assert.equal(await fs.readFile(filePath, 'utf8'), original);
+  await budget.reserve('example');
+  assert.equal((await budget.status()).allowed, false);
+});

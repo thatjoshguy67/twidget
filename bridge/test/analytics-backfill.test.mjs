@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { Pool } from 'pg';
 import { AnalyticsArchive } from '../src/analytics-archive.js';
 import { backfillAnalytics, fetchTimelinePage } from '../src/analytics-backfill.js';
 const status=(id,reply=false,author='example')=>({type:'status',id,author:{screen_name:author},url:`https://x.com/${author}/status/${id}`,created_timestamp:1577836800,replying_to:reply?'someone':null});
@@ -59,4 +61,33 @@ test('reply endpoint fallback is explicit and standard cursor mode remains stabl
   return {ok:true,status:200,json:async()=>({results:[],cursor:{bottom:'a'}})};
  });
  assert.equal(urls.length,2);assert.equal(result.mode,'standard');assert.equal(result.cursor,'a');
+});
+
+test('PostgreSQL backfill uses its lock client and releases it with a one-connection pool', {
+  skip: !process.env.TWIDGET_TEST_POSTGRES_URL,
+}, async () => {
+  const connectionString = process.env.TWIDGET_TEST_POSTGRES_URL;
+  const admin = new Pool({ connectionString });
+  const schema = `twidget_archive_${crypto.randomBytes(8).toString('hex')}`;
+  const pool = new Pool({ connectionString, options: `-c search_path=${schema}`, max: 1, connectionTimeoutMillis: 1000 });
+  try {
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const archive = new AnalyticsArchive({ pool }, { maxAccounts: 2, maxPosts: 1 });
+    await archive.initialize();
+    const result = await backfillAnalytics({
+      archive, username: 'example', profile: { userId: '1' }, normalize,
+      page: async () => ({ results: [status('1'), status('2')], cursor: null }),
+    });
+    assert.equal(result.backfill.status, 'exhausted');
+    assert.deepEqual(result.posts.map(post => post.id), ['2']);
+    assert.equal(await archive.withBackfillLock('example', async () => 'reacquired'), 'reacquired');
+    await archive.renameAccount('example', 'moved', '1');
+    assert.equal((await archive.get('moved')).postCount, 1);
+    await archive.deleteAccount('moved');
+    assert.equal((await archive.get('moved')).postCount, 0);
+  } finally {
+    await pool.end();
+    await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await admin.end();
+  }
 });

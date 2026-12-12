@@ -1,5 +1,6 @@
 package com.tjg.twidget.analytics
 
+import com.tjg.twidget.core.optStringOrEmpty
 import com.tjg.twidget.core.NetworkResponseParsers
 import org.json.JSONObject
 
@@ -48,19 +49,19 @@ internal object HistoricalPostArchive {
     fun coverage(root: JSONObject): ArchiveCoverage {
         val coverage = root.optJSONObject("coverage") ?: JSONObject()
         return ArchiveCoverage(coverage.optLong("earliestPostAt"), coverage.optLong("latestPostAt"),
-            root.optJSONObject("backfill")?.optString("status", "not_started") ?: "not_started",
-            coverage.optString("replyCoverage") == "reply_inclusive_timeline",
+            root.optJSONObject("backfill")?.optStringOrEmpty("status").orEmpty().ifBlank { "not_started" },
+            coverage.optStringOrEmpty("replyCoverage") == "reply_inclusive_timeline",
             root.optInt("postCount"), root.optInt("replyCount"), root.optJSONObject("backfill")?.optLong("oldestPostAt") ?: 0L)
     }
 
     fun requireIdentity(root: JSONObject, account: String, userId: String) {
-        require(userId.isNotBlank() && root.optString("userId") == userId &&
-            root.optString("userName").equals(account, true)) { "Shared analytics account identity mismatch" }
+        require(userId.isNotBlank() && root.optStringOrEmpty("userId") == userId &&
+            root.optStringOrEmpty("userName").equals(account, true)) { "Shared analytics account identity mismatch" }
     }
 
     fun parse(root: JSONObject, account: String, userId: String): List<PostSummary> {
-        if (userId.isBlank() || root.optString("userId") != userId ||
-            !root.optString("userName").equals(account, true)) return emptyList()
+        if (userId.isBlank() || root.optStringOrEmpty("userId") != userId ||
+            !root.optStringOrEmpty("userName").equals(account, true)) return emptyList()
         val observedAt = root.optLong("updatedAt", 0L)
         if (observedAt <= 0) return emptyList()
         val posts = root.optJSONArray("posts") ?: return emptyList()

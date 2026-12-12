@@ -230,6 +230,7 @@ class MainActivity : EdgeToEdgeActivity() {
     }
 
     override fun onDestroy() {
+        if (::editModeController.isInitialized) editModeController.cancelInteractions()
         if (::dashboardBinder.isInitialized) dashboardBinder.dispose()
         // Invalidates every queued UI delivery owned by this Activity. The
         // background result may still populate application caches, but can no
@@ -300,12 +301,11 @@ class MainActivity : EdgeToEdgeActivity() {
         outState.putBoolean("dashboard_editing", ::editModeController.isInitialized && editModeController.editMode)
         outState.putBoolean("dashboard_drawer_open", ::drawerController.isInitialized && drawerController.isDrawerOpen)
         val scroll = findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)
-        val grid = findViewById<android.view.ViewGroup>(R.id.dashboard_content)
-        if (scroll != null && grid != null) {
+        if (scroll != null) {
             val viewport = android.graphics.Rect()
             scroll.getGlobalVisibleRect(viewport)
-            for (index in 0 until grid.childCount) {
-                val card = grid.getChildAt(index)
+            for (index in 0 until scroll.childCount) {
+                val card = scroll.getChildAt(index)
                 val position = IntArray(2).also(card::getLocationOnScreen)
                 if (DashboardCardType.fromId(card.tag as? String ?: "") != null && position[1] + card.height > viewport.top && card.visibility == View.VISIBLE) {
                     outState.putString("dashboard_scroll_anchor", card.tag?.toString())

@@ -248,6 +248,7 @@ class AccountHandleMigrationInstrumentedTest {
             assertFalse(context.getSharedPreferences("twidget_daily_streak", Context.MODE_PRIVATE).contains(old))
             // A late deletion of the old handle must not clear the new account's data.
             TwidgetStore.removeAccount(context, old)
+            assertTrue(TwidgetStore.accounts(context).any { it.equals(next, ignoreCase = true) })
             assertEquals(2, DailyStreakStore.activeDays(context, next).size)
         } finally {
             pool.shutdownNow()

@@ -116,3 +116,43 @@ test('PostgreSQL legacy interactions retain verified ownership across identity c
     await admin.end();
   }
 });
+
+test('PostgreSQL purge and rename preserve account state and prefer real observations', {
+  skip: !process.env.TWIDGET_TEST_POSTGRES_URL,
+}, async () => {
+  const connectionString = process.env.TWIDGET_TEST_POSTGRES_URL;
+  const admin = new pg.Pool({ connectionString });
+  const schema = `twidget_purge_${crypto.randomBytes(8).toString('hex')}`;
+  const pool = new pg.Pool({ connectionString, options: `-c search_path=${schema} -c timezone=Pacific/Auckland` });
+  try {
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const repository = new PostgresHistoryRepository({ pool, maxHistoryDays: 7 });
+    await repository.initialize();
+    const day = Date.UTC(2025, 6, 12);
+    await repository.registerAccount('source', [
+      { ts: day - 2 * 86400000, followers: 30 },
+      { ts: day - 86400000, followers: 99, src: 'graph' },
+      { ts: day, followers: 40, src: 'live' },
+    ], 10, '123');
+    await repository.registerAccount('destination', [{ ts: day, followers: 2, est: true }], 10, '123');
+    await repository.patchMeta('source', { graphSamples: 1, custom: true });
+    await repository.recordPrimaryProfile('a'.repeat(64), 'source', 5);
+    const sourceScan = await repository.startTopFollowersScan('source', crypto.randomUUID());
+    const destinationScan = await repository.startTopFollowersScan('destination', crypto.randomUUID());
+    assert.equal(await repository.purgeLegacyGraphSamples('source'), 1);
+    assert.deepEqual(await repository.getMeta('source'), { userId: '123', custom: true });
+    assert.deepEqual((await repository.getHistory('source', { all: true })).map(sample => sample.followers), [30, 40]);
+    assert.equal((await repository.getTopFollowersScan('source')).scanId, sourceScan.scanId);
+    assert.equal((await repository.primaryProfileCounts())[0].username, 'source');
+    await repository.renameAccount('source', 'destination', '123');
+    const samples = await repository.getHistory('destination', { all: true });
+    assert.deepEqual(samples.map(row => [row.followers, row.est, row.src]), [[30, undefined, 'live'], [40, undefined, 'live']]);
+    const running = await pool.query("SELECT scan_id::text FROM twidget_top_follower_scans WHERE status='running'");
+    assert.deepEqual(running.rows.map(row => row.scan_id), [destinationScan.scanId]);
+    assert.equal((await repository.primaryProfileCounts())[0].username, 'destination');
+  } finally {
+    await pool.end();
+    await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await admin.end();
+  }
+});

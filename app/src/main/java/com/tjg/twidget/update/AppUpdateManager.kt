@@ -4,6 +4,7 @@ import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.env.BuildVars
 import com.tjg.twidget.core.json
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONArray
@@ -274,8 +275,9 @@ object AppUpdateManager {
         destinationDirectory: File,
         onProgress: (UpdateDownloadProgress) -> Unit = {},
         awaitPermissionToContinue: () -> Boolean = { true },
-    ): File {
+    ): File = UpdateDownloadController.withTransferThread {
         check(BuildVars.IN_APP_UPDATES) { "Updates are managed by Google Play" }
+        if (!awaitPermissionToContinue()) throw UpdateDownloadCancelledException()
         destinationDirectory.mkdirs()
         val target = File(destinationDirectory, release.assetName)
         val temporary = File(destinationDirectory, "${release.assetName}.part")
@@ -285,9 +287,8 @@ object AppUpdateManager {
             if (connection.responseCode !in 200..299) {
                 error("APK download failed with HTTP ${connection.responseCode}")
             }
-            val expectedSize = connection.contentLengthLong
-                .takeIf { it > 0L }
-                ?: release.downloadSizeBytes.takeIf { it > 0L }
+            val expectedSize = release.downloadSizeBytes.takeIf { it > 0L }
+                ?: connection.contentLengthLong.takeIf { it > 0L }
                 ?: resolveDownloadSize(release.downloadUrl)
             if (expectedSize > MAX_APK_BYTES) error("APK is unexpectedly large")
             onProgress(UpdateDownloadProgress(0L, expectedSize))
@@ -323,17 +324,22 @@ object AppUpdateManager {
                             onProgress(UpdateDownloadProgress(total, expectedSize))
                         }
                     }
+                    if (total <= 0L || (expectedSize > 0L && total != expectedSize)) {
+                        throw IOException("Incomplete APK download: received $total bytes, expected $expectedSize")
+                    }
                 }
             }
+            if (!awaitPermissionToContinue()) throw UpdateDownloadCancelledException()
+            if (!temporary.renameTo(target)) throw IOException("Unable to finish APK download")
+            target
         } catch (error: Exception) {
             temporary.delete()
+            if (error is InterruptedException) Thread.currentThread().interrupt()
+            if (Thread.currentThread().isInterrupted) throw UpdateDownloadCancelledException()
             throw error
         } finally {
             connection.disconnect()
         }
-        target.delete()
-        check(temporary.renameTo(target)) { "Unable to finish APK download" }
-        return target
     }
 
     // GitHub's redirected asset response can be chunked and omit Content-Length.

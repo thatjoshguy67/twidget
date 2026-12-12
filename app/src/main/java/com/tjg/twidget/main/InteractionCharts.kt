@@ -75,6 +75,7 @@ internal class InteractionDonutView(context: Context) : View(context) {
             val sweep = segment.sweep
             val outer = radius + stroke / 2f
             val inner = radius - stroke / 2f
+            if (inner <= 0f || outer <= 0f) return@forEach
             val corner = minOf(stroke / 2f, inner * Math.toRadians(sweep.toDouble()).toFloat() / 2f)
             val outerInset = Math.toDegrees((corner / outer).toDouble()).toFloat()
             val innerInset = Math.toDegrees((corner / inner).toDouble()).toFloat()

@@ -93,11 +93,13 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         WidgetConfigChrome.install(findViewById(R.id.widget_config_root))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackStarted(backEvent: androidx.activity.BackEventCompat) {
+                if (exitRequested) return
                 backGestureActive = true
                 findViewById<WallpaperPreviewLayout>(R.id.preview_container).setBackProgress(backEvent.progress)
             }
 
             override fun handleOnBackProgressed(backEvent: androidx.activity.BackEventCompat) {
+                if (exitRequested) return
                 findViewById<WallpaperPreviewLayout>(R.id.preview_container).setBackProgress(backEvent.progress)
             }
 
@@ -107,6 +109,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             }
 
             override fun handleOnBackPressed() {
+                if (exitRequested) return
                 backGestureActive = false
                 setResult(RESULT_CANCELED)
                 finish()
@@ -551,10 +554,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             val heightDp = spec.heightDp
             val darkPreview = widgetUsesDarkTheme(previewSettings.colorMode)
             preview.background = GradientDrawable().apply {
-                val radius = if (android.os.Build.VERSION.SDK_INT >= 31)
-                    resources.getDimension(android.R.dimen.system_app_widget_background_radius)
-                    else resources.displayMetrics.density * spec.cornerRadiusDp
-                cornerRadius = radius * previewScale(widthDp)
+                cornerRadius = homePreviewRadius(spec)
                 setColor(BriefWidgetDynamicBackground.surfaceColor(this@WidgetConfigActivity, previewSettings, darkPreview))
             }
             preview.layoutParams = preview.layoutParams.apply {
@@ -592,13 +592,14 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         // tint happened to be white, leaving white artwork with no contrast.
         val darkPreview = isDarkPreview()
         preview.background = GradientDrawable().apply {
-            cornerRadius = resources.displayMetrics.density * previewSpec.cornerRadiusDp * previewScale(previewSpec.widthDp)
+            cornerRadius = homePreviewRadius(previewSpec)
             setColor(WidgetColors.resolve(this@WidgetConfigActivity, previewSettings, darkPreview).background)
         }
         preview.layoutParams = preview.layoutParams.apply {
             width = (dp(previewSpec.widthDp) * previewScale(previewSpec.widthDp)).toInt()
             height = (dp(previewSpec.heightDp) * previewScale(previewSpec.widthDp)).toInt()
         }
+        preview.clipToOutline = true
         preview.addView(ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_XY
             setImageBitmap(
@@ -614,6 +615,13 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                 )
             )
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun homePreviewRadius(spec: HomePreviewSpec): Float {
+        val radius = if (android.os.Build.VERSION.SDK_INT >= 31)
+            resources.getDimension(android.R.dimen.system_app_widget_background_radius)
+        else resources.displayMetrics.density * spec.cornerRadiusDp
+        return radius * previewScale(spec.widthDp)
     }
 
     private fun pickColorMode(anchor: View) {

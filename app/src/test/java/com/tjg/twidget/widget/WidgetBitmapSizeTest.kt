@@ -16,6 +16,12 @@ class WidgetBitmapSizeTest {
         }
     }
 
+    @Test fun briefTextureBudgetAcceptsZeroOrNegativeLauncherDimensions() {
+        assertEquals(4L, BriefWidgetDynamicBackground.bytes(0, 0, 1024))
+        assertEquals(80L, BriefWidgetDynamicBackground.bytes(-1, 20, 1024))
+        assertEquals(80L, BriefWidgetDynamicBackground.bytes(20, 0, 1024))
+    }
+
     @Test fun ordinaryArtworkRetainsItsResolution() {
         assertEquals(WidgetBitmapSize(1056, 528), widgetBitmapSize(1056, 528, 4_000_000))
     }

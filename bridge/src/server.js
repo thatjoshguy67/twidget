@@ -10,6 +10,7 @@ import express from "express";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import { createClient as createRedisClient } from "redis";
 import { Rettiwt } from "rettiwt-api";
@@ -127,7 +128,7 @@ const topFollowersPerIpDailyLimiter = redisClient
   : new LocalFixedWindowLimiter({ windowMs: 24 * 60 * 60 * 1000, maxKeys: maxTrackedIps });
 const historyRepository = await createHistoryRepository();
 const followerContext = followerEventService(historyRepository);
-const analyticsArchive = new AnalyticsArchive(historyRepository);
+const analyticsArchive = new AnalyticsArchive(historyRepository, { maxAccounts: maxHistoryAccounts });
 await analyticsArchive.initialize();
 const topFollowersPriority = new TopFollowersPriority({
   repository: historyRepository, primaryRefreshMs: topFollowersRefreshMs, primaryFullScanMs: topFollowersFullScanMs,
@@ -163,34 +164,21 @@ const profileInFlight = new Map();
 const bangerInFlight = new Map();
 const topFollowersJobs = new Map();
 const topFollowersQueue = new Map();
+const analyticsObservations = new Map();
+const activeJobLocks = new Set();
+const backgroundJobs = new Set();
+const shutdownSignal = new AbortController();
 let shuttingDown = false;
 let topFollowersActive = 0;
 const withUpstreamSlot = upstreamGate(maxConcurrentUpstream);
 
-// The follower-graph reconstruction feature is gone (removed 2026-07-08:
-// Rettiwt enumeration only ever returned ~1 page and the weekly-only app UI
-// never shows long-range estimates). Strip any legacy graph samples and
-// markers left in the store.
-{
-  let purged = 0;
-  for (const key of await historyRepository.listAccounts()) {
-    const samples = await historyRepository.getHistory(key);
-    const meta = await historyRepository.getMeta(key);
-    const kept = samples.filter((sample) => sample.src !== "graph");
-    purged += samples.length - kept.length;
-    if (samples.length !== kept.length) {
-      await historyRepository.deleteAccount(key);
-      if (kept.length) await historyRepository.storeSamples(key, kept, { touchAccess: false });
-    }
-    for (const marker of ["graphAt", "graphSamples", "graphSkipped", "graphEnumerated", "graphTotal"]) {
-      delete meta[marker];
-    }
-    if (kept.length) await historyRepository.setMeta(key, meta);
-  }
-  if (purged) {
-    console.log(`Purged ${purged} legacy graph samples`);
-  }
+// Remove retired graph samples without dropping any other account state.
+await pruneStoredHistory();
+let purgedGraphSamples = 0;
+for (const key of await historyRepository.listAccounts()) {
+  purgedGraphSamples += await historyRepository.purgeLegacyGraphSamples(key);
 }
+if (purgedGraphSamples) console.log(`Purged ${purgedGraphSamples} legacy graph samples`);
 
 app.disable("x-powered-by");
 // Railway puts one proxy in front of the service. Self-hosters with a different
@@ -219,11 +207,11 @@ app.use((req, res, next) => {
   // legitimately spans several pages. Keep it under the general abuse limit
   // without consuming the smaller remote-work budget used by scan starts.
   const topFollowersArchiveRead = req.method === "GET"
-    && /^\/history\/[^/]+\/top-followers\/all$/.test(req.path);
+    && /^\/history\/[^/]+\/top-followers\/all\/?$/i.test(req.path);
   // Interaction sync is a bounded local storage exchange, not upstream work;
   // retain the general limiter so a full history can be uploaded in batches.
-  const interactionSync = /^\/history\/[^/]+\/interactions$/.test(req.path);
-  if (!topFollowersArchiveRead && !interactionSync && /^\/(admin|analytics|banger|history|official|oauth)\b/.test(req.path)) {
+  const interactionSync = /^\/history\/[^/]+\/interactions\/?$/i.test(req.path);
+  if (!topFollowersArchiveRead && !interactionSync && /^\/(admin|analytics|banger|history|official|oauth|(?:api\/)?x\/user)(?:\/|$)/i.test(req.path)) {
     return rateLimit(expensiveLimiter, expensiveRateLimitMax)(req, res, next);
   }
   next();
@@ -248,7 +236,8 @@ app.use("/admin", (req, res, next) => {
 // Optional protection for self-hosted bridges. Health and OAuth browser
 // callbacks remain public; every data endpoint requires the configured token.
 app.use((req, res, next) => {
-  if (!bridgeApiToken || req.path === "/health" || req.path === "/" || req.path.startsWith("/oauth/") || req.path.startsWith("/admin/")) {
+  if (!bridgeApiToken || /^\/health\/?$/i.test(req.path) || (req.path === "/" && !rootUsername(req)) ||
+      /^\/(oauth|admin)(?:\/|$)/i.test(req.path)) {
     next();
     return;
   }
@@ -264,7 +253,8 @@ app.get("/admin/top-followers/usage", async (_req, res) => {
   res.json({ ...(await topFollowersBudget.usage()), excludedUsernames: [...topFollowersExcluded].sort() });
 });
 
-const historyJsonBody = express.json({ limit: "64kb", strict: true });
+const historyJsonBody = express.json({ limit: "256kb", strict: true });
+const interactionJsonBody = express.json({ limit: "64kb", strict: true });
 mountPrimaryProfileRoutes(app, { repository: historyRepository, jsonBody: express.json({ limit: "1kb", strict: true }), onChange: () => topFollowersPriority.invalidate() });
 
 async function trackTopFollowersActivity(req, _res, next) {
@@ -278,8 +268,8 @@ async function trackTopFollowersActivity(req, _res, next) {
 // client IP leaves a hits bucket behind. Sweep both periodically.
 const sweepIntervalMs = Math.max(10_000, Math.min(rateLimitWindowMs, cacheTtlMs));
 const sweepTimer = setInterval(() => {
-  cache.sweep(cacheTtlMs, "fetchedAt");
-  analyticsCache.sweep(analyticsTtlMs, "cachedAt");
+  cache.sweep(2 * cacheTtlMs, "fetchedAt");
+  analyticsCache.sweep(2 * analyticsTtlMs, "cachedAt");
   requestLimiter.sweep?.();
   expensiveLimiter.sweep?.();
   cleanupOAuthMaps();
@@ -493,9 +483,15 @@ app.get("/history/:username", async (req, res) => {
     try {
       const profile = await withUpstreamSlot(() => fetchFxProfile(username, requestedId));
       if (profile.userId !== requestedId || profile.userName.toLowerCase() !== key) return res.status(409).json({ error: "history_identity_mismatch" });
-      if (profile.isPrivate === true) return res.status(403).json({ error: "private_account_not_pooled" });
+      if (profile.isPrivate === true) {
+        await recordHistorySample(profile);
+        return res.status(403).json({ error: "private_account_not_pooled" });
+      }
       await recordHistorySample(profile);
-    } catch (error) { return sendUpstreamFailure(res, "history_identity_verification_failed", error); }
+    } catch (error) {
+      if (!sendIdentityConflict(res, error)) sendUpstreamFailure(res, "history_identity_verification_failed", error);
+      return;
+    }
   }
   const existing = await historyRepository.getHistory(key, { touch: true });
   if (!existing.length) {
@@ -513,6 +509,7 @@ app.get("/history/:username", async (req, res) => {
     try {
       const profile = await fetchProfileLimited(username, requestedId || "");
       if (profile.isPrivate === true) {
+        await recordHistorySample(profile);
         res.status(403).json({ error: "private_account_not_pooled" });
         return;
       }
@@ -522,9 +519,10 @@ app.get("/history/:username", async (req, res) => {
         return;
       }
       await cache.set(key, { fetchedAt: Date.now(), data: profile }, cacheTtlMs * 2);
-      void backfillFromWayback(username);
+      runBackground("Wayback backfill", () => backfillFromWayback(username));
       console.log(`Pool registered ${key}`);
     } catch (error) {
+      if (sendIdentityConflict(res, error)) return;
       console.error(`Pool registration failed for ${username}:`, error);
       sendUpstreamFailure(res, "profile_fetch_failed", error);
       return;
@@ -554,8 +552,7 @@ app.get("/history/:username/top-followers", trackTopFollowersActivity, async (re
   const meta = await historyRepository.getMeta(key);
   // Send the existing snapshot before doing any scan admission or provider work.
   res.once("finish", () => {
-    void refreshTopFollowersOnReturn(key, username, snapshot, meta, req)
-      .catch((error) => console.warn(`Unable to refresh Top Followers for ${key}:`, error?.message || error));
+    runBackground(`Top Followers refresh for ${key}`, () => refreshTopFollowersOnReturn(key, username, snapshot, meta, req));
   });
   if (snapshot?.followers?.length) {
     res.json(topFollowersSnapshotResponse(username, snapshot, true));
@@ -577,12 +574,14 @@ app.get("/history/:username/top-followers/all", trackTopFollowersActivity, async
   }
   const offset = queryInteger(req.query.offset, 0, 0, 10_000_000);
   const limit = queryInteger(req.query.limit, 250, 1, 2_000);
-  if (offset === null || limit === null) {
+  const scanId = req.query.scanId;
+  if (offset === null || limit === null ||
+      (scanId !== undefined && (typeof scanId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(scanId)))) {
     res.status(400).json({ error: "invalid_pagination" });
     return;
   }
   const key = username.toLowerCase();
-  const snapshot = await historyRepository.getTopFollowersSnapshot(key, { offset, limit });
+  const snapshot = await historyRepository.getTopFollowersSnapshot(key, { offset, limit, scanId });
   if (!snapshot?.followers?.length && offset === 0) {
     res.status(404).json({ error: "top_followers_not_cached" });
     return;
@@ -596,7 +595,7 @@ app.get("/history/:username/top-followers/all", trackTopFollowersActivity, async
     ...topFollowersSnapshotResponse(username, snapshot, false),
     offset,
     limit,
-    nextOffset: offset + snapshot.followers.length < snapshot.total
+    nextOffset: snapshot.followers.length && offset + snapshot.followers.length < snapshot.total
       ? offset + snapshot.followers.length
       : null,
   });
@@ -742,17 +741,18 @@ app.get("/history/:username/interactions", async (req, res) => {
   res.json({ userName: username, userId: meta.userId || meta.verifiedUserId || "", ...(await historyRepository.getInteractions(key)) });
 });
 
-app.post("/history/:username/interactions", historyJsonBody, async (req, res) => {
+app.post("/history/:username/interactions", interactionJsonBody, async (req, res) => {
   const username = cleanUsername(req.params.username);
   if (!username) return res.status(400).json({ error: "invalid_username" });
   const key = username.toLowerCase();
+  if (!(await historyRepository.hasAccount(key))) return res.status(404).json({ error: "history_account_not_registered" });
   const meta = await historyRepository.getMeta(key);
   const userId = meta.userId || meta.verifiedUserId;
-  if (!userId || req.body?.userId !== userId) return res.status(409).json({ error: "history_identity_mismatch" });
+  if (!/^[0-9]+$/.test(userId || "") || req.body?.userId !== userId) return res.status(409).json({ error: "history_identity_mismatch" });
   let data;
   try { data = normalizeInteractionData(req.body); }
   catch { return res.status(400).json({ error: "invalid_interactions" }); }
-  if (!(await historyRepository.storeInteractions(key, data, { expectedUserId: userId }))) return res.status(409).json({ error: "history_account_not_registered" });
+  if (!(await historyRepository.storeInteractions(key, data, { expectedUserId: userId, fillOnly: !bridgeApiToken }))) return res.status(409).json({ error: "history_account_not_registered" });
   res.json({ userId, ...(await historyRepository.getInteractions(key)) });
 });
 
@@ -763,7 +763,7 @@ app.post("/history/:username/analytics-import", historyJsonBody, async (req, res
     return;
   }
   const key = username.toLowerCase();
-  const existing = await historyRepository.getHistory(key, { touch: true });
+  const existing = await historyRepository.getHistory(key, { touch: true, all: true });
   if (!existing.length) {
     res.status(409).json({ error: "insufficient_trusted_history" });
     return;
@@ -776,10 +776,11 @@ app.post("/history/:username/analytics-import", historyJsonBody, async (req, res
     const profile = userId
       ? await withUpstreamSlot(() => fetchFxProfile(username, userId))
       : await fetchProfileLimited(username);
-    if (userId && (profile.userId !== userId || profile.userName.toLowerCase() !== key)) {
+    if (!/^[0-9]+$/.test(profile.userId || "") || profile.userName.toLowerCase() !== key || (userId && profile.userId !== userId)) {
       return res.status(409).json({ error: "history_identity_mismatch" });
     }
     if (profile.isPrivate === true) {
+      await recordHistorySample(profile);
       res.status(403).json({ error: "private_account_not_pooled" });
       return;
     }
@@ -790,7 +791,9 @@ app.post("/history/:username/analytics-import", historyJsonBody, async (req, res
     const validation = prepareAnalyticsImport({
       movements: req.body?.movements,
       currentFollowers: numberValue(profile.followersCount),
-      existing,
+      existing: meta.userId || !meta.verifiedHistory?.length
+        ? existing
+        : mergeSamples(existing, meta.verifiedHistory, { maxHistoryDays: Number.MAX_SAFE_INTEGER, now: Date.now() }),
     });
     if (!validation.ok) {
       const status = validation.error === "insufficient_trusted_history" ? 409 :
@@ -805,19 +808,25 @@ app.post("/history/:username/analytics-import", historyJsonBody, async (req, res
         shares: row.shares, quotes: row.quotes, bookmarks: row.bookmarks, views: row.impressions,
       })), posts: [] });
     } catch { return res.status(400).json({ error: "invalid_interactions" }); }
-    await historyRepository.storeInteractions(key, interactionRows);
     await recordHistorySample(profile);
+    if (!(await historyRepository.storeInteractions(key, interactionRows, {
+      expectedUserId: profile.userId, fillOnly: !bridgeApiToken,
+    }))) return res.status(409).json({ error: "history_identity_mismatch" });
+    const history = meta.userId
+      ? await historyRepository.storeSamples(key, validation.samples, {
+        preferExisting: true, requireExisting: true, expectedUserId: profile.userId,
+      })
+      : await historyRepository.storeVerifiedHistory(key, profile.userId, validation.samples, { preferExisting: true });
+    if (!history?.length) return res.status(409).json({ error: "history_identity_mismatch" });
     await cache.set(key, { fetchedAt: Date.now(), data: profile }, cacheTtlMs * 2);
-    if (validation.samples.length) {
-      await storeSamples(key, validation.samples, { preferExisting: true });
-    }
     console.log(`X Analytics import for ${key}: accepted ${validation.samples.length}, checked ${validation.checkedAnchors} anchors`);
     res.json({
       accepted: validation.samples.length,
       checkedAnchors: validation.checkedAnchors,
-      history: await historyFor(username, { touch: true }),
+      history,
     });
   } catch (error) {
+    if (sendIdentityConflict(res, error)) return;
     console.error(`X Analytics import failed for ${username}:`, error);
     sendUpstreamFailure(res, "profile_fetch_failed", error);
   }
@@ -831,13 +840,19 @@ async function handleAccountRename(req, res, allowLegacy) {
   if (!old || !next || old === next || !/^[0-9]+$/.test(userId)) return res.status(400).json({ error: "invalid_handle_change" });
   try {
     const profile = await fetchProfileLimited(next, userId);
+    if (profile.isPrivate === true) await recordHistorySample(profile);
     if (profile.userId !== userId || profile.userName.toLowerCase() !== next || profile.isPrivate === true) {
       return res.status(409).json({ error: "destination_identity_conflict" });
     }
     const result = await historyRepository.renameAccount(old, next, userId, { allowLegacy });
+    invalidateAnalytics(old);
+    invalidateAnalytics(next);
+    await analyticsArchive.renameAccount(old, next, userId);
+    await Promise.all([clearAccountCaches(old), clearAccountCaches(next)]);
     res.json({ ...result, userName: next, userId });
   } catch (error) {
-    if (["source_identity_unverified", "destination_identity_conflict"].includes(error.message)) return res.status(409).json({ error: error.message });
+    if (sendIdentityConflict(res, error)) return;
+    if (["source_identity_unverified", "destination_identity_conflict"].includes(error?.message)) return res.status(409).json({ error: error.message });
     console.error("Account handle migration failed:", error.message);
     res.status(503).json({ error: "handle_migration_failed" });
   }
@@ -851,7 +866,7 @@ app.delete("/admin/history/:username", async (req, res) => {
     res.status(400).json({ error: "invalid_username" });
     return;
   }
-  await historyRepository.deleteAccount(username.toLowerCase());
+  await deleteAccountData(username.toLowerCase());
   res.status(204).end();
 });
 
@@ -874,6 +889,7 @@ app.get("/banger/:username", async (req, res) => {
     res.json(publicBangerState(state));
   } catch (error) {
     console.error(`Banger scan failed for ${username}:`, error?.message ?? error);
+    if (sendHistoryPolicyFailure(res, error)) return;
     try {
       const stale = normalizeBangerState((await historyRepository.getMeta(key)).banger);
       if (stale.post) {
@@ -898,17 +914,28 @@ app.post("/analytics/:username/backfill", async (req, res) => {
   if (!username) return res.status(400).json({ error: "invalid_username" });
   if (req.query.restart !== undefined && !["true", "false", "1", "0"].includes(req.query.restart)) return res.status(400).json({ error: "invalid_restart_flag" });
   try {
-    const stored = await analyticsArchive.get(username);
-    const profile = stored.userId ? await withUpstreamSlot(() => fetchFxProfile(username, stored.userId)) : await fetchProfileLimited(username);
-    if (profile.userName.toLowerCase() !== username) return res.status(409).json({ error: "analytics_identity_mismatch" });
-    if (!profile.userId || profile.isPrivate !== false) return res.status(403).json({ error: "public_profile_required" });
-    const result = await withUpstreamSlot(() => backfillAnalytics({ username, profile, archive: analyticsArchive,
-      normalize: normalizeFxStatus, baseUrl: fxApiBaseUrl, maxPages: envInteger("ANALYTICS_BACKFILL_PAGES", 2, 1, 5),
-      restart: req.query.restart === "true" || req.query.restart === "1" }));
+    const result = await withAnalyticsObservation(username, async signal => {
+      const stored = await analyticsArchive.get(username);
+      const profile = stored.userId ? await withUpstreamSlot(() => fetchFxProfile(username, stored.userId)) : await fetchProfileLimited(username);
+      if (profile.userName.toLowerCase() !== username) throw new Error("profile_identity_mismatch");
+      if (profile.isPrivate === true) await recordHistorySample(profile);
+      if (!profile.userId || profile.isPrivate !== false) throw new Error("public_profile_required");
+      signal.throwIfAborted();
+      const archived = await withUpstreamSlot(() => backfillAnalytics({ username, profile, archive: analyticsArchive,
+        normalize: normalizeFxStatus, baseUrl: fxApiBaseUrl, maxPages: envInteger("ANALYTICS_BACKFILL_PAGES", 2, 1, 5),
+        restart: req.query.restart === "true" || req.query.restart === "1", signal }));
+      signal.throwIfAborted();
+      return archived;
+    });
     res.setHeader("Cache-Control", "no-store");
     if (!result) return res.status(409).json({ error: "backfill_in_progress" });
     return res.json(result);
-  } catch (error) { console.error("Analytics backfill failed:", error); sendUpstreamFailure(res, "analytics_backfill_failed", error); }
+  } catch (error) {
+    if (error?.message === "public_profile_required") return res.status(403).json({ error: error.message });
+    if (sendIdentityConflict(res, error)) return;
+    console.error("Analytics backfill failed:", error);
+    sendUpstreamFailure(res, "analytics_backfill_failed", error);
+  }
 });
 
 app.get("/analytics/:username", async (req, res) => {
@@ -921,7 +948,18 @@ app.get("/analytics/:username", async (req, res) => {
   const key = username.toLowerCase();
   if (req.query.all === "true" || req.query.all === "1") {
     res.setHeader("Cache-Control", "no-store");
-    return res.json(await analyticsArchive.get(key));
+    const cachedProfile = (await cache.get(key))?.data;
+    if (cachedProfile?.isPrivate === true) return res.status(403).json({ error: "private_account_not_pooled" });
+    const archive = await analyticsArchive.get(key);
+    const meta = await historyRepository.getMeta(key);
+    const ownerId = cachedProfile?.userId || meta.userId || meta.verifiedUserId;
+    if (archive.userId && ownerId && archive.userId !== ownerId) {
+      return res.status(409).json({ error: "profile_identity_mismatch" });
+    }
+    return res.json(archive);
+  }
+  if ((await cache.get(key))?.data?.isPrivate === true) {
+    return res.status(403).json({ error: "private_account_not_pooled" });
   }
   const cached = await analyticsCache.get(key);
   if (cached && Date.now() - cached.cachedAt < (cached.data.statusesInspected > 0 ? analyticsTtlMs : Math.min(analyticsTtlMs, 60_000))) {
@@ -946,6 +984,7 @@ app.get("/analytics/:username", async (req, res) => {
     res.json(analyticsResponse(data, { fetchedAt, ttlMs: analyticsTtlMs, cacheStatus: "miss" }));
   } catch (error) {
     console.error(`Analytics failed for ${username}:`, error?.message ?? error);
+    if (sendHistoryPolicyFailure(res, error)) return;
     if (cached) {
       res.setHeader("X-Twidget-Cache", "stale");
       res.setHeader("Warning", '110 - "Response is stale"');
@@ -956,12 +995,23 @@ app.get("/analytics/:username", async (req, res) => {
   }
 });
 
-async function computeAnalytics(username) {
+function computeAnalytics(username) {
+  return withAnalyticsObservation(username.toLowerCase(), signal => computeWeeklyAnalytics(username, signal));
+}
+
+async function computeWeeklyAnalytics(username, signal) {
   const profile = await fetchFxProfile(username);
+  if (profile.isPrivate === true) {
+    await recordHistorySample(profile);
+    throw new Error("private_account_not_pooled");
+  }
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const activity = await fetchFxWeeklyPosts(username, weekAgo, profile.userId);
+  const activity = await fetchFxWeeklyPosts(username, weekAgo, profile.userId, signal);
+  signal.throwIfAborted();
   const posts = activity.posts;
-  if (profile.isPrivate !== true) await analyticsArchive.record(username.toLowerCase(), profile.userId, activity.archiveCandidates || activity.bestCandidates || posts);
+  await analyticsArchive.record(username.toLowerCase(), profile.userId,
+    activity.archiveCandidates || activity.bestCandidates || posts, null, null, signal);
+  signal.throwIfAborted();
   const postCount = posts.length;
   const views = posts.map((post) => post.views);
   const engagements = posts.map((post) => post.engagements);
@@ -1018,7 +1068,10 @@ async function computeAnalytics(username) {
 async function refreshBanger(username) {
   const key = username.toLowerCase();
   const profile = await fetchFxProfile(username);
-  if (profile.isPrivate === true) throw new Error("private_account_not_pooled");
+  if (profile.isPrivate === true) {
+    await recordHistorySample(profile);
+    throw new Error("private_account_not_pooled");
+  }
   if (!(await historyRepository.hasAccount(key))) {
     if (await historyRepository.countAccounts() >= maxHistoryAccounts) throw new Error("history_capacity_reached");
     if (!(await takeHistoryRegistrationSlot())) throw new Error("history_registration_limited");
@@ -1035,7 +1088,9 @@ async function refreshBanger(username) {
   if (state.capped && state.postsScanned < bangerMaxPosts) state.capped = false;
   let cursor = state.complete || state.capped ? "" : state.cursor;
   const pages = state.complete || state.capped ? 1 : bangerPagesPerRequest;
-  const seenCursors = new Set();
+  const seenCursors = new Set(state.recentCursors);
+  const cursorHash = value => crypto.createHash("sha256").update(value).digest("hex");
+  if (cursor) seenCursors.add(cursorHash(cursor));
   for (let pageIndex = 0; pageIndex < pages; pageIndex += 1) {
     let page;
     try {
@@ -1062,15 +1117,16 @@ async function refreshBanger(username) {
       state.cursor = "";
       break;
     }
-    if (!page.cursor || seenCursors.has(page.cursor)) {
-      state.complete = !page.cursor;
+    if (!page.cursor || seenCursors.has(cursorHash(page.cursor))) {
+      state.complete = true;
       state.cursor = "";
       break;
     }
-    seenCursors.add(page.cursor);
+    seenCursors.add(cursorHash(page.cursor));
     state.cursor = page.cursor;
     cursor = page.cursor;
   }
+  state.recentCursors = state.complete ? [] : [...seenCursors].slice(-32);
   state.version = bangerScoringVersion;
   state.updatedAt = Date.now();
   await historyRepository.patchMeta(key, { banger: state });
@@ -1107,6 +1163,7 @@ function normalizeBangerState(value) {
     capped: Boolean(state.capped),
     postsScanned: numberValue(state.postsScanned),
     cursor: stringValue(state.cursor),
+    recentCursors: Array.isArray(state.recentCursors) ? state.recentCursors.slice(-32) : [],
     updatedAt: numberValue(state.updatedAt),
   };
 }
@@ -1122,15 +1179,14 @@ function publicBangerState(state) {
   };
 }
 
-async function fetchFxWeeklyPosts(username, weekAgo, userId = "") {
+async function fetchFxWeeklyPosts(username, weekAgo, userId = "", signal) {
   if (process.env.TEST_MOCK_UPSTREAM === "1") return { posts: [], complete: true };
   const key = username.toLowerCase();
   const identityMeta = await historyRepository.getMeta(key);
   const ownerId = fxUserId(userId, identityMeta.userId, identityMeta.verifiedUserId, (await cache.get(key))?.data?.userId);
   const page = await fetchTimelinePage(ownerId ? `id:${ownerId}` : username, null, fetch, 'auto', analyticsPostCount, fxApiBaseUrl);
-  const json = { results: page.results, cursor: { bottom: page.cursor } };
   const requested = username.toLowerCase();
-  const results = Array.isArray(json.results) ? json.results : [];
+  const results = page.results;
   const posts = results
     .filter((status) => isWeeklyOwnPost(status, requested, weekAgo))
     .map(normalizeFxStatus)
@@ -1140,11 +1196,15 @@ async function fetchFxWeeklyPosts(username, weekAgo, userId = "") {
   if (ownerId) {
     const capturedAt = Date.now();
     const snapshots = eligible.map(status => fxInteractionSnapshot(status, capturedAt)).filter(Boolean);
-    if (snapshots.length) await historyRepository.storeInteractions(key, { daily: [], posts: snapshots }, { expectedUserId: ownerId });
+    signal?.throwIfAborted();
+    if (snapshots.length) await historyRepository.storeInteractions(key, { daily: [], posts: snapshots },
+      { expectedUserId: ownerId, provider: true });
   }
   const archiveCandidates = results.filter(status => ownFxPostEligible(status, requested, { windowStart: 1, includeReplies: true })).map(normalizeFxStatus);
+  // The final dated row is the boundary because an older pinned post can be first.
+  const pageBoundary = results.findLast(status => status && timestampForStatus(status) > 0);
   return { posts, bestCandidates, archiveCandidates, statusesInspected: results.length,
-    complete: !json.cursor?.bottom };
+    complete: !page.cursor || !results.length || Boolean(pageBoundary && timestampForStatus(pageBoundary) <= weekAgo) };
 }
 
 function normalizeFxStatus(status) {
@@ -1254,8 +1314,12 @@ app.get(["/user/:username", "/users/:username", "/details/:username"], async (re
   await handleUser(req.params.username, res, req.query.userId);
 });
 
+function rootUsername(req) {
+  return String(req.query.username ?? "").trim();
+}
+
 app.get("/", async (req, res) => {
-  const username = String(req.query.username || "");
+  const username = rootUsername(req);
   if (!username) {
     res.json({
       ok: true,
@@ -1294,79 +1358,108 @@ server.keepAliveTimeout = envInteger("KEEP_ALIVE_TIMEOUT_MS", 5_000, 1_000, 60_0
 server.maxHeadersCount = envInteger("MAX_HEADERS_COUNT", 100, 20, 1000);
 server.maxRequestsPerSocket = envInteger("MAX_REQUESTS_PER_SOCKET", 100, 1, 10000);
 
-// Exit 0 on deploy teardown so npm doesn't report the SIGTERM as a crash.
+// Drain requests and checkpointing jobs before closing their shared clients.
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => {
+    if (shuttingDown) return;
     console.log(`${signal} received, shutting down`);
     shuttingDown = true;
+    shutdownSignal.abort();
     clearInterval(refreshTimer);
     clearTimeout(bootRefreshTimer);
     clearInterval(pruneTimer);
+    clearInterval(sweepTimer);
     topFollowersQueue.clear();
-    // close() flushes the JSON checkpoint synchronously before its first await.
-    // Flush now as well as on socket drain, including during a stalled request.
-    if (historyRepository.backendName() === "json") {
-      void historyRepository.close().catch((error) => console.error("Shutdown checkpoint failed:", error));
-    }
-    server.closeIdleConnections?.();
-    server.close(async () => {
-      await Promise.allSettled([
-        historyRepository.close(),
-        redisClient?.quit(),
-      ]);
-      process.exit(0);
+    void shutdown().catch(error => {
+      console.error("Bridge shutdown failed:", error);
+      process.exitCode = 1;
     });
-    setTimeout(() => process.exit(0), 4000).unref();
   });
+}
+
+async function shutdown() {
+  const requestsDrained = new Promise(resolve => server.close(resolve));
+  await Promise.allSettled([requestsDrained, ...backgroundJobs, ...topFollowersJobs.values()]);
+  const results = await Promise.allSettled([
+    analyticsArchive.close(),
+    topFollowersBudget.close(),
+    historyRepository.close(),
+    ...[...activeJobLocks].map(release => release()),
+  ]);
+  for (const result of results) {
+    if (result.status === "rejected") console.error("Shutdown checkpoint failed:", result.reason);
+  }
+  await redisClient?.quit();
+  process.exit(results.some(result => result.status === "rejected") ? 1 : 0);
+}
+
+function runBackground(name, run) {
+  if (shuttingDown) return;
+  const job = Promise.resolve().then(run)
+    .catch(error => console.warn(`${name} failed:`, error?.message || error))
+    .finally(() => backgroundJobs.delete(job));
+  backgroundJobs.add(job);
+}
+
+async function waitDuringJob(ms) {
+  try { await delay(ms, undefined, { signal: shutdownSignal.signal }); }
+  catch (error) { if (error?.name !== "AbortError") throw error; }
 }
 
 // Record a daily sample for every account the store has ever seen, whether or
 // not any client asks for it today — history accumulates while phones are off.
-const refreshTimer = setInterval(refreshKnownAccounts, historyRefreshMs);
+const triggerRefresh = () => runBackground("History refresh", refreshKnownAccounts);
+const refreshTimer = setInterval(triggerRefresh, historyRefreshMs);
 refreshTimer.unref?.();
-const bootRefreshTimer = setTimeout(refreshKnownAccounts, 15_000);
+const bootRefreshTimer = setTimeout(triggerRefresh, 15_000);
 bootRefreshTimer.unref?.();
 if (topFollowersBenchmarkUsername) {
-  const benchmarkBoot = setTimeout(runTopFollowersBenchmark, 5_000);
+  const benchmarkBoot = setTimeout(() => runBackground("Top Followers benchmark", runTopFollowersBenchmark), 5_000);
   benchmarkBoot.unref?.();
 }
-const pruneTimer = setInterval(pruneHistory, historyPruneMs);
+const pruneTimer = setInterval(() => runBackground("History retention", pruneHistory), historyPruneMs);
 pruneTimer.unref?.();
 
 let refreshing = false;
 async function refreshKnownAccounts() {
-  if (refreshing) return;
-  const releaseLock = await acquireJobLock("history-refresh", Math.max(historyRefreshMs, 10 * 60 * 1000));
-  if (!releaseLock) return;
+  if (refreshing || shuttingDown) return;
   refreshing = true;
+  let releaseLock;
   try {
+    releaseLock = await acquireJobLock("history-refresh", Math.max(historyRefreshMs, 10 * 60 * 1000));
+    if (!releaseLock || shuttingDown) return;
     const today = startOfDay(Date.now());
     const accounts = await historyRepository.listAccounts();
     try { await scheduleTopFollowersRefreshes(accounts); }
     catch (error) { console.warn("Unable to schedule Top Followers refreshes:", error?.message || error); }
     for (const key of accounts) {
-      const samples = await historyRepository.getHistory(key);
-      const latest = samples[samples.length - 1];
-      if (latest && latest.ts >= today) continue;
+      if (shuttingDown) return;
       try {
+        const latest = (await historyRepository.getHistory(key)).at(-1);
+        if (latest && latest.ts >= today) continue;
         const profile = await fetchProfileLimited(key);
         await recordHistorySample(profile);
         await cache.set(key, { fetchedAt: Date.now(), data: profile }, cacheTtlMs * 2);
         console.log(`Daily refresh recorded ${key}`);
-        // Keep public post snapshots fresh on the same bounded daily schedule.
-        try { await withUpstreamSlot(() => computeAnalytics(key)); }
-        catch (error) { console.warn(`Interaction refresh failed for ${key}:`, error?.message ?? error); }
+        if (!shuttingDown && profile.isPrivate !== true) {
+          // Keep public post snapshots fresh on the same bounded daily schedule.
+          try { await withUpstreamSlot(() => computeAnalytics(key)); }
+          catch (error) { console.warn(`Interaction refresh failed for ${key}:`, error?.message ?? error); }
+        }
       } catch (error) {
         console.warn(`Daily refresh failed for ${key}:`, error);
       }
-      await sleep(3000);
+      await waitDuringJob(3000);
     }
-    for (const key of accounts) {
-      if (!(await historyRepository.getMeta(key)).waybackAt) await backfillFromWayback(key);
+    if (waybackEnabled) {
+      for (const key of accounts) {
+        if (shuttingDown) return;
+        await backfillFromWayback(key);
+      }
     }
   } finally {
+    await releaseLock?.();
     refreshing = false;
-    await releaseLock();
   }
 }
 
@@ -1390,6 +1483,7 @@ async function scheduleTopFollowersRefreshes(accounts) {
   let dormant = 0;
   const ordered = [...accounts].sort((a, b) => Number(topFollowersPriority.isPrimary(b)) - Number(topFollowersPriority.isPrimary(a)));
   for (const key of ordered) {
+    if (shuttingDown) return;
     if (topFollowersExcluded.has(key)) continue;
     if (!(await topFollowersBudget.status({ primary: topFollowersPriority.isPrimary(key) })).allowed) continue;
     try {
@@ -1426,18 +1520,19 @@ async function scheduleTopFollowersRefreshes(accounts) {
 async function pruneHistory() {
   const releaseLock = await acquireJobLock("history-prune", historyPruneMs);
   if (!releaseLock) return;
-  try {
-    const result = await historyRepository.prune();
-    const deletedTopFollowers = await historyRepository.pruneTopFollowers(topFollowersRetentionDays);
-    if (result.deletedAccounts || result.deletedSamples) {
-      console.log(`History retention pruned ${result.deletedAccounts} accounts and ${result.deletedSamples} samples`);
-    }
-    if (deletedTopFollowers) console.log(`Top Followers retention pruned ${deletedTopFollowers} scans`);
-  } catch (error) {
-    console.warn("History retention failed:", error);
-  } finally {
-    await releaseLock();
+  try { await pruneStoredHistory(); }
+  finally { await releaseLock(); }
+}
+
+async function pruneStoredHistory() {
+  const result = await historyRepository.prune();
+  for (const key of result.deletedAccountKeys) await deleteArchivedAccount(key);
+  if (result.deletedAccounts) topFollowersPriority.invalidate();
+  const deletedTopFollowers = await historyRepository.pruneTopFollowers(topFollowersRetentionDays);
+  if (result.deletedAccounts || result.deletedSamples) {
+    console.log(`History retention pruned ${result.deletedAccounts} accounts and ${result.deletedSamples} samples`);
   }
+  if (deletedTopFollowers) console.log(`Top Followers retention pruned ${deletedTopFollowers} scans`);
 }
 
 function launchTopFollowersJob(key, username, scan) {
@@ -1498,7 +1593,7 @@ async function runTopFollowersJob(key, username, initial) {
       const page = await withUpstreamSlot(() => fetchTopFollowersProviderPage(username, scan.cursor, 100, scan.userId));
       if (shuttingDown) return;
       if (!page.users.length) {
-        if (!scan.scanned) throw new Error("top_followers_unavailable");
+        if (!scan.pages) throw new Error("top_followers_unavailable");
         await historyRepository.completeTopFollowersScan(key, scan.scanId);
         console.log(`Top Followers scan completed for ${key}: ${scan.scanned} followers across ${scan.pages} pages`);
         return;
@@ -1551,7 +1646,7 @@ async function runTopFollowersBenchmark() {
     topFollowersBenchmarkRunning = false;
     if (!shuttingDown && topFollowersBenchmarkResult?.status !== "complete") {
       const dueAt = topFollowersBenchmarkResult?.retryAt || Date.now() + 5 * 60_000;
-      const retry = setTimeout(runTopFollowersBenchmark, Math.max(1000, dueAt - Date.now() + 1000));
+      const retry = setTimeout(() => runBackground("Top Followers benchmark", runTopFollowersBenchmark), Math.max(1000, dueAt - Date.now() + 1000));
       retry.unref?.();
     }
   }
@@ -1561,6 +1656,9 @@ async function fetchTopFollowersProviderPage(username, cursor, count = 100, user
   // This is inside the upstream slot, immediately before every paid request.
   // It covers initial scans, scheduled work, resumes, and every replica.
   assertTopFollowersAllowed(topFollowersExcluded, username);
+  if (topFollowersProvider === "fxtwitter" && !fxUserId(userId)) {
+    throw new Error("followers_identity_required");
+  }
   // Reclassify before reservation, including resumes/benchmarks and replicas.
   await topFollowersPriority.refresh();
   await topFollowersBudget.reserve(username, { primary: topFollowersPriority.isPrimary(username) });
@@ -1602,6 +1700,7 @@ function topFollowersScanResponse(username, scan) {
   return {
     userName: username,
     source: "bridge",
+    scanId: scan.scanId,
     status: scan.status,
     pages: scan.pages,
     scanned: scan.scanned,
@@ -1624,10 +1723,6 @@ function topFollowersSnapshotResponse(username, snapshot, legacyTop) {
   if (legacyTop) response.top = snapshot.followers.slice(0, 5);
   else response.followers = snapshot.followers;
   return response;
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function handleUser(input, res, expectedUserId = "") {
@@ -1823,7 +1918,7 @@ function normalizeUser(user, fallbackUsername) {
   );
   const followers = findDeep(user, ["followersCount", "followers_count", "followerCount", "follower_count"]);
   const following = findDeep(user, ["followingsCount", "followingCount", "friends_count", "following_count"]);
-  const statuses = findDeep(user, ["statusesCount", "statusCount", "tweetCount", "tweetsCount", "statuses_count", "listed_count"]);
+  const statuses = findDeep(user, ["statusesCount", "statusCount", "tweetCount", "tweetsCount", "statuses_count"]);
   const likes = findDeep(user, ["likeCount", "likesCount", "favouritesCount", "favoritesCount", "favourites_count", "favorites_count"]);
   return {
     userId: stringValue(firstDefined(user.userId, user.id_str, user.rest_id, user.id)),
@@ -1927,14 +2022,45 @@ async function withHistory(profile) {
   };
 }
 
+async function withAnalyticsObservation(key, run) {
+  const controller = new AbortController();
+  const observations = analyticsObservations.get(key) || new Set();
+  analyticsObservations.set(key, observations);
+  observations.add(controller);
+  try { return await run(controller.signal); }
+  finally {
+    observations.delete(controller);
+    if (!observations.size) analyticsObservations.delete(key);
+  }
+}
+
+function invalidateAnalytics(key, reason = "analytics_archive_invalidated") {
+  for (const observation of analyticsObservations.get(key) || []) observation.abort(new Error(reason));
+}
+
+async function clearAccountCaches(key) {
+  await Promise.all([cache.delete(key), analyticsCache.delete(key)]);
+}
+
+async function deleteArchivedAccount(key, reason) {
+  invalidateAnalytics(key, reason);
+  await analyticsArchive.deleteAccount(key);
+  await clearAccountCaches(key);
+}
+
+async function deleteAccountData(key, reason) {
+  invalidateAnalytics(key, reason);
+  await historyRepository.deleteAccount(key);
+  await deleteArchivedAccount(key, reason);
+}
+
 async function recordHistorySample(profile, { allowNew = false } = {}) {
   const username = cleanUsername(profile.userName);
   if (!username) return [];
   const key = username.toLowerCase();
   if (profile.isPrivate === true) {
-    // The pool is explicitly for public accounts. If an existing account turns
-    // private, stop serving and refreshing its previously collected history.
-    await historyRepository.deleteAccount(key);
+    await deleteAccountData(key, "private_account_not_pooled");
+    await cache.set(key, { fetchedAt: Date.now(), data: profile }, cacheTtlMs * 2);
     return [];
   }
   if (!allowNew && !(await historyRepository.hasAccount(key))) return [];
@@ -1950,9 +2076,8 @@ async function recordHistorySample(profile, { allowNew = false } = {}) {
   const meta = await historyRepository.getMeta(key);
   if (meta.userId && meta.userId !== profile.userId) return [];
   if (!meta.userId && profile.userId) {
-    const verifiedHistory = mergeSamples(meta.verifiedUserId === profile.userId ? meta.verifiedHistory || [] : [],
-      [historySampleFor(profile, Date.now())], { maxHistoryDays, sampleRetentionDays: historySampleRetentionDays, now: Date.now() });
-    await historyRepository.patchMeta(key, { verifiedUserId: profile.userId, verifiedHistory });
+    await historyRepository.storeVerifiedHistory(key, profile.userId,
+      [historySampleFor(profile, Date.now())], { verifyIdentity: true });
   }
   return storeSamples(key, [historySampleFor(profile, Date.now())], { touchAccess: false, expectedUserId: profile.userId || "" });
 }
@@ -2010,36 +2135,47 @@ const waybackInFlight = new Set();
 
 async function backfillFromWayback(username) {
   const key = cleanUsername(username).toLowerCase();
-  if (!waybackEnabled || !key || waybackInFlight.has(key)) return;
-  if (waybackInFlight.size >= maxWaybackConcurrent) return;
-  const existingMeta = await historyRepository.getMeta(key);
-  if (existingMeta.waybackAt) return;
-  const releaseLock = await acquireJobLock(`wayback:${key}`, 10 * 60 * 1000);
-  if (!releaseLock) return;
+  if (shuttingDown || !waybackEnabled || !key || waybackInFlight.has(key) ||
+      waybackInFlight.size >= maxWaybackConcurrent) return;
   waybackInFlight.add(key);
+  let releaseLock;
   try {
-    const snapshots = await waybackSnapshots(key);
+    releaseLock = await acquireJobLock(`wayback:${key}`, 10 * 60 * 1000);
+    if (!releaseLock || shuttingDown) return;
+    if (!(await historyRepository.hasAccount(key))) return;
+    const existingMeta = await historyRepository.getMeta(key);
+    if (existingMeta.waybackAt) return;
     const samples = [];
-    for (const [timestamp, original] of snapshots) {
-      const sample = await waybackSample(timestamp, original);
-      if (sample) samples.push(sample);
-      await sleep(500);
+    try {
+      const snapshots = await waybackSnapshots(key);
+      for (const [timestamp, original] of snapshots) {
+        if (shuttingDown) return;
+        const sample = await waybackSample(timestamp, original);
+        if (sample) samples.push(sample);
+        await waitDuringJob(500);
+      }
+      if (shuttingDown) return;
+      if (samples.length) await storeSamples(key, samples, {
+        preferExisting: true, touchAccess: false, expectedUserId: existingMeta.userId || "",
+      });
+      console.log(`Wayback backfill for ${key}: ${samples.length} of ${snapshots.length} snapshots usable`);
+    } catch (error) {
+      console.warn(`Wayback backfill fetch failed for ${key}:`, error);
+      samples.length = 0;
     }
-    if (samples.length) await storeSamples(key, samples, { preferExisting: true, touchAccess: false });
-    await historyRepository.patchMeta(key, { waybackAt: Date.now(), waybackSamples: samples.length });
-    console.log(`Wayback backfill for ${key}: ${samples.length} of ${snapshots.length} snapshots usable`);
+    if (!shuttingDown) await historyRepository.patchMeta(key, { waybackAt: Date.now(), waybackSamples: samples.length });
   } catch (error) {
     console.warn(`Wayback backfill failed for ${key}:`, error);
-    await historyRepository.patchMeta(key, { waybackAt: Date.now(), waybackSamples: 0 });
   } finally {
+    await releaseLock?.();
     waybackInFlight.delete(key);
-    await releaseLock();
   }
 }
 
 async function waybackSnapshots(username) {
   const rows = [];
   for (const domain of ["twitter.com", "x.com"]) {
+    if (shuttingDown) break;
     const url = new URL("https://web.archive.org/cdx/search/cdx");
     url.searchParams.set("url", `${domain}/${username}`);
     url.searchParams.set("output", "json");
@@ -2066,6 +2202,7 @@ async function waybackSnapshots(username) {
 
 function spreadEvenly(rows, max) {
   if (rows.length <= max) return rows;
+  if (max === 1) return rows.slice(-1);
   const picked = [];
   for (let index = 0; index < max; index += 1) {
     picked.push(rows[Math.round((index * (rows.length - 1)) / (max - 1))]);
@@ -2116,6 +2253,7 @@ async function waybackSample(timestamp, original) {
       likesKnown: likes !== null,
       ts,
       src: "wayback",
+      est: true,
     };
   } catch (error) {
     console.warn(`Wayback snapshot fetch failed (${timestamp}):`, error);
@@ -2210,7 +2348,28 @@ async function takeHistoryRegistrationSlot() {
   return !result.capacityReached && result.count <= historyRegistrationsPerHour;
 }
 
+function sendIdentityConflict(res, error) {
+  if (error?.message !== "profile_identity_mismatch") return false;
+  res.status(409).json({ error: error.message });
+  return true;
+}
+
+function sendHistoryPolicyFailure(res, error) {
+  const code = error?.message;
+  const status = {
+    private_account_not_pooled: 403,
+    history_capacity_reached: 503,
+    history_registration_limited: 429,
+    analytics_archive_invalidated: 409,
+  }[code];
+  if (!Number.isInteger(status)) return false;
+  if (status === 429) res.setHeader("Retry-After", "3600");
+  res.status(status).json({ error: code });
+  return true;
+}
+
 function sendUpstreamFailure(res, code, error) {
+  if (sendHistoryPolicyFailure(res, error)) return;
   if (error instanceof ServiceBusyError) {
     res.setHeader("Retry-After", "5");
     res.status(503).json({ error: "service_busy" });
@@ -2274,19 +2433,12 @@ async function createHistoryRepository() {
     throw new Error(`Unsupported HISTORY_BACKEND: ${historyBackend}`);
   }
   await repository.initialize();
-  const pruned = await repository.prune();
-  const prunedTopFollowers = await repository.pruneTopFollowers(topFollowersRetentionDays);
-  if (pruned.deletedAccounts || pruned.deletedSamples) {
-    console.log(`History retention pruned ${pruned.deletedAccounts} accounts and ${pruned.deletedSamples} samples at startup`);
-  }
-  if (prunedTopFollowers) {
-    console.log(`Top Followers retention pruned ${prunedTopFollowers} scans at startup`);
-  }
   console.log(`History backend: ${repository.backendName()}`);
   return repository;
 }
 
 async function acquireJobLock(name, ttlMs) {
+  if (shuttingDown) return null;
   if (!redisClient) return async () => {};
   const key = `twidget:lock:${name}`;
   const token = base64Url(crypto.randomBytes(18));
@@ -2297,7 +2449,12 @@ async function acquireJobLock(name, ttlMs) {
     console.warn(`Unable to acquire ${name} lock:`, error?.message || error);
     return null;
   }
-  return async () => {
+  let pendingRelease;
+  const release = () => pendingRelease ??= releaseRedisLock();
+  activeJobLocks.add(release);
+  return release;
+
+  async function releaseRedisLock() {
     try {
       await redisClient.eval(
         "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",
@@ -2305,8 +2462,12 @@ async function acquireJobLock(name, ttlMs) {
       );
     } catch (error) {
       console.warn(`Unable to release ${name} lock:`, error?.message || error);
+      // A shutdown retry may still free the token if Redis recovered.
+      pendingRelease = undefined;
+      return;
     }
-  };
+    activeJobLocks.delete(release);
+  }
 }
 
 function envInteger(name, fallback, min, max) {

@@ -27,25 +27,30 @@ object BriefHomeRefresh {
     val generating: StateFlow<Boolean> = generatingState.asStateFlow()
     private var previewing = false
 
-    fun showsAnimation(context: Context): Boolean =
-        generatingState.value && (previewing || BriefSettingsStore.refreshOnHome(context))
+    fun showsAnimation(context: Context): Boolean {
+        val preview = synchronized(this) {
+            if (!generatingState.value) return false
+            previewing
+        }
+        return preview || BriefSettingsStore.refreshOnHome(context)
+    }
 
     /** Shows the home-card generation animation without calling a provider. */
     @Synchronized
     fun preview(durationMs: Long = 8_000) {
-        val id = synchronized(this) {
-            job?.cancel()
-            ++run
-        }
+        val id = ++run
+        job?.cancel()
+        previewing = true
+        generatingState.value = true
         job = scope.launch {
-            previewing = true
-            generatingState.value = true
             try {
                 delay(durationMs)
             } finally {
-                if (id == run) {
-                    previewing = false
-                    generatingState.value = false
+                synchronized(this@BriefHomeRefresh) {
+                    if (id == run) {
+                        previewing = false
+                        generatingState.value = false
+                    }
                 }
             }
         }
@@ -61,10 +66,10 @@ object BriefHomeRefresh {
         val account = TwidgetStore.settings(app).username.trim().trimStart('@')
         if (account.isBlank()) return
         val contentChanged = BriefSettingsStore.contentRegenerationPending(app)
-        val id = synchronized(this) {
-            if (job?.isActive == true) return
-            ++run
-        }
+        if (job?.isActive == true) return
+        val id = ++run
+        previewing = false
+        generatingState.value = false
         job = scope.launch {
             try {
                 // Always re-check the saved run: a completed attempt is not a freshness guarantee.
@@ -73,10 +78,14 @@ object BriefHomeRefresh {
                     BriefAiCachePolicy.isFresh(source) &&
                     BriefRunCache.providerMatches(BriefSettingsStore.provider(app), source.providerUsed)
                 if ((ready || BriefGenerationCadence.isCovered(app, source)) && !contentChanged) return@launch
-                generatingState.value = true
+                synchronized(this@BriefHomeRefresh) {
+                    if (id != run) return@launch
+                    generatingState.value = true
+                }
                 val input = if (contentChanged) BriefEngine.rebuild(app, account, force = true) else source
                 val result = BriefAiCoordinator.enrich(app, input, force = false)
                 if (contentChanged && result.snapshot.hasGeneratedNarrative &&
+                    result.snapshot.contentSettingsFingerprint == BriefSettingsStore.contentFingerprint(app) &&
                     BriefAiCachePolicy.isFresh(result.snapshot)) {
                     BriefSettingsStore.clearContentRegenerationPending(app)
                 }
@@ -86,7 +95,9 @@ object BriefHomeRefresh {
                 // A failed background refresh must remain retryable and leave the dashboard usable.
                 Log.w("BriefHomeRefresh", "Background refresh failed", failure)
             } finally {
-                if (id == run) generatingState.value = false
+                synchronized(this@BriefHomeRefresh) {
+                    if (id == run) generatingState.value = false
+                }
             }
         }
     }

@@ -28,20 +28,19 @@ internal object EncryptedCredentialCodec {
 
     fun decrypt(envelope: String, credentialName: String, key: SecretKey): String {
         val parts = envelope.split(':', limit = 3)
-        if (parts.size != 3 || parts[0] != VERSION) {
-            throw GeneralSecurityException("Unsupported encrypted credential format")
-        }
-        return try {
+        if (parts.size != 3 || parts[0] != VERSION) throw MalformedEnvelopeException()
+        val (iv, ciphertext) = try {
             val decoder = Base64.getUrlDecoder()
-            val iv = decoder.decode(parts[1])
-            val ciphertext = decoder.decode(parts[2])
-            if (iv.size != 12) throw GeneralSecurityException("Invalid encrypted credential IV")
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
-            cipher.updateAAD(credentialName.toByteArray(StandardCharsets.UTF_8))
-            String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
-        } catch (error: IllegalArgumentException) {
-            throw GeneralSecurityException("Invalid encrypted credential encoding", error)
+            decoder.decode(parts[1]) to decoder.decode(parts[2])
+        } catch (_: IllegalArgumentException) {
+            throw MalformedEnvelopeException()
         }
+        if (iv.size != 12 || ciphertext.size < TAG_BITS / 8) throw MalformedEnvelopeException()
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+        cipher.updateAAD(credentialName.toByteArray(StandardCharsets.UTF_8))
+        return String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
     }
+
+    class MalformedEnvelopeException : GeneralSecurityException("Invalid encrypted credential format")
 }

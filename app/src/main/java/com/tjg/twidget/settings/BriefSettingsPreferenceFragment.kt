@@ -22,7 +22,7 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
 
     override fun onResume() {
         super.onResume()
-        buildScreen()
+        if (canUpdatePreferenceView()) buildScreen()
     }
 
     private fun buildScreen() {
@@ -32,6 +32,7 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
 
         screen.addPreference(SwitchBarPreference(context).apply {
             key = "brief_enabled_pref"
+            isPersistent = false
             isChecked = BriefSettingsStore.enabled(context)
             setOnPreferenceChangeListener { _, value ->
                 BriefSettingsStore.setEnabled(context, value as Boolean)
@@ -58,6 +59,7 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(spacerCategory())
         screen.addPreference(SwitchPreferenceCompat(context).apply {
             key = "brief_refresh_on_home"
+            isPersistent = false
             title = getString(R.string.brief_refresh_on_home)
             summary = getString(R.string.brief_refresh_on_home_summary)
             isChecked = BriefSettingsStore.refreshOnHome(context)
@@ -82,11 +84,12 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
         val provider = BriefSettingsStore.provider(context)
         screen.addPreference(SettingsListPreference(context).apply {
             key = "brief_provider_pref"
+            isPersistent = false
             title = getString(R.string.brief_provider)
             entries = arrayOf(
                 getString(R.string.brief_provider_auto),
                 getString(R.string.brief_provider_local),
-                "Cloud",
+                getString(R.string.brief_provider_cloud),
             )
             entryValues = BriefProviderMode.entries.map { it.storageId }.toTypedArray()
             value = provider.storageId
@@ -96,7 +99,7 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
                 BriefSettingsStore.setProvider(context, selected)
                 BriefStore.resetAi(context, account)
                 preference.summary = providerLabel(selected)
-                listView.post { buildScreen() }
+                postPreferenceUpdate(::buildScreen)
                 true
             }
         })
@@ -130,7 +133,7 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
         preferenceScreen = screen
     }
 
-    private fun providerLabel(provider: BriefProviderMode): String = if (provider == BriefProviderMode.CLOUD) "Cloud" else getString(
+    private fun providerLabel(provider: BriefProviderMode): String = getString(
         when (provider) {
             BriefProviderMode.AUTO -> R.string.brief_provider_auto
             BriefProviderMode.LOCAL -> R.string.brief_provider_local

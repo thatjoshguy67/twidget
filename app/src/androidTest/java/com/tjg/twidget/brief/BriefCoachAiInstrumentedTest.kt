@@ -78,7 +78,7 @@ class BriefCoachAiInstrumentedTest {
     /** Opt-in check using synthetic content only; preserves the app's language, AI mode and key. */
     @Test fun liveCloudKeepsAnEnglishRewriteWithFrenchReviewCommentsAndQuotedContext() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("coachCloudLanguageLive") == "true")
-        assumeTrue(BriefSettingsStore.cloudApiKey(context).isNotBlank())
+        assumeTrue(BriefSettingsStore.cloudConfigured(context))
         val subject = input(emptyList()).copy(language = "fr",
             report = BriefCoachReport(emptyList(), emptyList(), emptyList(), listOf("Ce brouillon n'a pas encore de résultats mesurés.")),
             quotedPost = com.tjg.twidget.analytics.QuotedPost(
@@ -95,7 +95,7 @@ class BriefCoachAiInstrumentedTest {
     /** Opt-in regression for the reported post. Uses existing Auto/Cloud settings, never changes keys or mode. */
     @Test fun liveCloudReviewsTheReportedExcerptWithItsImages() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("coachCloudExcerptLive") == "true")
-        assumeTrue(BriefSettingsStore.provider(context) != BriefProviderMode.LOCAL && BriefSettingsStore.cloudApiKey(context).isNotBlank())
+        assumeTrue(BriefSettingsStore.provider(context) != BriefProviderMode.LOCAL && BriefSettingsStore.cloudConfigured(context))
         val account = com.tjg.twidget.data.TwidgetStore.accounts(context).first()
         val analytics = requireNotNull(com.tjg.twidget.analytics.AnalyticsClient.cached(context, account))
         val post = (analytics.recentPosts + listOfNotNull(analytics.best, analytics.worst)).first {

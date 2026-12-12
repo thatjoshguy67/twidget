@@ -415,14 +415,21 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
         }
         val title = findViewById<TextView>(R.id.brief_dashboard_title)
         val body = findViewById<TextView>(R.id.brief_dashboard_message)
+        val shortCard = MeasureSpec.getSize(heightMeasureSpec) <= dp(160)
         title?.apply {
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                if (MeasureSpec.getSize(heightMeasureSpec) <= dp(160)) minOf(metrics.titleSizeSp, 22f) else metrics.titleSizeSp)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, when {
+                widthDp <= 230f -> metrics.titleSizeSp
+                shortCard || widthDp < 339.5f -> 22f
+                else -> 24f
+            })
             paint.isFakeBoldText = false
             maxLines = 3
         }
-        body?.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-            if (MeasureSpec.getSize(heightMeasureSpec) <= dp(160)) minOf(metrics.bodySizeSp, 14f) else metrics.bodySizeSp)
+        body?.setTextSize(TypedValue.COMPLEX_UNIT_SP, when {
+            widthDp <= 230f -> metrics.bodySizeSp
+            shortCard -> 14f
+            else -> 16f
+        })
         body?.maxLines = 3
         if (title != null && body != null && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
             val textWidth = MeasureSpec.getSize(widthMeasureSpec) - inset * 2 -

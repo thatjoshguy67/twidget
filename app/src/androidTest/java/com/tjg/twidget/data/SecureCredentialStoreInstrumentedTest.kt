@@ -14,7 +14,15 @@ class SecureCredentialStoreInstrumentedTest {
 
     @Before
     fun setUp() {
-        context = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        // A dedicated preference namespace exercises first migration without touching real keys.
+        context = object : android.content.ContextWrapper(app) {
+            override fun getApplicationContext(): android.content.Context = this
+            override fun getSharedPreferences(name: String, mode: Int) =
+                app.getSharedPreferences("credential_test_$name", mode)
+        }
+        context.getSharedPreferences("twidget_secure_credentials", 0).edit().clear().commit()
+        context.getSharedPreferences(TwidgetStore.PREFS, 0).edit().clear().commit()
         SecureCredentialStore.write(
             context,
             mapOf(
@@ -22,6 +30,49 @@ class SecureCredentialStoreInstrumentedTest {
                 SecureCredentialStore.X_API_TOKEN to "",
             ),
         )
+    }
+
+    @Test
+    fun blankOrStaleEditorCannotOverwriteARecoveredCredential() {
+        val name = SecureCredentialStore.GEMINI_API_KEY
+        SecureCredentialStore.write(context, mapOf(name to "recovered"))
+        val provider = com.tjg.twidget.brief.BriefOpenAi
+        provider.select(context, "key")
+        for (replacement in listOf("", "new")) {
+            val result = runCatching { provider.saveKey(context, "gemini", replacement, original = "") }
+            assertTrue(result.exceptionOrNull() is IllegalStateException)
+            assertEquals("key", provider.method(context))
+            assertEquals("recovered", SecureCredentialStore.read(context, name))
+        }
+        provider.saveKey(context, "gemini", "new", original = "recovered")
+        assertEquals("gemini", provider.method(context))
+        assertEquals("new", SecureCredentialStore.read(context, name))
+    }
+
+    @Test
+    fun failedCommitRestoresThePreviousEncryptedValue() {
+        val name = SecureCredentialStore.GEMINI_API_KEY
+        SecureCredentialStore.write(context, mapOf(name to "original"))
+        val failing = object : android.content.ContextWrapper(context) {
+            override fun getApplicationContext(): android.content.Context = this
+            override fun getSharedPreferences(name: String, mode: Int): android.content.SharedPreferences {
+                val prefs = super.getSharedPreferences(name, mode)
+                return object : android.content.SharedPreferences by prefs {
+                    override fun edit(): android.content.SharedPreferences.Editor {
+                        val editor = prefs.edit()
+                        return object : android.content.SharedPreferences.Editor by editor {
+                            override fun commit(): Boolean {
+                                editor.commit()
+                                return false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val failure = runCatching { SecureCredentialStore.write(failing, mapOf(name to "replacement")) }
+        assertTrue(failure.exceptionOrNull() is IllegalStateException)
+        assertEquals("original", SecureCredentialStore.read(context, name))
     }
 
     @Test

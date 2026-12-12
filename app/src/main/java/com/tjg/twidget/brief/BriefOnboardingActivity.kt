@@ -21,15 +21,15 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
     private lateinit var username: String
     private lateinit var generation: Deferred<BriefAiResult>
     private var apiKeyPromptShown = false
+    private var apiKeyDialog: androidx.appcompat.app.AlertDialog? = null
     private var providerDialog: androidx.appcompat.app.AlertDialog? = null
     private var blueBackground: BriefBlueBackground? = null
     private var backgroundMotion: ValueAnimator? = null
     private val providerSignIn = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK && BriefSettingsStore.cloudApiKey(this).isNotBlank()) providerConfigured()
+        if (result.resultCode == RESULT_OK && BriefSettingsStore.cloudConfigured(this)) providerConfigured()
     }
 
     private fun providerConfigured() {
-        BriefSettingsStore.setProvider(this, BriefProviderMode.AUTO)
         BriefStore.resetAi(this, username)
         generation = BriefLaunchGeneration.start(this, username, restartIfComplete = true)
     }
@@ -41,6 +41,7 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
 
     override fun onDestroy() {
         providerDialog?.dismiss()
+        apiKeyDialog?.dismiss()
         super.onDestroy()
     }
 
@@ -153,9 +154,9 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
         lifecycleScope.launch {
             val result = runCatching { generation.await() }.getOrNull() ?: return@launch
             if (BriefGenerationCadence.isCovered(this@BriefOnboardingActivity, result.snapshot)) return@launch
-            if (isFinishing || isDestroyed || apiKeyPromptShown || !briefRequiresApiKey(
+            if (isFinishing || isDestroyed || apiKeyPromptShown || BriefSettingsStore.provider(this@BriefOnboardingActivity) == BriefProviderMode.LOCAL || !briefRequiresApiKey(
                     result.localStatus,
-                    BriefSettingsStore.cloudApiKey(this@BriefOnboardingActivity),
+                    BriefSettingsStore.cloudConfigured(this@BriefOnboardingActivity),
                 )
             ) {
                 return@launch
@@ -164,6 +165,10 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
             providerDialog = BriefProviderSetupDialog.show(this@BriefOnboardingActivity,
                 onChatGptSignIn = { providerSignIn.launch(BriefChatGptActivity.forSetup(this@BriefOnboardingActivity)) },
                 onConfigured = ::providerConfigured,
+                onApiKeyDialog = { keyDialog ->
+                    apiKeyDialog = keyDialog
+                    keyDialog.setOnDismissListener { apiKeyDialog = null }
+                },
             ).also { dialog -> dialog.setOnDismissListener { providerDialog = null } }
         }
     }

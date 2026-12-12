@@ -156,7 +156,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
     }
 
     private fun failure(reason: BriefReviewFailure?) {
-        val failure = BriefReviewPolicy.blocked(BriefSettingsStore.provider(context), BriefSettingsStore.cloudApiKey(context).isNotBlank())
+        val failure = BriefReviewPolicy.blocked(BriefSettingsStore.provider(context), BriefSettingsStore.cloudConfigured(context))
             ?: reason ?: BriefReviewFailure.UNKNOWN
         add(BriefReviewViews.card(context).apply {
             addView(text(context.getString(briefReviewFailureMessage(failure))))
@@ -301,13 +301,24 @@ internal class BriefReviewScreen(private val context: Context, private val callb
         })
     }
 
+    private fun attribution(result: BriefCoachGeneration.Success): String {
+        if (!result.cloud) return context.getString(R.string.coach_ai_local_result)
+        val service = when (result.service) {
+            "gemini" -> R.string.brief_cloud_service_gemini
+            "key" -> R.string.brief_cloud_service_openai
+            "chatgpt" -> R.string.brief_cloud_service_chatgpt
+            else -> return context.getString(R.string.coach_ai_cloud_result)
+        }
+        return context.getString(R.string.review_generated_by, context.getString(service))
+    }
+
     private fun footer(subject: BriefReviewSubject, result: BriefCoachGeneration.Success, savedAt: Long?) {
         add(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(19), 0, 0, 0)
             val label = savedAt?.let { context.getString(R.string.review_saved_at,
-                AppLocales.formatDate(it, "MMMdjm")) }
-                ?: context.getString(if (result.cloud) R.string.coach_ai_cloud_result else R.string.coach_ai_local_result)
+                AppLocales.formatDate(it, "MMMdjm")) + "\n" + attribution(result) }
+                ?: attribution(result)
             addView(text(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(ImageButton(context).apply {
                 setImageResource(R.drawable.ic_review_help)
@@ -336,7 +347,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
             limits += if (ref.quoted) context.getString(R.string.review_quoted_media, description) else description
         }
         if (subject.input.mediaCount > 4) limits += context.getString(R.string.coach_ai_media_omitted, subject.input.mediaCount - 4)
-        limits += context.getString(if (result.cloud) R.string.coach_ai_cloud_result else R.string.coach_ai_local_result)
+        limits += attribution(result)
         return limits.joinToString("\n\n")
     }
 

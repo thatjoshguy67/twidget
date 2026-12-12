@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">Le retour de l’IA n’a pas pu être terminé. Réessaie ou vérifie les paramètres IA de Ton briefing. Les observations mesurées restent affichées.</string>
     <string name="coach_ai_stale">Ce brouillon a changé. Ferme cet examen et rouvre-le pour obtenir un retour sur le texte actuel.</string>
     <string name="coach_ai_local_result">Généré avec Gemini Nano sur cet appareil. Les explications sont des pistes à tester.</string>
-    <string name="coach_ai_cloud_result">Généré avec Gemini Cloud. Les explications sont des pistes à tester.</string>
+    <string name="coach_ai_cloud_result">Généré avec l’IA dans le cloud. Les explications sont des pistes à tester.</string>
+    <string name="review_generated_by">Généré avec %1$s. Les explications sont des pistes à tester.</string>
+    <string name="brief_credential_error">Impossible de mettre à jour tes identifiants. Déverrouille ton appareil et réessaie.</string>
+    <string name="brief_download_failed">Le téléchargement du modèle a échoué. Vérifie ta connexion et réessaie.</string>
+    <string name="brief_sign_in_timeout">Le délai de connexion à ChatGPT a expiré. Retourne dans Twidget et réessaie.</string>
     <string name="coach_ai_quote">Ta formulation : « %1$s »</string>
     <string name="coach_ai_rewrite">Reformulation proposée</string>
     <string name="coach_ai_fill_in">Reformulation — complète les détails manquants</string>

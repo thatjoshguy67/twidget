@@ -61,17 +61,22 @@ class BriefPublishedReviewInstrumentedTest {
             val reviewIntent = BriefTweetReviewActivity.intent(context, alias)
             val libraryIntent = BriefReviewListActivity.intent(context, account, emptySet(), emptySet())
             listOf(reviewIntent, reviewIntent, libraryIntent).forEach { intent ->
-            val expected = if (intent === libraryIntent) subject.post!!.text else context.getString(R.string.review_next_steps_intro)
-            ActivityScenario.launch<android.app.Activity>(intent).use { scenario ->
-                val deadline = System.currentTimeMillis() + 5_000
-                var complete = false
-                do {
-                    scenario.onActivity { activity -> complete = texts(activity.findViewById(R.id.review_root)).any { it == expected } }
-                    if (!complete) Thread.sleep(60)
-                } while (!complete && System.currentTimeMillis() < deadline)
-                assertTrue("Saved results should open without fresh analytics", complete)
-                scenario.onActivity { activity -> assertFalse(texts(activity.findViewById(R.id.review_root)).any { it == context.getString(R.string.review_generating) }) }
-            }
+                ActivityScenario.launch<android.app.Activity>(intent).use { scenario ->
+                    val deadline = android.os.SystemClock.uptimeMillis() + 5_000
+                    var complete = false
+                    do {
+                        scenario.onActivity { activity ->
+                            val expected = if (intent === libraryIntent) subject.post!!.text
+                                else activity.getString(R.string.review_next_steps_intro)
+                            complete = texts(activity.findViewById(R.id.review_root)).any { it == expected }
+                        }
+                        if (!complete) Thread.sleep(60)
+                    } while (!complete && android.os.SystemClock.uptimeMillis() < deadline)
+                    assertTrue("Saved results should open without fresh analytics on ${intent.component?.shortClassName}", complete)
+                    scenario.onActivity { activity ->
+                        assertFalse(texts(activity.findViewById(R.id.review_root)).any { it == activity.getString(R.string.review_generating) })
+                    }
+                }
             }
         } finally {
             prefs.edit().apply { if (before is Boolean) putBoolean("content_tweet_reviews", before) else remove("content_tweet_reviews") }.commit()
@@ -101,10 +106,10 @@ class BriefPublishedReviewInstrumentedTest {
     @Test fun aLanguageChangeReplacesEvenAFreshSavedReviewAndOnlyReusesMatchingLanguage() = withAccount { account -> runBlocking {
         val english = subject(account, "en")
         val first = BriefPublishedReviewGeneration.getOrGenerate(context, english) { result(english) }!!
-        assertTrue(BriefReviewFreshness.canReuse(first, "EN"))
+        assertTrue(BriefReviewFreshness.canReuse(first, english.input.language.uppercase(java.util.Locale.ROOT)))
         assertFalse(BriefReviewFreshness.canReuse(first, "fr"))
         val french = BriefReviewSubjects.fromSaved(first, BriefStrings.from(context, "fr"))
-        assertEquals("fr", french.input.language)
+        assertEquals(BriefStrings.from(context, "fr").languageTag, french.input.language)
         assertEquals(english.input.text, french.input.text)
         assertEquals(english.input.reviewEvidence, french.input.reviewEvidence)
         assertNotEquals(english.input.report.limitations, french.input.report.limitations)
@@ -114,14 +119,14 @@ class BriefPublishedReviewInstrumentedTest {
             calls++; result(french).copy(feedback = result(french).feedback.copy(possibleExplanation = "Votre introduction manque peut-être de contexte."))
         }!!
         assertEquals(1, calls)
-        assertEquals("fr", next.subject.input.language)
+        assertEquals(french.input.language, next.subject.input.language)
         assertTrue(next.savedAt > first.savedAt)
         BriefPublishedReviewStore.closeForTest()
         assertEquals(next, BriefPublishedReviewStore.read(context, french.target))
         assertEquals(next, BriefPublishedReviewGeneration.getOrGenerate(context, french) { error("The French review should be reused") })
         val again = BriefPublishedReviewGeneration.getOrGenerate(context, english) { calls++; result(english) }!!
         assertEquals(2, calls)
-        assertEquals("en", again.subject.input.language)
+        assertEquals(english.input.language, again.subject.input.language)
     } }
 
     @Test fun changingLanguageDuringGenerationCannotJoinOrSaveTheOlderLanguageAttempt() = withAccount { account -> runBlocking {
@@ -143,7 +148,7 @@ class BriefPublishedReviewInstrumentedTest {
             finish.complete(Unit)
             first.join()
             assertTrue(first.isCancelled)
-            assertEquals("fr", next.subject.input.language)
+            assertEquals(french.input.language, next.subject.input.language)
             assertEquals(next, BriefPublishedReviewStore.read(context, french.target))
         }
     } }

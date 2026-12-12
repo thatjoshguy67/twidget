@@ -378,7 +378,12 @@ data class BriefSnapshot(
     val summaryEvidence: String = "",
     val summaryEvidenceKey: String = "",
     val summaryGeneratedAt: Long = 0L,
+    // In-memory ownership of this measurement. Migrated records acquire the new owner on read.
+    internal val accountGeneration: Long = 0L,
 ) {
+    internal fun isCurrentAccount(context: android.content.Context) =
+        com.tjg.twidget.data.TwidgetStore.isCurrentAccount(context, username, accountGeneration)
+
     val hasPartialNarrative: Boolean
         get() = providerUsed != BriefProviderUsed.TEMPLATE && (summaryGenerated || cards.any { it.narrativeGenerated })
 

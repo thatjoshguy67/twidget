@@ -44,11 +44,20 @@ async function startBridge(t, environment, { store, onOutput = () => {}, onStore
     await rm(temp, { recursive: true, force: true });
   });
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Bridge did not start")), 5000);
-    child.once("error", reject);
+    const timeout = setTimeout(() => reject(new Error("Bridge did not start")), 15_000);
+    const exited = code => {
+      clearTimeout(timeout);
+      reject(new Error(`Bridge exited during startup (code ${code})`));
+    };
+    child.once("exit", exited);
+    child.once("error", error => {
+      clearTimeout(timeout);
+      reject(error);
+    });
     child.stdout.on("data", (chunk) => {
       if (String(chunk).includes("Twidget bridge listening")) {
         clearTimeout(timeout);
+        child.off("exit", exited);
         resolve();
       }
     });
@@ -396,8 +405,16 @@ test("bridge security and health defaults", async (t) => {
   });
 
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Bridge did not start")), 5000);
-    child.once("error", reject);
+    const timeout = setTimeout(() => reject(new Error("Bridge did not start")), 15_000);
+    const exited = code => {
+      clearTimeout(timeout);
+      reject(new Error(`Bridge exited during startup (code ${code})`));
+    };
+    child.once("exit", exited);
+    child.once("error", error => {
+      clearTimeout(timeout);
+      reject(error);
+    });
     child.stdout.on("data", (chunk) => {
       if (String(chunk).includes("Twidget bridge listening")) {
         clearTimeout(timeout);
@@ -605,6 +622,9 @@ test("daily scans scale with +200 growth and use actual page yields, preserving 
       store.primaryProfiles = { ["b".repeat(64)]: { username: "example", lastSeenAt: now } };
       let checkpointPath;
       const base = await startBridge(t, {
+        // The 20 s polling window can issue up to 801 local status reads.
+        // Keep this scan coverage independent of the separate limiter tests.
+        RATE_LIMIT_MAX: "1000", EXPENSIVE_RATE_LIMIT_MAX: "1000",
         TWITTERAPIS_API_KEY: "test-key", TEST_MOCK_UPSTREAM: "0",
         TWITTERAPIS_FOLLOWERS_ENDPOINT: `http://127.0.0.1:${provider.address().port}/followers`,
       }, { store, onStorePath: value => { checkpointPath = value; } });

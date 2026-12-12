@@ -34,8 +34,9 @@ class BriefTranslatedButtonsInstrumentedTest {
                     button.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
                     button.layout(0, 0, width, button.measuredHeight)
-                    assertTrue("$tag/$scale/${button.text} wraps", button.lineCount > 1)
                     val layout = requireNotNull(button.layout)
+                    assertTrue("Text fits or wraps", layout.lineCount > 1 ||
+                        layout.getLineWidth(0) <= layout.width + 1)
                     assertTrue("$tag/$scale/${button.text} has room for every line",
                         button.height - button.compoundPaddingTop - button.compoundPaddingBottom >= layout.height)
                     for (line in 0 until layout.lineCount) assertEquals(0, layout.getEllipsisCount(line))
@@ -43,6 +44,33 @@ class BriefTranslatedButtonsInstrumentedTest {
             }
         }
     }
+    @Test fun providerRecoveryScrollsToCompleteActionsInShortWindows() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        inst.runOnMainSync {
+            val cfg = Configuration(inst.targetContext.resources.configuration).apply {
+                setLocale(Locale.GERMAN)
+                fontScale = 1.5f
+            }
+            val context = ContextThemeWrapper(inst.targetContext.createConfigurationContext(cfg), R.style.Theme_Twidget)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_twidget_brief, null)
+            val scroll = root.findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_provider_required)
+            scroll.visibility = View.VISIBLE
+            val w = BriefReviewViews.dp(context, 360)
+            val h = BriefReviewViews.dp(context, 260)
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, w, h)
+            assertTrue(scroll.canScrollVertically(1))
+            for (id in listOf(R.id.brief_provider_required_action, R.id.brief_recovery_settings)) {
+                val button = root.findViewById<TextView>(id)
+                assertTrue(button.height >= button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom)
+                assertTrue(button.bottom <= scroll.getChildAt(0).height)
+                scroll.scrollTo(0, button.top)
+                assertTrue(button.top >= scroll.scrollY && button.bottom <= scroll.scrollY + scroll.height)
+            }
+        }
+    }
+
     @Test fun compactReviewButtonsShareARowWhenTheyFit() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

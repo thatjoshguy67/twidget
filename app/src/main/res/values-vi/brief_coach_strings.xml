@@ -137,8 +137,13 @@
         nhận phân tích cho nội dung mới nhất.</string>
     <string name="coach_ai_local_result">Được tạo bởi Gemini Nano trên thiết bị này. Các giải thích
         chỉ là giả thuyết để thử nghiệm.</string>
-    <string name="coach_ai_cloud_result">Được tạo bởi Gemini Cloud. Các giải thích chỉ là giả thuyết
+    <string name="coach_ai_cloud_result">Được tạo bởi AI trên đám mây. Các giải thích chỉ là giả thuyết
         để thử nghiệm.</string>
+    <string name="review_generated_by">Được tạo bởi %1$s. Các giải thích chỉ là giả thuyết
+        để thử nghiệm.</string>
+    <string name="brief_credential_error">Không thể cập nhật thông tin đăng nhập. Hãy mở khóa thiết bị và thử lại.</string>
+    <string name="brief_download_failed">Không tải được mô hình. Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="brief_sign_in_timeout">Đã hết thời gian đăng nhập ChatGPT. Hãy quay lại Twidget và thử lại.</string>
     <string name="coach_ai_quote">Câu chữ của bạn: “%1$s”</string>
     <string name="coach_ai_rewrite">Gợi ý viết lại</string>
     <string name="coach_ai_fill_in">Viết lại — điền thêm chi tiết còn thiếu</string>

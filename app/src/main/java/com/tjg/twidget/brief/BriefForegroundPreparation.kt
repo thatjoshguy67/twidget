@@ -36,7 +36,7 @@ internal object BriefForegroundPreparation {
                             val account = TwidgetStore.settings(app).username.trim().trimStart('@')
                             val key = listOf(account.lowercase(java.util.Locale.US), BriefSettingsStore.provider(app),
                                 BriefAiCoordinator.nanoModelMode(app), BriefSettingsStore.contentFingerprint(app),
-                                BriefStrings.from(app).languageTag, BriefSettingsStore.cloudApiKey(app).isNotBlank()).joinToString("|")
+                                BriefStrings.from(app).languageTag, BriefOpenAi.method(app), BriefSettingsStore.cloudConfigured(app)).joinToString("|")
                             if (account.isNotBlank() && policy.canAttempt(key, now)) {
                                 try {
                                     val source = BriefEngine.rebuild(app, account)

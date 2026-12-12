@@ -33,15 +33,24 @@ internal data class BriefReviewState(val subject: BriefReviewSubject? = null,
     val savedAt: Long? = null, val failure: BriefReviewFailure? = null)
 
 internal object BriefReviewSubjects {
-    fun withRanking(context: Context, subject: BriefReviewSubject): BriefReviewSubject {
+    fun withRanking(context: Context, subject: BriefReviewSubject, previous: BriefReviewSubject? = null): BriefReviewSubject {
         val evidence = subject.input.reviewEvidence ?: return subject
         val analytics = AnalyticsClient.cached(context, subject.target.username)
         val now = System.currentTimeMillis()
         val candidates = analytics?.let { it.reviewPosts + it.recentPosts + it.recentReplies + it.historicalPosts }.orEmpty() +
             BriefPublishedReviewStore.posts(context, subject.target.username, 100) + evidence.rankingPosts
         val posts = BriefReviewEvidence.recentRankingCandidates(evidence.post, candidates, now)
-        return subject.copy(input = subject.input.copy(reviewEvidence = evidence.copy(rankingPosts = posts,
-            rankingAt = now)))
+        return withRanking(subject, posts, now, previous)
+    }
+
+    internal fun withRanking(subject: BriefReviewSubject, posts: List<PostSummary>, now: Long,
+        previous: BriefReviewSubject? = null): BriefReviewSubject {
+        val evidence = subject.input.reviewEvidence ?: return subject
+        val updated = evidence.copy(rankingPosts = posts, rankingAt = now)
+        val lastRanking = previous?.input?.reviewEvidence?.rankingAt ?: evidence.rankingAt
+        val unchanged = subject.copy(input = subject.input.copy(reviewEvidence = updated.copy(rankingAt = lastRanking)))
+        return if (unchanged == previous || unchanged == subject) unchanged
+            else subject.copy(input = subject.input.copy(reviewEvidence = updated))
     }
 
     /** Only a missing/stale cache merits a recovery fetch; deleted accounts and disabled content do not. */
@@ -158,6 +167,7 @@ internal class BriefReviewSession(application: Application) : AndroidViewModel(a
     val state = mutableState.asStateFlow()
     private var generation: Job? = null
     private var activePolicy = ""
+    private var activeForced = false
     private var lastAttemptAt = 0L
     private var debugTarget: BriefReviewTarget? = null
 
@@ -172,33 +182,35 @@ internal class BriefReviewSession(application: Application) : AndroidViewModel(a
         val context = getApplication<Application>()
         val strings = BriefStrings.from(context)
         val language = strings.languageTag
-        val policy = listOf(target, BriefSettingsStore.provider(context),
-            language, BriefSettingsStore.cloudApiKey(context).isNotBlank(),
+        val route = BriefProviderConfig.capture(context, review = true)
+        val policy = listOf(target, route,
+            language, BriefSettingsStore.cloudConfigured(context),
             BriefSettingsStore.contentEnabled(context, BriefContentCategory.TWEET_REVIEWS)).joinToString("|")
-        // Pulling again cannot interrupt or duplicate an active cloud request.
-        if (generation?.isActive == true && policy == activePolicy) return
+        // Repeated requests share the active refresh unless force explicitly upgrades it.
+        if (generation?.isActive == true && policy == activePolicy && (!force || activeForced)) return
         val now = System.currentTimeMillis()
         if (!force && policy == activePolicy && mutableState.value.phase == BriefReviewPhase.FAILED &&
             now >= lastAttemptAt && now - lastAttemptAt < 15 * 60_000L) return
         activePolicy = policy
+        activeForced = force
         generation?.cancel()
         // A retained ViewModel must not render its previous-language advice on recreation.
         if (mutableState.value.subject?.input?.language?.equals(language, ignoreCase = true) == false)
             mutableState.value = BriefReviewState()
+        val previousSubject = mutableState.value.subject
         generation = viewModelScope.launch {
             try {
-                val algorithm = withContext(Dispatchers.IO) {
-                    if (BriefReviewPolicy.blocked(BriefSettingsStore.provider(context), BriefSettingsStore.cloudApiKey(context).isNotBlank()) == null)
-                        kotlinx.coroutines.runInterruptible { BriefAlgorithmContext.refresh(context) }
-                    else BriefAlgorithmContext.current(context)
-                }
+                val algorithm = withContext(Dispatchers.IO) { BriefAlgorithmContext.current(context) }
                 val saved = withContext(Dispatchers.IO) {
                     if (target.fromDashboard || BriefSettingsStore.contentEnabled(context, BriefContentCategory.TWEET_REVIEWS))
                         BriefPublishedReviewStore.read(context, target) else null
                 }
                 if (saved != null && !force && BriefReviewFreshness.canReuse(saved, language, algorithmVersion = algorithm.key)) {
-                    val ranked = withContext(Dispatchers.IO) { BriefReviewSubjects.withRanking(context, saved.subject) }
+                    val ranked = withContext(Dispatchers.IO) { BriefReviewSubjects.withRanking(context, saved.subject, previousSubject) }
                     mutableState.value = BriefReviewState(ranked, BriefReviewPhase.COMPLETE, saved.result, saved.savedAt)
+                    // A daily guide check must never hold the saved review behind a network request.
+                    if (BriefReviewPolicy.blocked(route.mode, BriefSettingsStore.cloudConfigured(context)) == null)
+                        kotlinx.coroutines.runInterruptible(Dispatchers.IO) { BriefAlgorithmContext.refresh(context) }
                     return@launch
                 }
                 lastAttemptAt = System.currentTimeMillis()
@@ -223,14 +235,14 @@ internal class BriefReviewSession(application: Application) : AndroidViewModel(a
                     return@launch
                 }
                 lastAttemptAt = System.currentTimeMillis()
-                val blocked = BriefReviewPolicy.blocked(BriefSettingsStore.provider(context), BriefSettingsStore.cloudApiKey(context).isNotBlank())
+                val blocked = BriefReviewPolicy.blocked(BriefSettingsStore.provider(context), BriefSettingsStore.cloudConfigured(context))
                 if (blocked != null) {
                     mutableState.value = retained.copy(phase = BriefReviewPhase.FAILED, failure = blocked)
                     return@launch
                 }
                 mutableState.value = retained
                 if (subject.post != null) {
-                    val attempt = BriefPublishedReviewGeneration.attempt(context, subject, force,
+                    val attempt = BriefPublishedReviewGeneration.attempt(context, subject, force, route = route,
                         prepare = {
                             val analytics = AnalyticsClient.cached(context, target.username)
                             val refreshed = BriefReviewSubjects.refreshAvailable(subject,
@@ -245,18 +257,18 @@ internal class BriefReviewSession(application: Application) : AndroidViewModel(a
                                         .put("status", (error as? com.tjg.twidget.core.HttpTransport.HttpException)?.code)
                                         .put("observedAt", subject.input.observedAt))
                                 })
-                            BriefReviewComparisons.enrich(context, BriefReviewConversations.enrich(context, BriefReviewSubjects.withRanking(context, refreshed)))
-                        }, generate = { current -> BriefAiCoordinator.coach(context, current.input) })
+                            BriefReviewComparisons.enrich(context, BriefReviewConversations.enrich(context, BriefReviewSubjects.withRanking(context, refreshed)), route)
+                        }, generate = { current -> BriefAiCoordinator.coach(context, current.input, route) })
                     val review = attempt.review?.takeIf { BriefReviewFreshness.matchesLanguage(it, language) }
-                    val ranked = withContext(Dispatchers.IO) { BriefReviewSubjects.withRanking(context, review?.subject ?: subject) }
+                    val ranked = withContext(Dispatchers.IO) { BriefReviewSubjects.withRanking(context, review?.subject ?: subject, previousSubject) }
                     mutableState.value = BriefReviewState(ranked,
                         if (attempt.failure == null && review != null) BriefReviewPhase.COMPLETE else BriefReviewPhase.FAILED,
                         review?.result, review?.savedAt, attempt.failure)
                     return@launch
                 }
                 val accountGeneration = TwidgetStore.accountGeneration(context, subject.target.username)
-                val result = BriefAiCoordinator.coach(context, subject.input)
-                if (!withContext(Dispatchers.IO) { subject.isCurrent(context) }) {
+                val result = BriefAiCoordinator.coach(context, subject.input, route)
+                if (!route.isCurrent(context) || !withContext(Dispatchers.IO) { subject.isCurrent(context) }) {
                     mutableState.value = BriefReviewState(subject, BriefReviewPhase.STALE)
                 } else if (result is BriefCoachGeneration.Success) {
                     val stored = withContext(Dispatchers.IO) {

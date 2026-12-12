@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">AI feedback could not be completed. You can retry or check your Your Brief AI settings. Your measured evidence is still shown.</string>
     <string name="coach_ai_stale">This draft has changed. Close this review and reopen it for feedback on the current text.</string>
     <string name="coach_ai_local_result">Generated with Gemini Nano on this device. Explanations are possibilities to test.</string>
-    <string name="coach_ai_cloud_result">Generated with Gemini Cloud. Explanations are possibilities to test.</string>
+    <string name="coach_ai_cloud_result">Generated with cloud AI. Explanations are possibilities to test.</string>
+    <string name="review_generated_by">Generated with %1$s. Explanations are possibilities to test.</string>
+    <string name="brief_credential_error">Couldn’t update your saved credentials. Unlock your device and try again.</string>
+    <string name="brief_download_failed">The model download failed. Check your connection and try again.</string>
+    <string name="brief_sign_in_timeout">ChatGPT sign-in timed out. Return to Twidget and try again.</string>
     <string name="coach_ai_quote">Your wording: “%1$s”</string>
     <string name="coach_ai_rewrite">Suggested rewrite</string>
     <string name="coach_ai_fill_in">Rewrite — fill in the missing details</string>

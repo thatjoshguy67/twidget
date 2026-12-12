@@ -35,10 +35,8 @@ abstract class InsetPreferenceFragment : PreferenceFragmentCompat() {
         // SESL also fills the navigation padding after drawing the fade. Match
         // the page surface so that padding cannot become a separate card strip.
         listView.seslSetFillBottomColor(pageColor.data)
-        val bottomPadding = listView.paddingBottom
-        val leftPadding = listView.paddingLeft
-        val topPadding = listView.paddingTop
-        val rightPadding = listView.paddingRight
+        val preferences = listView
+        val bottomPadding = preferences.paddingBottom
         val cardBackground = if (useSeparatePreferenceCards) android.graphics.drawable.ColorDrawable(
             requireContext().getColor(com.tjg.twidget.R.color.oneui_bg)) else listView.background
         listView.clipToPadding = false
@@ -46,20 +44,33 @@ abstract class InsetPreferenceFragment : PreferenceFragmentCompat() {
         // row to scroll clear of gestures, buttons, and a bottom display cutout.
         // The activity handles IME height; do not add navigation padding twice.
         // Listen on the fragment root, leaving SESL's list fade listener intact.
+        var latestInsets: WindowInsetsCompat? = null
+        var appliedBottom = -1
+        fun applyBottomInset(insets: WindowInsetsCompat) {
+            val navigation = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).bottom
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val padding = bottomPadding + remainingBottomInset(maxOf(navigation, cutout), ime)
+            if (appliedBottom != padding) {
+                val left = preferences.paddingLeft
+                val top = preferences.paddingTop
+                val right = preferences.paddingRight
+                preferences.background = android.graphics.drawable.InsetDrawable(cardBackground, 0, 0, 0, padding)
+                preferences.setPadding(left, top, right, padding)
+                appliedBottom = padding
+            } else if (preferences.paddingBottom != padding) {
+                preferences.setPadding(preferences.paddingLeft, preferences.paddingTop, preferences.paddingRight, padding)
+            }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or
-                WindowInsetsCompat.Type.displayCutout())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val navigationPadding = (safe.bottom - ime.bottom).coerceAtLeast(0)
-            // Preference rows share the list's card-coloured background. Keep
-            // it beneath the rows, while exposing the page beneath navigation.
-            listView.background = android.graphics.drawable.InsetDrawable(
-                cardBackground, 0, 0, 0, bottomPadding + navigationPadding)
-            listView.setPadding(leftPadding, topPadding,
-                rightPadding, bottomPadding + navigationPadding)
+            latestInsets = insets
+            applyBottomInset(insets)
             insets
         }
-        ViewCompat.requestApplyInsets(view)
+        preferences.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            (latestInsets ?: ViewCompat.getRootWindowInsets(view))?.let(::applyBottomInset)
+        }
+        view.requestInsetsOnAttach()
         listView.addOnChildAttachStateChangeListener(
             object : RecyclerView.OnChildAttachStateChangeListener {
                 override fun onChildViewAttachedToWindow(view: View) {
@@ -72,6 +83,17 @@ abstract class InsetPreferenceFragment : PreferenceFragmentCompat() {
         for (index in 0 until listView.childCount) {
             TwidgetFonts.applyTo(listView.getChildAt(index))
         }
+    }
+
+    internal fun canUpdatePreferenceView(): Boolean {
+        val host = activity ?: return false
+        return isAdded && view != null && !host.isFinishing && !host.isDestroyed
+    }
+
+    internal fun postPreferenceUpdate(update: () -> Unit) {
+        val binding = view ?: return
+        if (!canUpdatePreferenceView()) return
+        listView.post { if (view === binding && canUpdatePreferenceView()) update() }
     }
 
     /** Explanatory copy uses the library's page-coloured description below its card. */

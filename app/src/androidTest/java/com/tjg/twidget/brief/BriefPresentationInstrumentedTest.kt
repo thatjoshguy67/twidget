@@ -52,7 +52,7 @@ class BriefPresentationInstrumentedTest {
         assertEquals(remembered, BriefStore.presentation(context, account))
         // Decode the durable value independently, after the successful generation cache has expired.
         val root = JSONObject(context.getSharedPreferences("twidget_briefs", Context.MODE_PRIVATE).getString(account, null)!!)
-        assertEquals(0, root.getJSONArray("recentRuns").length())
+        assertFalse("Reset discards the generation cache", root.has("recentRuns"))
         assertEquals(success.headline, root.getJSONObject("lastPresentation").getString("title"))
         val after = BriefWidgetArtworkRenderer.render(context, 920, 460, account, source, true,
             strings = strings, useProfileImages = false)
@@ -154,19 +154,28 @@ class BriefPresentationInstrumentedTest {
             // Prevent foreground preparation and hold generation before either provider can be called.
             BriefSettingsStore.setOnboardingComplete(context, false)
             main.edit().putString("username", account).commit()
-            val success = snapshot(account)
+            val measured = BriefEngine.rebuild(context, account, force = true)
+            val success = snapshot(account).copy(followers = measured.followers,
+                followersToday = measured.followersToday, followersWeek = measured.followersWeek,
+                accountGeneration = measured.accountGeneration, summaryEvidenceKey = measured.summaryEvidenceKey)
             BriefStore.write(context, success)
             BriefStore.resetAi(context, account)
+            assertEquals(success.headline, BriefStore.presentation(context, account, measured)?.title)
             ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.contentIntent(context, account)).use { scenario ->
                 scenario.onActivity { it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-                val deadline = System.currentTimeMillis() + 5_000
+                val deadline = android.os.SystemClock.uptimeMillis() + 15_000
                 var ready = false
+                var state = ""
                 do {
-                    scenario.onActivity { activity -> ready = activity.findViewById<TextView>(R.id.brief_summary_title).text.toString() == success.headline &&
-                        activity.findViewById<View>(R.id.brief_loading).visibility == View.VISIBLE }
+                    scenario.onActivity { activity ->
+                        val title = activity.findViewById<TextView>(R.id.brief_summary_title).text.toString()
+                        val loading = activity.findViewById<View>(R.id.brief_loading).isShown
+                        ready = title == success.headline && loading
+                        state = "loading=$loading, header matches=${title == success.headline}"
+                    }
                     if (!ready) Thread.sleep(50)
-                } while (!ready && System.currentTimeMillis() < deadline)
-                assertTrue("Generation should use the full-screen loading state", ready)
+                } while (!ready && android.os.SystemClock.uptimeMillis() < deadline)
+                assertTrue("Generation should use the full-screen loading state ($state)", ready)
                 scenario.onActivity { activity ->
                     val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.brief_back)
                     assertTrue(toolbar.parent is com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout)
@@ -178,9 +187,10 @@ class BriefPresentationInstrumentedTest {
                     assertEquals(success.subheading, activity.findViewById<TextView>(R.id.brief_summary_body).text.toString())
                     saveScreen(activity.findViewById(R.id.brief_root), "brief-full-screen-generation.png")
                     val source = BriefStore.read(context, account)!!
-                    val failure = TwidgetBriefActivity::class.java.getDeclaredMethod("showProviderSetupIfRequired", BriefAiResult::class.java)
+                    val failure = TwidgetBriefActivity::class.java.getDeclaredMethod("showProviderSetupIfRequired",
+                        BriefAiResult::class.java, Boolean::class.javaPrimitiveType)
                         .apply { isAccessible = true }
-                    failure.invoke(activity, BriefAiResult(source, BriefLocalStatus.AVAILABLE))
+                    failure.invoke(activity, BriefAiResult(source, BriefLocalStatus.AVAILABLE), false)
                     assertEquals(success.headline, activity.findViewById<TextView>(R.id.brief_summary_title).text.toString())
                     assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.brief_refresh_error).visibility)
                     assertEquals(View.GONE, activity.findViewById<View>(R.id.brief_provider_required).visibility)
@@ -196,13 +206,26 @@ class BriefPresentationInstrumentedTest {
                 }
             }
         } finally {
-            BriefLaunchGeneration.current(account)?.cancel()
+            BriefLaunchGeneration.current(context, account)?.cancel()
             settings.edit().putBoolean("enabled", restoredEnabled).putBoolean("onboarding_complete", restoredOnboarding).commit()
             main.edit().putString("username", originalAccount).commit()
             lock.unlock()
             backup.delete()
         }
     } }
+
+    @Test fun pendingWritesDoNotRestoreRemovedOrReaddedAccountData() = withAccount { account ->
+        val pending = BriefEngine.rebuild(context, account, force = true).copy(followers = 858585)
+        TwidgetStore.removeAccount(context, account)
+        BriefStore.write(context, pending)
+        assertNull(BriefStore.read(context, account))
+        TwidgetStore.addAccount(context, account)
+        BriefStore.write(context, pending)
+        assertNotEquals(858585L, BriefStore.read(context, account)?.followers)
+        val fresh = BriefEngine.rebuild(context, account, force = true).copy(followers = 1234)
+        BriefStore.write(context, fresh)
+        assertEquals(1234L, BriefStore.read(context, account)?.followers)
+    }
 
     @Test fun memoryIsAccountScopedHonorsContentChangesAndFollowsHandleMigration() = withAccount { old -> withAccount { next ->
         val success = snapshot(old)

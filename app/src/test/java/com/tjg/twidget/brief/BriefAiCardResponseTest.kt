@@ -73,6 +73,25 @@ class BriefAiCardResponseTest {
     }
 
     @Test
+    fun jsonNullFallsBackToAPresentAliasAndCannotBecomeVisibleCopy() {
+        val result = BriefAiCardResponse.apply(
+            source,
+            """[
+                {"id":null,"i":"growth","title":null,"t":"Growing","body":null,"b":"You gained 10 followers."},
+                {"id":"streak","title":"Three days","body":null,"b":null},
+                {"id":"__brief_summary__","title":"Your growth","body":"You gained 10 followers.","shortDescription":null}
+            ]""",
+            BriefProviderUsed.CLOUD,
+            strings,
+        )
+
+        assertEquals("Growing", result.snapshot?.cards?.first()?.title)
+        assertEquals(source.cards[1], result.snapshot?.cards?.get(1))
+        assertEquals(false, result.snapshot?.summaryGenerated)
+        assertEquals(true, result.failure?.contains("summary_length"))
+    }
+
+    @Test
     fun truncatedNanoResponseReportsAParseFailure() {
         val result = BriefAiCardResponse.apply(
             source,

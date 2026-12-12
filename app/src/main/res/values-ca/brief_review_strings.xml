@@ -52,12 +52,12 @@
     <string name="review_error_network">No s’ha pogut connectar amb el teu proveïdor al núvol. Comprova la connexió a internet i torna-ho a provar.</string>
     <string name="review_error_timeout">L\'anàlisi ha trigat massa a generar-se. Torna-ho a provar.</string>
     <string name="review_error_service">El teu proveïdor al núvol no està disponible temporalment. Torna-ho a provar més tard.</string>
-    <string name="review_error_invalid_response">Gemini ha retornat una anàlisi que no hem pogut utilitzar. Torna-ho a provar.</string>
+    <string name="review_error_invalid_response">El teu proveïdor al núvol ha retornat una anàlisi que no hem pogut utilitzar. Torna-ho a provar.</string>
     <string name="review_error_analytics">No s\'han pogut actualitzar les estadístiques d\'aquest tuit. Comprova la teva connexió i la font de dades i torna-ho a provar.</string>
     <string name="review_error_post_unavailable">La teva font de dades no ha retornat aquest tuit en les seves últimes estadístiques. Una nova anàlisi necessita mesuraments actualitzats. Torna-ho a provar després de la propera actualització d\'estadístiques.</string>
-    <string name="review_error_invalid_request">Gemini ha rebutjat la sol·licitud d\'anàlisi. Torna-ho a provar. Si el problema persisteix, comprova si hi ha una actualització de l\'aplicació.</string>
-    <string name="review_error_blocked">Gemini ha bloquejat aquesta anàlisi segons les seves polítiques de contingut. Pots tornar-ho a provar o analitzar un altre tuit.</string>
-    <string name="review_error_output_limit">Gemini s\'ha aturat abans de completar l\'anàlisi perquè la seva resposta era massa llarga. Torna-ho a provar.</string>
+    <string name="review_error_invalid_request">El teu proveïdor al núvol ha rebutjat la sol·licitud d\'anàlisi. Torna-ho a provar. Si el problema persisteix, comprova si hi ha una actualització de l\'aplicació.</string>
+    <string name="review_error_blocked">El teu proveïdor al núvol ha bloquejat aquesta anàlisi segons les seves polítiques de contingut. Pots tornar-ho a provar o analitzar un altre tuit.</string>
+    <string name="review_error_output_limit">El teu proveïdor al núvol s\'ha aturat abans de completar l\'anàlisi perquè la seva resposta era massa llarga. Torna-ho a provar.</string>
     <string name="review_quoted_tweet">Tuit citat</string>
     <string name="review_quoted_media">Tuit citat · %1$s</string>
     <string name="review_open_quoted_tweet">Obrir tuit citat</string>

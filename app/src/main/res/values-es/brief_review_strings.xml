@@ -52,12 +52,12 @@
     <string name="review_error_network">No se pudo conectar con tu proveedor en la nube. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
     <string name="review_error_timeout">El análisis tardó demasiado en generarse. Inténtalo de nuevo.</string>
     <string name="review_error_service">Tu proveedor en la nube no está disponible temporalmente. Inténtalo más tarde.</string>
-    <string name="review_error_invalid_response">Gemini devolvió un análisis que no pudimos usar. Inténtalo de nuevo.</string>
+    <string name="review_error_invalid_response">Tu proveedor en la nube devolvió un análisis que no pudimos usar. Inténtalo de nuevo.</string>
     <string name="review_error_analytics">No se pudieron actualizar las estadísticas de este tuit. Comprueba tu conexión y la fuente de datos e inténtalo de nuevo.</string>
     <string name="review_error_post_unavailable">Tu fuente de datos no devolvió este tuit en sus últimas estadísticas. Un nuevo análisis necesita mediciones actualizadas. Inténtalo después de la próxima actualización de estadísticas.</string>
-    <string name="review_error_invalid_request">Gemini rechazó la solicitud de análisis. Inténtalo de nuevo. Si el problema continúa, comprueba si hay una actualización de la app.</string>
-    <string name="review_error_blocked">Gemini bloqueó este análisis según sus políticas de contenido. Puedes reintentarlo o analizar otro tuit.</string>
-    <string name="review_error_output_limit">Gemini se detuvo antes de completar el análisis porque su respuesta era demasiado larga. Inténtalo de nuevo.</string>
+    <string name="review_error_invalid_request">Tu proveedor en la nube rechazó la solicitud de análisis. Inténtalo de nuevo. Si el problema continúa, comprueba si hay una actualización de la app.</string>
+    <string name="review_error_blocked">Tu proveedor en la nube bloqueó este análisis según sus políticas de contenido. Puedes reintentarlo o analizar otro tuit.</string>
+    <string name="review_error_output_limit">Tu proveedor en la nube se detuvo antes de completar el análisis porque su respuesta era demasiado larga. Inténtalo de nuevo.</string>
     <string name="review_quoted_tweet">Tuit citado</string>
     <string name="review_quoted_media">Tuit citado · %1$s</string>
     <string name="review_open_quoted_tweet">Abrir tuit citado</string>

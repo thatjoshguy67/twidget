@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">De AI kon de feedback niet afmaken. Probeer het opnieuw of controleer de AI-instellingen van Jouw Overzicht. Je gemeten resultaten blijven zichtbaar.</string>
     <string name="coach_ai_stale">Dit concept is gewijzigd. Sluit de analyse en open die opnieuw voor feedback op de huidige tekst.</string>
     <string name="coach_ai_local_result">Gegenereerd met Gemini Nano op dit apparaat. Je kunt de mogelijke verklaringen toetsen.</string>
-    <string name="coach_ai_cloud_result">Gegenereerd met Gemini Cloud. Je kunt de mogelijke verklaringen toetsen.</string>
+    <string name="coach_ai_cloud_result">Gegenereerd met cloud-AI. Je kunt de mogelijke verklaringen toetsen.</string>
+    <string name="review_generated_by">Gegenereerd met %1$s. Je kunt de mogelijke verklaringen toetsen.</string>
+    <string name="brief_credential_error">Je inloggegevens konden niet worden bijgewerkt. Ontgrendel je apparaat en probeer het opnieuw.</string>
+    <string name="brief_download_failed">Het downloaden van het model is mislukt. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="brief_sign_in_timeout">De tijd om bij ChatGPT in te loggen is verstreken. Ga terug naar Twidget en probeer het opnieuw.</string>
     <string name="coach_ai_quote">Jouw tekst: ‘%1$s’</string>
     <string name="coach_ai_rewrite">Voorgestelde herschrijving</string>
     <string name="coach_ai_fill_in">Herschrijving met in te vullen details</string>

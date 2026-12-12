@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -32,6 +33,17 @@ class BriefProviderRoutingTest {
         assertEquals(listOf("local", "selected-cloud"), calls)
         assertEquals(BriefProviderUsed.CLOUD, result.providerUsed)
         assertTrue(result.hasGeneratedNarrative)
+    }
+
+    @Test fun localCancellationDoesNotFallThroughToCloud() = runBlocking {
+        val cancellation = CancellationException("Brief closed")
+        val error = try {
+            BriefProviderRouting.auto(local = { throw cancellation }, cloud = { fail("Cancelled work reached cloud"); null })
+            null
+        } catch (error: CancellationException) {
+            error
+        }
+        assertSame(cancellation, error)
     }
 
     @Test fun failedCloudKeepsTheValidLocalFields() = runBlocking {

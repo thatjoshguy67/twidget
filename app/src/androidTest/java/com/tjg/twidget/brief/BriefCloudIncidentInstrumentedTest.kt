@@ -16,7 +16,7 @@ class BriefCloudIncidentInstrumentedTest {
         assumeTrue(arguments.getString("reviewCloudLive") == "true")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assumeTrue(BriefSettingsStore.provider(context) != BriefProviderMode.LOCAL)
-        assumeTrue(BriefSettingsStore.cloudApiKey(context).isNotBlank())
+        assumeTrue(BriefSettingsStore.cloudConfigured(context))
         val id = requireNotNull(arguments.getString("reviewPostId"))
         require(id.matches(Regex("[0-9]+")))
         val account = TwidgetStore.accounts(context).first()

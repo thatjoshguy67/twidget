@@ -24,19 +24,18 @@ class BriefLaunchGenerationTest {
 
     @Test
     fun unavailableNanoWithoutCloudKeyRequiresApiKey() {
-        assertTrue(briefRequiresApiKey(BriefLocalStatus.UNAVAILABLE, ""))
-        assertTrue(briefRequiresApiKey(BriefLocalStatus.UNAVAILABLE, "   "))
+        assertTrue(briefRequiresApiKey(BriefLocalStatus.UNAVAILABLE, false))
     }
 
     @Test
     fun unavailableNanoWithCloudKeyCanUseCloud() {
-        assertFalse(briefRequiresApiKey(BriefLocalStatus.UNAVAILABLE, "test-api-key"))
+        assertFalse(briefRequiresApiKey(BriefLocalStatus.UNAVAILABLE, true))
     }
 
     @Test
     fun supportedNanoStatesDoNotRequireCloudKey() {
-        assertFalse(briefRequiresApiKey(BriefLocalStatus.AVAILABLE, ""))
-        assertFalse(briefRequiresApiKey(BriefLocalStatus.DOWNLOADABLE, ""))
-        assertFalse(briefRequiresApiKey(BriefLocalStatus.DOWNLOADING, ""))
+        assertFalse(briefRequiresApiKey(BriefLocalStatus.AVAILABLE, false))
+        assertFalse(briefRequiresApiKey(BriefLocalStatus.DOWNLOADABLE, false))
+        assertFalse(briefRequiresApiKey(BriefLocalStatus.DOWNLOADING, false))
     }
 }

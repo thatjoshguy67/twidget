@@ -52,12 +52,12 @@
     <string name="review_error_network">Verbindung zu deinem Cloud-Anbieter fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.</string>
     <string name="review_error_timeout">Die Erstellung der Bewertung hat zu lange gedauert. Bitte versuche es erneut.</string>
     <string name="review_error_service">Dein Cloud-Anbieter ist vorübergehend nicht verfügbar. Versuche es später erneut.</string>
-    <string name="review_error_invalid_response">Gemini hat eine nicht verwendbare Bewertung zurückgegeben. Bitte versuche es erneut.</string>
+    <string name="review_error_invalid_response">Dein Cloud-Anbieter hat eine nicht verwendbare Bewertung zurückgegeben. Bitte versuche es erneut.</string>
     <string name="review_error_analytics">Die Analysedaten dieses Tweets konnten nicht aktualisiert werden. Prüfe deine Verbindung und Datenquelle und versuche es erneut.</string>
     <string name="review_error_post_unavailable">Deine Datenquelle hat diesen Tweet in den aktuellen Analysedaten nicht zurückgegeben. Eine neue Bewertung benötigt aktuelle Messwerte. Versuche es nach dem nächsten Datenupdate erneut.</string>
-    <string name="review_error_invalid_request">Gemini hat die Bewertungsanfrage abgelehnt. Versuche es erneut. Prüfe auf ein App-Update, falls das Problem weiter besteht.</string>
-    <string name="review_error_blocked">Gemini hat diese Bewertung aufgrund seiner Inhaltsrichtlinien blockiert. Versuche es erneut oder wähle einen anderen Tweet.</string>
-    <string name="review_error_output_limit">Gemini hat die Bewertung abgebrochen, weil die Antwort zu lang war. Bitte versuche es erneut.</string>
+    <string name="review_error_invalid_request">Dein Cloud-Anbieter hat die Bewertungsanfrage abgelehnt. Versuche es erneut. Prüfe auf ein App-Update, falls das Problem weiter besteht.</string>
+    <string name="review_error_blocked">Dein Cloud-Anbieter hat diese Bewertung aufgrund seiner Inhaltsrichtlinien blockiert. Versuche es erneut oder wähle einen anderen Tweet.</string>
+    <string name="review_error_output_limit">Dein Cloud-Anbieter hat die Bewertung abgebrochen, weil die Antwort zu lang war. Bitte versuche es erneut.</string>
     <string name="review_quoted_tweet">Zitierter Tweet</string>
     <string name="review_quoted_media">Zitierter Tweet · %1$s</string>
     <string name="review_open_quoted_tweet">Zitierten Tweet öffnen</string>

@@ -66,8 +66,8 @@ class BriefCachedEntryInstrumentedTest {
             instrumentation.addMonitor(monitor)
             ActivityScenario.launch<BriefOnboardingActivity>(BriefOnboardingActivity.intent(context, account)).use { intro ->
                 val deadline = android.os.SystemClock.uptimeMillis() + 8_000
-                while (BriefLaunchGeneration.current(account)?.isCompleted != true && android.os.SystemClock.uptimeMillis() < deadline) Thread.sleep(30)
-                assertTrue("Explore reuses a completed overview without waiting for the locked provider", BriefLaunchGeneration.current(account)?.isCompleted == true)
+                while (BriefLaunchGeneration.current(context, account)?.isCompleted != true && android.os.SystemClock.uptimeMillis() < deadline) Thread.sleep(30)
+                assertTrue("Explore reuses a completed overview without waiting for the locked provider", BriefLaunchGeneration.current(context, account)?.isCompleted == true)
                 intro.onActivity { activity ->
                     val background = activity.findViewById<View>(R.id.brief_onboarding_root).background as BriefBlueBackground
                     assertEquals(0f, background.revealProgress, .001f)
@@ -140,7 +140,7 @@ class BriefCachedEntryInstrumentedTest {
                 }
             }
         } finally {
-            BriefLaunchGeneration.current(account)?.cancel()
+            BriefLaunchGeneration.current(context, account)?.cancel()
             instrumentation.runOnMainSync { content?.finish() }
             instrumentation.removeMonitor(monitor)
             restore(main, savedMain); restore(settings, savedSettings)

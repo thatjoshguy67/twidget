@@ -75,7 +75,7 @@ class BriefDebugToolsInstrumentedTest {
             post.url to BriefPublishedReviewStore.read(context, BriefReviewTarget(username, postUrl = post.url))?.savedAt
         }
         val provider = BriefSettingsStore.provider(context)
-        val key = BriefSettingsStore.cloudApiKey(context)
+        val key = BriefSettingsStore.geminiApiKey(context)
         for ((scenario, _) in BriefReviewDebugFixtures.scenarios(context)) {
             val state = BriefReviewDebugFixtures.state(context, scenario)
             if (scenario.startsWith("error_")) {
@@ -98,7 +98,7 @@ class BriefDebugToolsInstrumentedTest {
             }
         }
         assertEquals(provider, BriefSettingsStore.provider(context))
-        assertTrue("The API key stays untouched", key == BriefSettingsStore.cloudApiKey(context))
+        assertTrue("The API key stays untouched", key == BriefSettingsStore.geminiApiKey(context))
         assertEquals(before, BriefPublishedReviewStore.posts(context, username, 100).associate { post ->
             post.url to BriefPublishedReviewStore.read(context, BriefReviewTarget(username, postUrl = post.url))?.savedAt
         })

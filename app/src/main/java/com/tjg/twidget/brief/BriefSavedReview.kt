@@ -13,7 +13,7 @@ internal data class BriefSavedReview(val subject: BriefReviewSubject, val result
 /** Advice only; resolve citations again against the current matching draft revision when restoring it. */
 internal object BriefCoachResultCodec {
     fun encode(result: BriefCoachGeneration.Success): JSONObject = JSONObject().put("version", 1)
-        .put("algorithmVersion", result.algorithmVersion).put("cloud", result.cloud).put("completeText", result.completeText)
+        .put("algorithmVersion", result.algorithmVersion).put("service", result.service).put("cloud", result.cloud).put("completeText", result.completeText)
         .put("inspectedMediaIds", JSONArray(result.inspectedMediaIds.toList()))
         .put("feedback", JSONObject().put("possibleExplanation", result.feedback.possibleExplanation)
             .put("question", result.feedback.question ?: "").put("panelIds", JSONArray(result.feedback.panelIds))
@@ -28,7 +28,7 @@ internal object BriefCoachResultCodec {
         val cloud = root.getBoolean("cloud")
         val packet = input.packet(attachedMediaIds = ids, cloud = cloud).copy(allowLegacyMeasurements = true)
         return BriefCoachGeneration.Success(requireNotNull(BriefCoachAi.parse(root.getJSONObject("feedback").toString(), packet)),
-            cloud, ids, root.getBoolean("completeText"), root.optString("algorithmVersion"))
+            cloud, ids, root.getBoolean("completeText"), root.optString("algorithmVersion"), root.nonNullString("service"))
     }
 }
 
@@ -60,7 +60,7 @@ internal object BriefSavedReviewCodec {
                     JSONObject().put("at", point.at).put("views", point.views ?: JSONObject.NULL)
                         .put("likes", point.likes).put("replies", point.replies).put("reposts", point.reposts).put("quotes", point.quotes)
                 })))
-            .put("algorithmVersion", review.result.algorithmVersion).put("cloud", review.result.cloud).put("completeText", review.result.completeText)
+            .put("algorithmVersion", review.result.algorithmVersion).put("service", review.result.service).put("cloud", review.result.cloud).put("completeText", review.result.completeText)
             .put("inspectedMediaIds", JSONArray(review.result.inspectedMediaIds.toList()))
             .put("feedback", JSONObject().put("possibleExplanation", feedback.possibleExplanation)
                 .put("question", feedback.question ?: "").put("panelIds", JSONArray(feedback.panelIds))
@@ -104,7 +104,7 @@ internal object BriefSavedReviewCodec {
         val feedback = requireNotNull(BriefCoachAi.parse(root.getJSONObject("feedback").toString(), packet))
         val savedAt = root.getLong("savedAt").also { require(it > 0) }
         return BriefSavedReview(BriefReviewSubject(BriefReviewTarget(account, postUrl = post.url), input, post = post),
-            BriefCoachGeneration.Success(feedback, root.getBoolean("cloud"), inspected, root.getBoolean("completeText"), root.optString("algorithmVersion")), savedAt,
+            BriefCoachGeneration.Success(feedback, root.getBoolean("cloud"), inspected, root.getBoolean("completeText"), root.optString("algorithmVersion"), root.nonNullString("service")), savedAt,
             root.optLong("checkedAt", savedAt).coerceAtLeast(savedAt))
     }
 

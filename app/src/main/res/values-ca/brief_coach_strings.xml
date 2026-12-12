@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">No s\'han pogut completar els consells de la IA. Pots tornar-ho a provar o revisar la configuració de la IA de Tu resum. Les dades mesurades continuen sent visibles.</string>
     <string name="coach_ai_stale">Aquest esborrany ha canviat. Tanca aquesta anàlisi i torna a obrir-la per obtenir consells sobre el text actual.</string>
     <string name="coach_ai_local_result">Generat amb Gemini Nano en aquest dispositiu. Les explicacions són possibilitats que pots posar a prova.</string>
-    <string name="coach_ai_cloud_result">Generat amb Gemini Cloud. Les explicacions són possibilitats que pots posar a prova.</string>
+    <string name="coach_ai_cloud_result">Generat amb IA al núvol. Les explicacions són possibilitats que pots posar a prova.</string>
+    <string name="review_generated_by">Generat amb %1$s. Les explicacions són possibilitats que pots posar a prova.</string>
+    <string name="brief_credential_error">No s’han pogut actualitzar les credencials. Desbloqueja el dispositiu i torna-ho a provar.</string>
+    <string name="brief_download_failed">No s’ha pogut baixar el model. Comprova la connexió i torna-ho a provar.</string>
+    <string name="brief_sign_in_timeout">S’ha esgotat el temps per iniciar sessió a ChatGPT. Torna a Twidget i torna-ho a provar.</string>
     <string name="coach_ai_quote">La teva redacció: «%1$s»</string>
     <string name="coach_ai_rewrite">Reescriptura suggerida</string>
     <string name="coach_ai_fill_in">Reescriptura: completa les dades que falten</string>

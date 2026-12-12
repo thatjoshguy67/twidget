@@ -357,7 +357,7 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
     }
 
     private fun reviewAi(screen: PreferenceScreen) {
-        row(screen, "review_provider", R.string.debug_review_route, getString(R.string.l10n_debug_review_policy, cloudConfig(), BriefSettingsStore.provider(requireContext()), BriefReviewPolicy.blocked(BriefSettingsStore.provider(requireContext()), BriefSettingsStore.cloudApiKey(requireContext()).isNotBlank()) ?: getString(R.string.l10n_debug_ready_cloud))) {
+        row(screen, "review_provider", R.string.debug_review_route, getString(R.string.l10n_debug_review_policy, cloudConfig(), BriefSettingsStore.provider(requireContext()), BriefReviewPolicy.blocked(BriefSettingsStore.provider(requireContext()), BriefSettingsStore.cloudConfigured(requireContext())) ?: getString(R.string.l10n_debug_ready_cloud))) {
             requireActivity().startSettingsSubActivity(Intent(requireContext(), BriefSettingsActivity::class.java))
         }
         gap(screen)
@@ -430,7 +430,7 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
     private fun yes(value: Boolean) = getString(if (value) R.string.l10n_debug_yes else R.string.l10n_debug_no)
     private fun cloudConfig() = getString(R.string.l10n_debug_cloud_config,
         GeminiCloudBriefProvider.ENDPOINT.substringAfter("/models/").substringBefore(':'),
-        getString(if (BriefSettingsStore.cloudApiKey(requireContext()).isNotBlank()) R.string.l10n_debug_key_present else R.string.l10n_debug_key_missing))
+        getString(if (BriefSettingsStore.cloudConfigured(requireContext())) R.string.l10n_debug_key_present else R.string.l10n_debug_key_missing))
     private fun show(title: String, body: String) = showDebugText(requireContext(), title, body, copyable = true)
     private fun date(at: Long) = if (at > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at)) else getString(R.string.brief_debug_nano_no_attempt)
     private fun copy(value: String) {

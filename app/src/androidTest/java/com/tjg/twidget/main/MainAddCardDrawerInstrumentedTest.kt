@@ -74,15 +74,26 @@ class MainAddCardDrawerInstrumentedTest {
         fun observeTransition(activity: MainActivity, appears: Boolean): java.util.concurrent.atomic.AtomicBoolean {
             val observed = java.util.concurrent.atomic.AtomicBoolean(false)
             val grid = activity.findViewById<ViewGroup>(R.id.dashboard_content)
-            var intermediateFrames = 0
+            // Only wrappers already on screen can animate a transition. A recycled
+            // tile joining midway is bound directly in its destination state.
+            val original = grid.dashboardCardChildren().filterIsInstance<ViewGroup>()
+                .filter { it.getGlobalVisibleRect(Rect()) }.associateWith { it.tag }
+            val intermediateFrames = mutableMapOf<View, Int>()
+            val fadingShadows = mutableSetOf<View>()
             lateinit var listener: android.view.ViewTreeObserver.OnPreDrawListener
             listener = android.view.ViewTreeObserver.OnPreDrawListener {
-                val cards = (0 until grid.childCount).mapNotNull { grid.getChildAt(it) as? ViewGroup }
-                if (cards.isNotEmpty() && cards.all { card ->
-                        card.scaleX > 0.9701f && card.scaleX < 0.9999f &&
-                            (!appears || card.getChildAt(0).alpha in 0.001f..0.999f)
-                    }) intermediateFrames++
-                if (intermediateFrames >= 3) {
+                val cards = original.keys.filter { it.parent === grid && it.tag == original[it] &&
+                    it.getTag(R.id.dashboard_card_held) != true }
+                for (card in cards) {
+                    if (card.scaleX > 0.9701f && card.scaleX < 0.9999f)
+                        intermediateFrames[card] = (intermediateFrames[card] ?: 0) + 1
+                    val shadow = card.getChildAt(0)
+                    if (shadow is com.tjg.twidget.ui.CardShadowView && shadow.alpha in 0.001f..0.999f)
+                        fadingShadows.add(card)
+                }
+                // The shadow fades over 120ms, while the scale changes over 280ms.
+                if (cards.isNotEmpty() && cards.all { (intermediateFrames[it] ?: 0) >= 3 &&
+                        (!appears || it in fadingShadows) }) {
                     observed.set(true)
                     grid.viewTreeObserver.removeOnPreDrawListener(listener)
                 }
@@ -175,11 +186,13 @@ class MainAddCardDrawerInstrumentedTest {
                         dev.oneuiproject.oneui.design.R.id.toolbarlayout_main_toolbar)
                     val heading = allViews(toolbar).filterIsInstance<TextView>().first { it.text == toolbar.title }
                     assertEquals("Closing overflow keeps the tablet heading hidden", 0f, heading.alpha, 0.01f)
-                    activity.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content).scrollToPosition(0)
+                    activity.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content).apply {
+                        scrollToPosition(requireNotNull(adapter).itemCount - 1)
+                    }
                     activity.findViewById<dev.oneuiproject.oneui.layout.ToolbarLayout>(R.id.main_toolbar_layout)
                         .setExpanded(false, animate = false)
                 }
-                SystemClock.sleep(150)
+                instrumentation.waitForIdleSync()
                 lateinit var entryObserved: java.util.concurrent.atomic.AtomicBoolean
                 var normalVerticalMargins = 0 to 0
                 scenario.onActivity {

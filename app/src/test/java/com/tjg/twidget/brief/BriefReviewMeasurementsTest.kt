@@ -17,6 +17,39 @@ class BriefReviewMeasurementsTest {
         BriefCoachFeedback(explanation, listOf(BriefCoachSuggestion("Name the feature.", reason, post.text, null, false,
             input().packet().citations.filter { it.id in ids })), null)
 
+    @Test fun allVisibleFieldsRejectUnverifiedMetricsAcrossLanguages() {
+        val base = feedback("Explain the context.")
+        for ((language, units) in mapOf(
+            "en" to listOf("views", "replies", "quote tweets"),
+            "nl" to listOf("weergaven", "reacties", "volgers", "uur", "interacties", "geciteerde tweets", "citaattweets", "openbare interacties"),
+            "vi" to listOf("lượt xem", "lượt thích", "lượt đăng lại", "đăng lại", "người theo dõi", "lượt tương tác", "giờ", "tweet trích dẫn", "tương tác công khai"),
+            "de" to listOf("Aufrufe", "Antworten"), "fr" to listOf("vues", "abonnés", "mentions J’aime", "citations"),
+            "ca" to listOf("visualitzacions"), "es" to listOf("visualizaciones"))) {
+            val packet = input(language).packet(cloud = true)
+            for (unit in units) {
+                val claim = "999999 $unit"
+                assertFalse(claim, BriefReviewNumbers.accepts(feedback(claim), packet))
+                assertFalse(claim, BriefReviewNumbers.accepts(feedback("Explain", "$unit: 999999"), packet))
+                assertFalse(claim, BriefReviewNumbers.accepts(base.copy(question = claim), packet))
+                assertFalse(claim, BriefReviewNumbers.accepts(base.copy(suggestions =
+                    base.suggestions.map { it.copy(rewrite = claim.replace(" ", "\u00a0")) }), packet))
+                assertFalse(claim, BriefReviewNumbers.accepts(base.copy(suggestions =
+                    base.suggestions.map { it.copy(action = claim) }), packet))
+            }
+            assertTrue(BriefReviewNumbers.accepts(base.copy(question = "Pixel 9 or version 1.3.1?"), packet))
+        }
+    }
+
+    @Test fun reviewCredentialsAreNotNeededToRestoreServiceAttribution() {
+        for (service in listOf("key", "chatgpt", "gemini", null)) {
+            val result = BriefCoachGeneration.Success(feedback("Explain the context."), true, service = service)
+            val json = BriefCoachResultCodec.encode(result)
+            assertEquals(result, BriefCoachResultCodec.decode(json, input()))
+            json.remove("service")
+            assertNull(BriefCoachResultCodec.decode(json, input()).service)
+        }
+    }
+
     @Test fun catalanMeasurementsCannotBypassValidation() {
         val strict = input("ca-ES").packet(cloud = true)
         for (claim in listOf("999 visualització", "999 interacció pública", "999 resposta", "999 visualitzacions", "999 seguidors", "999 respostes", "999 interaccions públiques",

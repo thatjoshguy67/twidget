@@ -1,5 +1,7 @@
 package com.tjg.twidget.brief
 
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -25,6 +27,30 @@ class BriefRunCacheTest {
         val recent = BriefRunCache.recent(listOf(failed, expired, runs.first()) + runs, now)
         assertEquals(4, recent.size)
         assertEquals(listOf("card0", "card1", "card2", "card3"), recent.map { it.cards.single().id })
+    }
+
+    @Test fun `reset clears cadence and reusable runs while preserving display memory`() {
+        val generated = run()
+        val presentation = JSONObject().put("title", generated.headline)
+        val stored = BriefStore.encode(generated)
+            .put("recentRuns", JSONArray().put(BriefStore.encode(generated)))
+            .put("overviewGeneratedAt", generated.aiGeneratedAt)
+            .put("overviewGenerationScope", BriefGenerationCadence.scope(generated))
+            .put("lastPresentation", presentation)
+
+        BriefStore.resetAiState(stored, "Template")
+        val reset = BriefStore.decode(stored)
+
+        assertFalse(stored.has("recentRuns"))
+        assertFalse(stored.has("overviewGeneratedAt"))
+        assertFalse(stored.has("overviewGenerationScope"))
+        assertEquals(generated.headline, stored.getJSONObject("lastPresentation").getString("title"))
+        assertEquals(generated.followers, reset.followers)
+        assertEquals(BriefProviderUsed.TEMPLATE, reset.providerUsed)
+        assertEquals(0L, reset.aiGeneratedAt)
+        assertEquals("", reset.headline)
+        assertFalse(reset.hasPartialNarrative)
+        assertFalse(reset.cards.single().narrativeGenerated)
     }
 
     @Test fun `returning to an earlier content configuration reuses its own run`() {

@@ -884,7 +884,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
         findViewById<AppCompatButton>(R.id.ai_setup_provider).apply {
             visibility = if (nanoStatus == com.tjg.twidget.brief.BriefLocalStatus.AVAILABLE) View.GONE else View.VISIBLE
-            setText(if (com.tjg.twidget.brief.BriefSettingsStore.cloudApiKey(this@OnboardingActivity).isNotBlank())
+            setText(if (com.tjg.twidget.brief.BriefSettingsStore.cloudConfigured(this@OnboardingActivity))
                 R.string.onboarding_ai_cloud_connected else R.string.onboarding_ai_setup_cloud)
         }
     }

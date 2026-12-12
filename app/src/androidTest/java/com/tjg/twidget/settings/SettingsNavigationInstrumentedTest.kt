@@ -193,12 +193,12 @@ class SettingsNavigationInstrumentedTest {
             val before = plain.isChecked
             plain.performClick()
             assertEquals(!before, plain.isChecked)
-            val navigable = content.findPreference<androidx.preference.SeslSwitchPreferenceScreen>("brief_content_post_follow_through")!!
+            val navigable = content.findPreference<androidx.preference.SeslSwitchPreferenceScreen>("brief_content_tweet_activity")!!
             val selected = navigable.isChecked
             navigable.performClick()
             assertEquals(selected, navigable.isChecked)
             navigable.callChangeListener(!selected)
-            assertEquals(!selected, BriefSettingsStore.contentEnabled(context, com.tjg.twidget.brief.BriefContentCategory.POST_FOLLOW_THROUGH))
+            assertEquals(!selected, BriefSettingsStore.contentEnabled(context, com.tjg.twidget.brief.BriefContentCategory.TWEET_ACTIVITY))
         }
     }
 
@@ -324,7 +324,7 @@ class SettingsNavigationInstrumentedTest {
             assertEquals("settings_theme_system", ordered[1].key)
             assertTrue(ordered[2] is dev.oneuiproject.oneui.preference.InsetPreferenceCategory)
             assertEquals("settings_app_font", ordered[3].key)
-            assertEquals("settings_app_logo", ordered[4].key)
+            assertEquals(listOf("settings_app_icon", "settings_app_logo"), ordered.drop(4).mapNotNull { it.key }.take(2))
             assertNull(screen.findPreference<Preference>("settings_widget_style"))
             assertNull(screen.findPreference<Preference>("settings_widget_opacity"))
             val showsFontTip = BuildVars.DISTRIBUTION.isGithub() && TwidgetFonts.hasSystemOneUiSans
@@ -510,7 +510,7 @@ class SettingsNavigationInstrumentedTest {
         val configuration = android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.GERMAN) }
         val german = context.createConfigurationContext(configuration)
         assertEquals("Daten und Quellen", german.getString(R.string.settings_data_sources))
-        assertEquals("Hauptkonto", german.getString(R.string.settings_main_account))
+        assertEquals("Hauptaccount", german.getString(R.string.settings_main_account))
         assertEquals("Widget-Standardeinstellungen", german.getString(R.string.settings_widget_defaults))
     }
 
@@ -541,7 +541,11 @@ class SettingsNavigationInstrumentedTest {
         onMain {
             val dialog = SettingsLanguage.showLegacyDialog(activity)
             assertEquals(android.widget.ListView.CHOICE_MODE_SINGLE, dialog.listView.choiceMode)
-            assertEquals(3, dialog.listView.adapter.count)
+            val choices = listOf(R.string.language_system, R.string.language_catalan, R.string.language_german,
+                R.string.language_english, R.string.language_spanish, R.string.language_french, R.string.language_dutch,
+                R.string.language_vietnamese)
+            assertEquals(choices.map { activity.getString(it) },
+                (0 until dialog.listView.adapter.count).map { dialog.listView.adapter.getItem(it).toString() })
             dialog.dismiss()
         }
     }

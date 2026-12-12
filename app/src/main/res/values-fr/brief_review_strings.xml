@@ -52,12 +52,12 @@
     <string name="review_error_network">Connexion au fournisseur cloud impossible. Vérifie ta connexion Internet et réessaie.</string>
     <string name="review_error_timeout">La génération de l’avis a pris trop de temps. Réessaie.</string>
     <string name="review_error_service">Ton fournisseur cloud est temporairement indisponible. Réessaie plus tard.</string>
-    <string name="review_error_invalid_response">Gemini a renvoyé un avis inutilisable. Réessaie.</string>
+    <string name="review_error_invalid_response">Ton fournisseur cloud a renvoyé un avis inutilisable. Réessaie.</string>
     <string name="review_error_analytics">Impossible d’actualiser les données de ce tweet. Vérifie ta connexion et ta source de données, puis réessaie.</string>
     <string name="review_error_post_unavailable">Ta source de données n’a pas renvoyé ce tweet dans ses dernières analyses. Un nouvel avis nécessite des mesures à jour. Réessaie après la prochaine actualisation des données.</string>
-    <string name="review_error_invalid_request">Gemini a refusé la demande d’avis. Réessaie. Si le problème persiste, vérifie si une mise à jour de l’application est disponible.</string>
-    <string name="review_error_blocked">Gemini a bloqué cet avis en raison de ses règles de contenu. Réessaie ou choisis un autre tweet.</string>
-    <string name="review_error_output_limit">Gemini s’est arrêté avant de terminer l’avis car sa réponse était trop longue. Réessaie.</string>
+    <string name="review_error_invalid_request">Ton fournisseur cloud a refusé la demande d’avis. Réessaie. Si le problème persiste, vérifie si une mise à jour de l’application est disponible.</string>
+    <string name="review_error_blocked">Ton fournisseur cloud a bloqué cet avis en raison de ses règles de contenu. Réessaie ou choisis un autre tweet.</string>
+    <string name="review_error_output_limit">Ton fournisseur cloud s’est arrêté avant de terminer l’avis car sa réponse était trop longue. Réessaie.</string>
     <string name="review_quoted_tweet">Tweet cité</string>
     <string name="review_quoted_media">Tweet cité · %1$s</string>
     <string name="review_open_quoted_tweet">Ouvrir le tweet cité</string>

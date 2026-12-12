@@ -10,8 +10,11 @@ import androidx.lifecycle.lifecycleScope
 import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.math.BigInteger
@@ -40,30 +43,62 @@ class BriefChatGptActivity : FragmentActivity() {
         }
     }
     private var foregroundReady: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    private var signInJob: Job? = null
+    private var browserLaunched = false
+    private var leftForBrowser = false
+    @Volatile private var callbackReceived = false
+    @Volatile private var listener: ServerSocket? = null
+    @Volatile private var returnSocket: java.net.Socket? = null
+    private var stage = "prepare"
+
     override fun onResume() {
         super.onResume()
         foregroundReady?.complete(Unit)
+        if (leftForBrowser && !callbackReceived) {
+            // A callback already in flight may reach the listener as the browser leaves.
+            lifecycleScope.launch {
+                delay(400)
+                if (!callbackReceived && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    signInJob?.cancel()
+                    closeSockets()
+                    finish()
+                }
+            }
+        }
     }
-    private var listener: ServerSocket? = null
-    private var stage = "prepare"
-    private var returnSocket: java.net.Socket? = null
+
+    override fun onPause() {
+        if (browserLaunched) leftForBrowser = true
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        signIn()
+        signInJob = signIn()
     }
-    override fun onDestroy() { listener?.close(); returnSocket?.close(); super.onDestroy() }
+
+    private fun closeSockets() {
+        runCatching { listener?.close() }
+        runCatching { returnSocket?.close() }
+    }
+
+    override fun onDestroy() {
+        signInJob?.cancel()
+        closeSockets()
+        super.onDestroy()
+    }
     private fun random(): String = ByteArray(32).also { SecureRandom().nextBytes(it) }.let(::encode)
     private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     private fun decode(value: String) = Base64.decode(value, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     private fun signIn() = lifecycleScope.launch {
         try {
-            val account = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 val prefs = BriefOpenAi.prefs(this@BriefChatGptActivity)
                 val host = prefs.getString("host", null) ?: "urn:uuid:${java.util.UUID.randomUUID()}".also { check(prefs.edit().putString("host", it).commit()) }
-                val previous = BriefOpenAi.active(this@BriefChatGptActivity)
+                val previous = BriefOpenAi.active(this@BriefChatGptActivity)?.takeIf(BriefOpenAi::hasSession)
                 val state = random(); val nonce = random(); val verifier = random()
                 val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
-                listener = server; server.soTimeout = 180_000
+                listener = server
                 val redirect = "http://127.0.0.1:${server.localPort}/auth/callback"
                 val params = linkedMapOf("client_id" to (previous?.getString("client_id") ?: "dynamic_agent_client"),
                     "ext_agent_host_id" to host, "response_type" to "code", "redirect_uri" to redirect,
@@ -71,25 +106,37 @@ class BriefChatGptActivity : FragmentActivity() {
                     "resource" to "https://api.openai.com/v1", "state" to state, "nonce" to nonce,
                     "code_challenge_method" to "S256", "code_challenge" to encode(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())))
                 if (previous == null) params["agent_name_hint"] = "Twidget"
-                withContext(Dispatchers.Main) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://auth.openai.com/api/accounts/authorize?${BriefOpenAi.form(params)}"))) }
+                withContext(Dispatchers.Main) {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://auth.openai.com/api/accounts/authorize?${BriefOpenAi.form(params)}")))
+                    browserLaunched = true
+                }
                 stage = "browser_callback"
-                val deadline = System.currentTimeMillis() + 180_000
+                val deadline = android.os.SystemClock.elapsedRealtime() + 180_000
                 var callback: Uri? = null
                 server.use {
-                    while (callback == null && System.currentTimeMillis() < deadline) {
-                        server.accept().let { socket ->
-                            socket.soTimeout = 3000
+                    while (callback == null) {
+                        val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                        if (remaining <= 0) break
+                        server.soTimeout = remaining.toInt()
+                        val socket = server.accept()
+                        returnSocket = socket
+                        try {
+                            socket.soTimeout = minOf(3000, remaining.toInt())
                             val line = socket.getInputStream().bufferedReader().readLine().orEmpty().take(8192)
                             val target = line.split(' ').getOrNull(1).orEmpty()
                             val uri = Uri.parse("http://127.0.0.1$target")
-                            val valid = line.startsWith("GET ") && uri.path == "/auth/callback" && uri.getQueryParameter("state") == state
-                            if (valid) {
+                            if (line.startsWith("GET ") && uri.path == "/auth/callback" && uri.getQueryParameter("state") == state) {
                                 callback = uri
-                                returnSocket = socket
-                            } else {
-                                socket.close()
+                                callbackReceived = true
                             }
-
+                        } catch (error: Exception) {
+                            if (error is kotlinx.coroutines.CancellationException) throw error
+                            // Browsers may preconnect without ever sending a request.
+                        } finally {
+                            if (callback == null) {
+                                runCatching { socket.close() }
+                                returnSocket = null
+                            }
                         }
                     }
                 }
@@ -109,7 +156,7 @@ class BriefChatGptActivity : FragmentActivity() {
                 }
                 respondToBrowser(false, pending = true)
                 stage = "return_to_app"
-                kotlinx.coroutines.withTimeout(60_000L) { foregroundReady!!.await() }
+                BriefOAuthNetwork.awaitReturn(checkNotNull(foregroundReady))
                 awaitingReturn = false
                 stage = "token_exchange"
                 val tokens = BriefOpenAi.token(mapOf("grant_type" to "authorization_code", "client_id" to client,
@@ -120,29 +167,36 @@ class BriefChatGptActivity : FragmentActivity() {
                 stage = "identity_validation"
                 val identity = validateIdentity(tokens.getString("id_token"), client, nonce)
                 if (previous != null) check(identity.getString("sub") == previous.getString("subject"))
-                check(tokens.getString("access_token").isNotBlank() && tokens.getString("refresh_token").isNotBlank())
-                tokens.put("client_id", client).put("subject", identity.getString("sub"))
-                    .put("email", identity.optString("email")).put("expires_at", System.currentTimeMillis() + tokens.getLong("expires_in") * 1000)
+                check(!tokens.nonNullString("access_token").isNullOrBlank() && BriefOpenAi.hasSession(tokens))
+                val account = tokens.put("client_id", client).put("subject", identity.getString("sub"))
+                    .put("email", identity.nonNullString("email")).put("expires_at", System.currentTimeMillis() + tokens.getLong("expires_in") * 1000)
+                stage = "credential_storage"
+                currentCoroutineContext().ensureActive()
+                BriefOpenAi.save(this@BriefChatGptActivity, account, activate = true)
+                BriefStore.resetAi(this@BriefChatGptActivity, com.tjg.twidget.data.TwidgetStore.settings(this@BriefChatGptActivity).username)
             }
-            stage = "credential_storage"
-            BriefOpenAi.save(this@BriefChatGptActivity, account)
-            BriefOpenAi.prefs(this@BriefChatGptActivity).edit().putString("account", account.getString("client_id")).putString("method", "chatgpt").remove("last_sign_in_error").apply()
-            BriefStore.resetAi(this@BriefChatGptActivity, com.tjg.twidget.data.TwidgetStore.settings(this@BriefChatGptActivity).username)
             respondToBrowser(true)
             returnToCaller(true)
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             respondToBrowser(false)
             val http = (error as? HttpTransport.HttpException)?.code
-            val detail = "$stage · ${error.javaClass.simpleName}" + (http?.let { " · HTTP $it" } ?: "")
+            val timedOut = stage == "return_to_app" && error is java.net.SocketTimeoutException
+            val detail = if (timedOut) getString(R.string.brief_sign_in_timeout) else "$stage · ${error.javaClass.simpleName}" + (http?.let { " · HTTP $it" } ?: "")
             android.util.Log.w("BriefOAuth", detail)
             BriefOpenAi.prefs(this@BriefChatGptActivity).edit().putString("last_sign_in_error", detail).apply()
-            val message = if (error is java.net.UnknownHostException)
+            val message = if (timedOut) detail else if (error is java.net.UnknownHostException)
                 getString(R.string.brief_chatgpt_unreachable)
             else getString(R.string.brief_chatgpt_sign_in_error, stage)
             Toast.makeText(this@BriefChatGptActivity, message, Toast.LENGTH_LONG).show()
             returnToCaller(false)
-        } finally { listener?.close(); listener = null; returnSocket?.close(); returnSocket = null; awaitingReturn = false; finish() }
+        } finally {
+            closeSockets()
+            listener = null
+            returnSocket = null
+            awaitingReturn = false
+            finish()
+        }
     }
     private suspend fun respondToBrowser(success: Boolean, pending: Boolean = false) = withContext(Dispatchers.IO) {
         val socket = returnSocket ?: return@withContext
@@ -153,7 +207,7 @@ class BriefChatGptActivity : FragmentActivity() {
                 write(response); flush()
             }
         } catch (_: java.io.IOException) { /* Browser may already have closed the tab. */ }
-        finally { socket.close(); returnSocket = null }
+        finally { runCatching { socket.close() }; returnSocket = null }
     }
     private fun validateIdentity(token: String, client: String, nonce: String): JSONObject {
         val parts = token.split('.'); check(parts.size == 3)

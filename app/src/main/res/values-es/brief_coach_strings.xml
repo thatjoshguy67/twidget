@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">No se pudieron completar los consejos de IA. Puedes reintentarlo o revisar la configuración de IA de Tu resumen. Los datos medidos siguen visibles.</string>
     <string name="coach_ai_stale">Este borrador ha cambiado. Cierra este análisis y vuelve a abrirlo para obtener consejos sobre el texto actual.</string>
     <string name="coach_ai_local_result">Generado con Gemini Nano en este dispositivo. Las explicaciones son posibilidades que puedes poner a prueba.</string>
-    <string name="coach_ai_cloud_result">Generado con Gemini Cloud. Las explicaciones son posibilidades que puedes poner a prueba.</string>
+    <string name="coach_ai_cloud_result">Generado con IA en la nube. Las explicaciones son posibilidades que puedes poner a prueba.</string>
+    <string name="review_generated_by">Generado con %1$s. Las explicaciones son posibilidades que puedes poner a prueba.</string>
+    <string name="brief_credential_error">No se pudieron actualizar tus credenciales. Desbloquea el dispositivo e inténtalo de nuevo.</string>
+    <string name="brief_download_failed">No se pudo descargar el modelo. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="brief_sign_in_timeout">Se agotó el tiempo para iniciar sesión en ChatGPT. Vuelve a Twidget e inténtalo de nuevo.</string>
     <string name="coach_ai_quote">Tu redacción: «%1$s»</string>
     <string name="coach_ai_rewrite">Reescritura sugerida</string>
     <string name="coach_ai_fill_in">Reescritura: completa los datos que faltan</string>

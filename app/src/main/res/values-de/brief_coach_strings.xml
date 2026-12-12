@@ -78,7 +78,11 @@
     <string name="coach_ai_failed">Das KI-Feedback konnte nicht abgeschlossen werden. Versuche es erneut oder prüfe die KI-Einstellungen von Dein Briefing. Die gemessenen Daten bleiben sichtbar.</string>
     <string name="coach_ai_stale">Dieser Entwurf wurde geändert. Schließe diese Ansicht und öffne sie erneut, um Feedback zum aktuellen Text zu erhalten.</string>
     <string name="coach_ai_local_result">Mit Gemini Nano auf diesem Gerät erstellt. Die Erklärungen sind Möglichkeiten zum Testen.</string>
-    <string name="coach_ai_cloud_result">Mit Gemini Cloud erstellt. Die Erklärungen sind Möglichkeiten zum Testen.</string>
+    <string name="coach_ai_cloud_result">Mit Cloud-KI erstellt. Die Erklärungen sind Möglichkeiten zum Testen.</string>
+    <string name="review_generated_by">Mit %1$s erstellt. Die Erklärungen sind Möglichkeiten zum Testen.</string>
+    <string name="brief_credential_error">Die Zugangsdaten konnten nicht aktualisiert werden. Entsperre dein Gerät und versuche es erneut.</string>
+    <string name="brief_download_failed">Der Modelldownload ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="brief_sign_in_timeout">Die Zeit für die ChatGPT-Anmeldung ist abgelaufen. Kehre zu Twidget zurück und versuche es erneut.</string>
     <string name="coach_ai_quote">Deine Formulierung: „%1$s“</string>
     <string name="coach_ai_rewrite">Vorgeschlagene Neufassung</string>
     <string name="coach_ai_fill_in">Neufassung — fehlende Angaben ergänzen</string>

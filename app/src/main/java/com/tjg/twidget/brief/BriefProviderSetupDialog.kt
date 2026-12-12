@@ -22,7 +22,12 @@ internal object BriefProviderSetupDialog {
         GEMINI("gemini", R.string.brief_setup_gemini, R.string.brief_setup_gemini_summary),
     }
 
-    fun show(activity: FragmentActivity, onChatGptSignIn: () -> Unit, onConfigured: () -> Unit): AlertDialog {
+    fun show(
+        activity: FragmentActivity,
+        onChatGptSignIn: () -> Unit,
+        onConfigured: () -> Unit,
+        onApiKeyDialog: (AlertDialog) -> Unit = {},
+    ): AlertDialog {
         // ChatGPT is first and selected by default. Browsing/cancelling never changes the active provider.
         var selected = Source.CHATGPT
         val adapter = object : ArrayAdapter<Source>(activity, android.R.layout.simple_list_item_single_choice, Source.entries.toList()) {
@@ -54,11 +59,12 @@ internal object BriefProviderSetupDialog {
                 if (selected == Source.CHATGPT) {
                     if (!BriefOpenAi.signedIn(activity)) onChatGptSignIn()
                     else {
-                        BriefOpenAi.prefs(activity).edit().putString("method", selected.method).apply()
+                        BriefOpenAi.select(activity, selected.method)
                         onConfigured()
                     }
                 } else {
-                    BriefApiKeyDialog.show(activity, required = true, method = selected.method) { onConfigured() }
+                    val keyDialog = BriefApiKeyDialog.show(activity, required = true, method = selected.method) { onConfigured() }
+                    onApiKeyDialog(keyDialog)
                 }
             }.create()
         dialog.setOnShowListener { BriefApiKeyDialog.styleWindow(activity, dialog) }

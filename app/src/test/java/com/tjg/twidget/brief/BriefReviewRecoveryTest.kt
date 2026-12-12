@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import com.tjg.twidget.analytics.PostSummary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -57,4 +58,16 @@ class BriefReviewRecoveryTest {
         } catch (_: CancellationException) { }
     }
 
+    @Test fun unchangedRankingRetainsTheTimestampAlreadyShown() {
+        val post = PostSummary("https://x.com/example/status/123", "Hello", 10, 1, 0, 0, 0, 1,
+            1, "", "Example", "example", "")
+        val evidence = BriefReviewEvidence(post, emptyList(), emptyList(), 10L, listOf(post), 20L)
+        val saved = subject.copy(post = post, input = subject.input.copy(reviewEvidence = evidence))
+        val displayed = saved.copy(input = saved.input.copy(reviewEvidence = evidence.copy(rankingAt = 30L)))
+
+        assertEquals(displayed, BriefReviewSubjects.withRanking(saved, listOf(post), 40L, displayed))
+        val changed = BriefReviewSubjects.withRanking(saved, emptyList(), 40L, displayed)
+        assertEquals(40L, changed.input.reviewEvidence!!.rankingAt)
+        assertTrue(changed.input.reviewEvidence.rankingPosts.isEmpty())
+    }
 }

@@ -18,12 +18,51 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.tjg.twidget.R
 import com.tjg.twidget.ui.TwidgetFonts
 import java.util.function.Consumer
 
 object BriefApiKeyDialog {
     const val AI_STUDIO_API_KEY_URL = "https://aistudio.google.com/apikey"
+
+    private fun save(activity: FragmentActivity, dialog: AlertDialog, input: EditText, method: String,
+        required: Boolean, original: String, onSaved: (String) -> Unit) {
+        val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        if (!button.isEnabled) return
+        val key = input.text.toString().trim()
+        if (key.isBlank() && required) {
+            input.error = activity.getString(R.string.brief_api_key_required_error)
+            return
+        }
+        button.isEnabled = false
+        input.isEnabled = false
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+        dialog.setCancelable(false)
+        activity.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { BriefOpenAi.saveKey(activity.applicationContext, method, key, original = original) }
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                if (dialog.isShowing) {
+                    dialog.setCancelable(true)
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                    button.isEnabled = true
+                    input.isEnabled = true
+                    input.error = activity.getString(R.string.brief_credential_error)
+                }
+                return@launch
+            }
+            if (dialog.isShowing) {
+                dialog.dismiss()
+                onSaved(key)
+            }
+        }
+    }
 
     fun show(
         activity: FragmentActivity,
@@ -38,30 +77,26 @@ object BriefApiKeyDialog {
                     .setPositiveButton(R.string.brief_chatgpt_continue) { _, _ -> activity.startActivity(Intent(activity, BriefChatGptActivity::class.java)) }
                     .setNegativeButton(android.R.string.cancel, null).show()
             }
+            val original = com.tjg.twidget.data.SecureCredentialStore.read(activity, BriefOpenAi.KEY)
             val input = EditText(activity).apply {
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                setText(com.tjg.twidget.data.SecureCredentialStore.read(activity, BriefOpenAi.KEY))
+                setText(original)
             }
             val dialog = AlertDialog.Builder(activity).setTitle(R.string.brief_setup_openai)
                 .setMessage(R.string.brief_setup_openai_summary)
                 .setView(input).setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.save, null).create()
             dialog.setOnShowListener {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val key = input.text.toString().trim()
-                    if (required && key.isBlank()) input.error = activity.getString(R.string.brief_api_key_required_error)
-                    else {
-                        com.tjg.twidget.data.SecureCredentialStore.write(activity, mapOf(BriefOpenAi.KEY to key))
-                        BriefOpenAi.prefs(activity).edit().putString("method", "key").apply()
-                        onSaved(key); dialog.dismiss()
-                    }
+                    save(activity, dialog, input, "key", required, original, onSaved)
                 }
             }
             dialog.show()
             return dialog
         }
         val content = LayoutInflater.from(activity).inflate(R.layout.dialog_brief_api_key, null)
+        val original = BriefSettingsStore.geminiApiKey(activity)
         val input = content.findViewById<EditText>(R.id.brief_api_key_input).apply {
-            setText(BriefSettingsStore.geminiApiKey(activity))
+            setText(original)
         }
         fun openLink(url: String, error: Int) {
             runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -92,15 +127,7 @@ object BriefApiKeyDialog {
         dialog.setOnShowListener {
             styleWindow(activity, dialog)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val key = input.text?.toString().orEmpty().trim()
-                if (required && key.isBlank()) {
-                    input.error = activity.getString(R.string.brief_api_key_required_error)
-                    return@setOnClickListener
-                }
-                BriefSettingsStore.setCloudApiKey(activity, key)
-                BriefOpenAi.prefs(activity).edit().putString("method", "gemini").apply()
-                onSaved(key)
-                dialog.dismiss()
+                save(activity, dialog, input, "gemini", required, original, onSaved)
             }
         }
         input.setOnEditorActionListener { _, action, _ ->

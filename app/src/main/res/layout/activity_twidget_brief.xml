@@ -149,56 +149,73 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/brief_provider_required"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingStart="36dp"
-        android:paddingEnd="36dp"
+        android:fillViewport="true"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sec"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:id="@+id/brief_provider_required_title"
-            android:text="@string/brief_provider_required_title"
-            android:textColor="@color/oneui_text_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:fontFamily="sec"
-            android:gravity="center"
-            android:id="@+id/brief_provider_required_body"
-            android:text="@string/brief_provider_required_body"
-            android:textColor="@color/brief_loading_status_text"
-            android:textSize="14sp" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/brief_provider_required_action"
-            style="@style/Twidget.WrappingButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/brief_provider_required_action"
-            android:textAllCaps="false"
-            android:theme="@style/OneUI.ContainedPrimaryColorButtonTheme" />
         <LinearLayout
-            android:id="@+id/brief_provider_login"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:gravity="center"
             android:orientation="vertical"
-            android:visibility="gone" />
-    </LinearLayout>
+            android:paddingStart="36dp"
+            android:paddingTop="@dimen/sesl_action_bar_height_with_padding"
+            android:paddingEnd="36dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sec"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:id="@+id/brief_provider_required_title"
+                android:text="@string/brief_provider_required_title"
+                android:textColor="@color/oneui_text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="sec"
+                android:gravity="center"
+                android:id="@+id/brief_provider_required_body"
+                android:text="@string/brief_provider_required_body"
+                android:textColor="@color/brief_loading_status_text"
+                android:textSize="14sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/brief_provider_required_action"
+                style="@style/Twidget.WrappingButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/brief_provider_required_action"
+                android:textAllCaps="false"
+                android:theme="@style/OneUI.ContainedPrimaryColorButtonTheme" />
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/brief_recovery_settings"
+                style="@style/Twidget.WrappingButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/brief_settings_title"
+                android:textAllCaps="false" />
+
+            <LinearLayout
+                android:id="@+id/brief_provider_login"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
         android:id="@+id/brief_loading_container"

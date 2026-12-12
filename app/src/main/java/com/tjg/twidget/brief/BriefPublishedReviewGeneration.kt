@@ -18,7 +18,7 @@ internal class BriefReviewException(val reason: BriefReviewFailure) : Exception(
 /** Viewers share refreshes, including their analytics fetch; closing a page keeps the result. */
 internal object BriefPublishedReviewGeneration {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private data class Running(val language: String, val algorithmVersion: String, val task: Deferred<BriefPublishedReviewAttempt>)
+    private data class Running(val route: BriefProviderConfig, val language: String, val algorithmVersion: String, val forced: Boolean, val task: Deferred<BriefPublishedReviewAttempt>)
     private val running = mutableMapOf<String, Running>()
 
     internal fun isRunning(context: Context, target: BriefReviewTarget): Boolean {
@@ -33,6 +33,7 @@ internal object BriefPublishedReviewGeneration {
         attempt(context, subject, generate = { generate() }).let { if (it.failure == null) it.review else null }
 
     suspend fun attempt(context: Context, subject: BriefReviewSubject, force: Boolean = false,
+        route: BriefProviderConfig = BriefProviderConfig.capture(context, review = true),
         prepare: suspend () -> BriefReviewSubject = { subject },
         generate: suspend (BriefReviewSubject) -> BriefCoachGeneration): BriefPublishedReviewAttempt {
         val app = context.applicationContext
@@ -45,11 +46,11 @@ internal object BriefPublishedReviewGeneration {
         val key = "${target.username.lowercase(java.util.Locale.US)}|$generation|${BriefPublishedReviewStore.postId(target.postUrl.orEmpty())}"
         val task = synchronized(running) {
             val previous = running[key]
-            previous?.takeIf { it.language.equals(language, ignoreCase = true) && it.algorithmVersion == algorithmVersion }?.task ?: scope.async(start = CoroutineStart.LAZY) {
+            previous?.takeIf { it.route == route && it.language.equals(language, ignoreCase = true) && it.algorithmVersion == algorithmVersion && (!force || it.forced) }?.task ?: scope.async(start = CoroutineStart.LAZY) {
                 val saved = BriefPublishedReviewStore.read(app, target)
                 // A completed replacement between lookup and joining satisfies this request too.
-                if (saved != null && saved.result.algorithmVersion == algorithmVersion && BriefReviewFreshness.matchesLanguage(saved, language) &&
-                    (saved.savedAt != before?.savedAt || (!force && BriefReviewFreshness.isFresh(saved)))) {
+                if (!force && saved != null && saved.result.algorithmVersion == algorithmVersion && BriefReviewFreshness.matchesLanguage(saved, language) &&
+                    (saved.savedAt != before?.savedAt || BriefReviewFreshness.isFresh(saved))) {
                     BriefPublishedReviewAttempt(saved)
                 } else try {
                     val current = prepare()
@@ -66,6 +67,7 @@ internal object BriefPublishedReviewGeneration {
                     if (result is BriefCoachGeneration.Success) {
                         val updated = synchronized(running) {
                             coroutine.ensureActive()
+                            if (!route.isCurrent(app)) return@async BriefPublishedReviewAttempt(saved, BriefReviewFailure.UNKNOWN)
                             BriefPublishedReviewStore.save(app, current, result, generation, saved?.savedAt)
                         }
                         BriefPublishedReviewAttempt(updated, if (updated == null) BriefReviewFailure.POST_UNAVAILABLE else null)
@@ -75,7 +77,7 @@ internal object BriefPublishedReviewGeneration {
                     BriefPublishedReviewAttempt(saved, (error as? BriefReviewException)?.reason ?: reviewFailure(error))
                 }
             }.also { task ->
-                running[key] = Running(language, algorithmVersion, task)
+                running[key] = Running(route, language, algorithmVersion, force, task)
                 previous?.task?.cancel()
                 task.invokeOnCompletion { synchronized(running) { if (running[key]?.task === task) running.remove(key) } }
             }

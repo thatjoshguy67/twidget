@@ -2,6 +2,7 @@ package com.tjg.twidget.brief
 
 import android.content.Context
 import com.tjg.twidget.R
+import com.tjg.twidget.data.TwidgetStore
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,12 +13,17 @@ object BriefStore {
     const val EXTRA_USERNAME = "username"
 
     fun read(context: Context, username: String): BriefSnapshot? {
-        val raw = prefs(context).getString(key(username), null) ?: return null
-        return runCatching { decode(JSONObject(raw)) }.getOrNull()
+        val (raw, generation) = synchronized(TwidgetStore) {
+            val account = TwidgetStore.canonicalAccount(context, username)
+            val value = prefs(context).getString(key(account), null) ?: return null
+            value to TwidgetStore.accountGeneration(context, account)
+        }
+        return runCatching { decode(JSONObject(raw)).copy(accountGeneration = generation) }.getOrNull()
     }
 
     fun write(context: Context, snapshot: BriefSnapshot, overview: BriefSnapshot? = null) {
-        synchronized(com.tjg.twidget.data.TwidgetStore) {
+        synchronized(TwidgetStore) {
+            if (!snapshot.isCurrentAccount(context)) return
             val account = com.tjg.twidget.data.TwidgetStore.canonicalAccount(context, snapshot.username)
             val previous = prefs(context).getString(key(snapshot.username), null)
                 ?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -71,6 +77,12 @@ object BriefStore {
         val remembered = readPresentation(root)
         fun usable(value: BriefPresentation): Boolean = value.matches(strings, content) &&
             (current == null || value.matchesFollowerFacts(current))
+        // A retry clears generated fields, but the last display copy is still safe
+        // when the measured inputs, language, account and provider all match.
+        if (current != null && !current.summaryGenerated && current.summaryEvidenceKey.isNotBlank() &&
+            remembered != null && remembered.evidenceKey == current.summaryEvidenceKey && usable(remembered)) {
+            return remembered
+        }
         if (source != null && source.username.trim().trimStart('@').equals(account, true)) {
             BriefPresentation.from(source, strings, content)?.takeIf { it.matches(strings, content) }?.let { return it }
             // Keep successful prose through provider failures only while its measured
@@ -141,7 +153,7 @@ object BriefStore {
     internal fun cachedRun(context: Context, source: BriefSnapshot): BriefSnapshot? {
         val root = prefs(context).getString(key(source.username), null)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
-        return BriefRunCache.find(recentRuns(root), source, BriefSettingsStore.provider(context), BriefStrings.from(context))
+        return BriefRunCache.find(recentRuns(root).map { it.copy(accountGeneration = source.accountGeneration) }, source, BriefSettingsStore.provider(context), BriefStrings.from(context))
     }
 
     private fun recentRuns(root: JSONObject?): List<BriefSnapshot> = buildList {
@@ -153,24 +165,32 @@ object BriefStore {
         }
     }
 
-    fun resetAi(context: Context, username: String) {
-        synchronized(com.tjg.twidget.data.TwidgetStore) {
-            read(context, username)?.let { snapshot ->
-                write(
-                    context,
-                    snapshot.copy(
-                        providerUsed = BriefProviderUsed.TEMPLATE,
-                        providerMessage = context.getString(R.string.brief_provider_note_template),
-                        aiGeneratedAt = 0L,
-                        summaryGenerated = false,
-                        summaryGeneratedAt = 0L,
-                        cards = snapshot.cards.map { it.copy(narrativeGenerated = false, narrativeGeneratedAt = 0L) },
-                        headline = "",
-                        subheading = "",
-                        shortDescription = "",
-                    ),
-                )
-            }
+    fun resetAi(context: Context, username: String, generation: Long = TwidgetStore.accountGeneration(context, username)) {
+        synchronized(TwidgetStore) {
+            if (!TwidgetStore.isCurrentAccount(context, username, generation)) return
+            val storage = prefs(context)
+            val accountKey = key(username)
+            val previous = storage.getString(accountKey, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
+            resetAiState(previous, context.getString(R.string.brief_provider_note_template))
+            storage.edit().putString(accountKey, previous.toString()).apply()
+        }
+    }
+
+    internal fun resetAiState(root: JSONObject, providerMessage: String) {
+        root.remove("overviewGeneratedAt")
+        root.remove("overviewGenerationScope")
+        root.remove("recentRuns")
+        root.put("providerUsed", BriefProviderUsed.TEMPLATE.name)
+            .put("providerMessage", providerMessage)
+            .put("aiGeneratedAt", 0L)
+            .put("summaryGenerated", false)
+            .put("summaryGeneratedAt", 0L)
+            .put("headline", "")
+            .put("subheading", "")
+            .put("shortDescription", "")
+        val cards = root.optJSONArray("cards") ?: return
+        for (i in 0 until cards.length()) {
+            cards.optJSONObject(i)?.put("narrativeGenerated", false)?.put("narrativeGeneratedAt", 0L)
         }
     }
 

@@ -50,8 +50,11 @@ object BriefSettingsStore {
     fun provider(context: Context): BriefProviderMode =
         BriefProviderMode.fromStorageId(prefs(context).getString(KEY_PROVIDER, null))
 
-    fun setProvider(context: Context, provider: BriefProviderMode) {
-        prefs(context).edit().putString(KEY_PROVIDER, provider.storageId).apply()
+    internal fun modeRevision(context: Context) = prefs(context).getLong("mode_revision", 0L)
+
+    @Synchronized fun setProvider(context: Context, provider: BriefProviderMode) {
+        if (provider != this.provider(context)) prefs(context).edit().putString(KEY_PROVIDER, provider.storageId)
+            .putLong("mode_revision", modeRevision(context) + 1L).apply()
     }
 
     fun contentEnabled(context: Context, category: BriefContentCategory): Boolean =
@@ -85,14 +88,18 @@ object BriefSettingsStore {
         "${it.storageId}:${contentEnabled(context, it)}"
     }
 
-    fun cloudApiKey(context: Context): String =
-        if (BriefOpenAi.method(context) == "gemini") geminiApiKey(context) else BriefOpenAi.configured(context)
+    fun cloudConfigured(context: Context): Boolean = when (BriefOpenAi.method(context)) {
+        "gemini" -> geminiApiKey(context).isNotBlank()
+        "chatgpt" -> BriefOpenAi.signedIn(context)
+        "key" -> SecureCredentialStore.read(context, BriefOpenAi.KEY).isNotBlank()
+        else -> false
+    }
 
     fun geminiApiKey(context: Context): String =
         SecureCredentialStore.read(context, SecureCredentialStore.GEMINI_API_KEY)
 
     fun setCloudApiKey(context: Context, apiKey: String) {
-        SecureCredentialStore.write(context, mapOf(SecureCredentialStore.GEMINI_API_KEY to apiKey))
+        BriefOpenAi.saveKey(context, "gemini", apiKey, select = false)
     }
 
     private fun prefs(context: Context) =

@@ -66,6 +66,7 @@ import java.text.NumberFormat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -111,12 +112,21 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var localStatus = BriefLocalStatus.UNAVAILABLE
     private var debugScenario: BriefDebugScenario = BriefDebugScenario.REAL
     private var entryCelebrationPlayed = false
+    private var accountGeneration = 0L
+
+    private fun currentAccount(): Boolean {
+        if (TwidgetStore.isCurrentAccount(this, username, accountGeneration) &&
+            TwidgetStore.settings(this).username.trim().trimStart('@').equals(username, true)) return true
+        finish()
+        return false
+    }
+
     private var reloadOnResume = false
-    private var checkContentOnResume = false
+    private var settingsRoute: BriefProviderConfig? = null
+    private var loginDismissed = false
     private var entranceSections: List<View> = emptyList()
     private val cardEntranceAnimations = mutableListOf<AnimatorSet>()
     private var entranceInProgress = false
-    private var loginDismissed = false
     private var cachedEntrance = false
     private var entranceStarted = false
     private var entranceGeneration = 0
@@ -125,17 +135,19 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private val loadingStatusDisappearInterpolator = PathInterpolator(0.42f, 0f, 1f, 1f)
     private var providerSetupRequired = false
     private var apiKeyPromptShown = false
+    private var providerDialog: AlertDialog? = null
     private var apiKeyDialog: AlertDialog? = null
+    private var loadJob: kotlinx.coroutines.Job? = null
     private val savedBackdropPreview get() = TwidgetStore.debugMenuUnlocked(this) &&
         intent.getBooleanExtra(BriefBackdropDebug.EXTRA_SAVED_PREVIEW, false)
 
     private val providerSignIn = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK && BriefSettingsStore.cloudApiKey(this).isNotBlank()) providerConfigured()
+        if (result.resultCode == RESULT_OK && BriefSettingsStore.cloudConfigured(this)) providerConfigured()
     }
 
     private fun providerConfigured() {
-        BriefSettingsStore.setProvider(this, BriefProviderMode.AUTO)
-        BriefStore.resetAi(this, username)
+        if (!currentAccount()) return
+        BriefStore.resetAi(this, username, accountGeneration)
         providerSetupRequired = false
         loadBrief(forceEngine = true, forceAi = true, showSpinner = true, animateOnComplete = true)
     }
@@ -143,7 +155,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = BriefBackdropDebug.nightMode(this)
         super.onCreate(savedInstanceState)
-        loginDismissed = savedInstanceState?.getBoolean("login_dismissed") ?: false
         setContentView(R.layout.activity_twidget_brief)
         findViewById<View>(R.id.brief_root).addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) view.post { reflowForViewport() }
@@ -154,6 +165,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         backgroundEntryProgress = savedInstanceState?.getFloat("brief_background_entry") ?: 0f
         username = intent.getStringExtra(EXTRA_USERNAME).orEmpty().trim().trimStart('@')
             .ifBlank { TwidgetStore.settings(this).username }
+        accountGeneration = TwidgetStore.accountGeneration(this, username)
         val defaultAccount = TwidgetStore.settings(this).username.trim().trimStart('@')
         if (username.isBlank() || !username.equals(defaultAccount, ignoreCase = true)) {
             finish()
@@ -164,6 +176,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 intent.getStringExtra(EXTRA_DEBUG_SCENARIO),
             )
         }
+        loginDismissed = savedInstanceState?.getBoolean("login_dismissed") ?: false
         entryCelebrationPlayed = savedInstanceState?.getBoolean("brief_entry_celebration_played") ?: false
         apiKeyPromptShown = intent.getBooleanExtra(EXTRA_API_KEY_PROMPT_SHOWN, false)
         if (debugScenario == BriefDebugScenario.REAL && !savedBackdropPreview) BriefSettingsStore.setEnabled(this, true)
@@ -226,19 +239,19 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         val contentChanged = debugScenario == BriefDebugScenario.REAL &&
             BriefSettingsStore.contentRegenerationPending(this)
         val forceRefresh = intent.getBooleanExtra(EXTRA_FORCE_REFRESH, false)
-        lifecycleScope.launch {
+        loadJob = lifecycleScope.launch {
             val initial = withContext(Dispatchers.IO) {
                 val source = BriefEngine.rebuild(this@TwidgetBriefActivity, username)
                 Triple(source, BriefStore.presentation(this@TwidgetBriefActivity, username, source),
                     AnalyticsClient.cached(this@TwidgetBriefActivity, username))
             }
-            val cached = if (!forceRefresh && debugScenario == BriefDebugScenario.REAL &&
+            if (!currentAccount()) return@launch
+            val cached = if (!forceRefresh && !contentChanged && debugScenario == BriefDebugScenario.REAL &&
                 ((initial.first.hasGeneratedNarrative || canUpdateIncrementally(initial.first)) &&
                 BriefRunCache.providerMatches(BriefSettingsStore.provider(this@TwidgetBriefActivity), initial.first.providerUsed) ||
                     BriefGenerationCadence.isCovered(this@TwidgetBriefActivity, initial.first)))
                 initial.first to initial.third else null
             if (cached != null) {
-                if (contentChanged) BriefSettingsStore.clearContentRegenerationPending(this@TwidgetBriefActivity)
                 render(cached.first, cached.second)
                 prepareBriefEntrance(cached = true)
                 setLoading(false)
@@ -294,7 +307,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             try {
                 val remembered = withContext(Dispatchers.IO) { BriefStore.presentation(this@TwidgetBriefActivity, username) }
                 remembered?.let { showRememberedPresentation(it); setLoading(true) }
-                val generation = BriefLaunchGeneration.current(username)
+                val generation = BriefLaunchGeneration.current(this@TwidgetBriefActivity, username)
                     ?: BriefLaunchGeneration.start(
                         this@TwidgetBriefActivity,
                         username,
@@ -307,6 +320,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     }
                     BriefAiResult(source, BriefLocalStatus.UNAVAILABLE)
                 }
+                if (!currentAccount()) return@launch
                 localStatus = result.localStatus
                 if (canUpdateIncrementally(result.snapshot) && result.snapshot != renderedSnapshot) render(result.snapshot)
                 if (showProviderSetupIfRequired(result, allowCovered = true)) return@launch
@@ -314,14 +328,17 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 prepareBriefEntrance()
                 entrancePrepared = true
             } finally {
-                setLoading(false)
-                if (entrancePrepared) startPreparedBriefEntrance()
+                if (isActive) {
+                    setLoading(false)
+                    if (entrancePrepared) startPreparedBriefEntrance()
+                }
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing || !currentAccount()) return
         val backdropMode = BriefBackdropDebug.nightMode(this)
         if (delegate.localNightMode != backdropMode) {
             delegate.localNightMode = backdropMode
@@ -351,17 +368,18 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             )
             return
         }
-        if (checkContentOnResume) {
-            checkContentOnResume = false
+        settingsRoute?.let { before ->
+            settingsRoute = null
+            val providerChanged = !before.isCurrent(this)
             val contentChanged = debugScenario == BriefDebugScenario.REAL &&
                 BriefSettingsStore.contentRegenerationPending(this)
-            if (contentChanged) {
+            if (contentChanged || providerChanged) {
                 loadBrief(
                     forceEngine = true,
-                    forceAi = false,
+                    forceAi = providerChanged,
                     showSpinner = true,
                     animateOnComplete = true,
-                    clearContentPendingOnSuccess = true,
+                    clearContentPendingOnSuccess = contentChanged,
                 )
             } else {
                 renderedSnapshot?.let { render(it) }
@@ -379,13 +397,14 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         clearContentPendingOnSuccess: Boolean = false,
     ) {
         if (savedBackdropPreview) return
-        lifecycleScope.launch {
+        loadJob?.cancel()
+        loadJob = lifecycleScope.launch {
             var entrancePrepared = false
             if (showSpinner || forceAi) setLoading(true)
             try {
                 val source = withContext(Dispatchers.IO) {
                     if (forceAi) {
-                        BriefStore.resetAi(this@TwidgetBriefActivity, username)
+                        BriefStore.resetAi(this@TwidgetBriefActivity, username, accountGeneration)
                     }
                     debugScenario.snapshot(
                         this@TwidgetBriefActivity,
@@ -396,6 +415,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                         ),
                     )
                 }
+                if (!currentAccount()) return@launch
                 val ready = !forceAi && (BriefGenerationCadence.isCovered(this@TwidgetBriefActivity, source) ||
                     source.hasGeneratedNarrative && BriefAiCachePolicy.isFresh(source) &&
                     BriefRunCache.providerMatches(BriefSettingsStore.provider(this@TwidgetBriefActivity), source.providerUsed))
@@ -424,11 +444,14 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 } else {
                     BriefAiResult(source, if (source.providerUsed == BriefProviderUsed.LOCAL) BriefLocalStatus.AVAILABLE else BriefLocalStatus.UNAVAILABLE)
                 }
+                if (!currentAccount()) return@launch
                 localStatus = result.localStatus
                 if (canUpdateIncrementally(result.snapshot) && result.snapshot != renderedSnapshot) render(result.snapshot)
                 if (showProviderSetupIfRequired(result, allowCovered = !forceAi)) return@launch
                 if (result.snapshot != (pendingEntranceRender?.first ?: renderedSnapshot)) render(result.snapshot)
-                if (clearContentPendingOnSuccess) {
+                if (clearContentPendingOnSuccess && result.snapshot.hasGeneratedNarrative &&
+                    result.snapshot.contentSettingsFingerprint == BriefSettingsStore.contentFingerprint(this@TwidgetBriefActivity) &&
+                    BriefAiCachePolicy.isFresh(result.snapshot)) {
                     BriefSettingsStore.clearContentRegenerationPending(this@TwidgetBriefActivity)
                 }
                 if (animateOnComplete && renderedSnapshot != null) {
@@ -436,8 +459,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     entrancePrepared = true
                 }
             } finally {
-                setLoading(false)
-                if (entrancePrepared) startPreparedBriefEntrance()
+                if (isActive) {
+                    setLoading(false)
+                    if (entrancePrepared) startPreparedBriefEntrance()
+                }
             }
         }
     }
@@ -460,11 +485,11 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("login_dismissed", loginDismissed)
         outState.putBoolean("brief_entry_celebration_played", entryCelebrationPlayed)
         outState.putFloat("brief_background_unlock", backgroundUnlockProgress)
         outState.putBoolean("brief_background_unlock_started", backgroundUnlockStarted)
         outState.putFloat("brief_background_entry", backgroundEntryProgress)
-        outState.putBoolean("login_dismissed", loginDismissed)
         super.onSaveInstanceState(outState)
     }
 
@@ -474,6 +499,8 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         pendingEntranceRender = null
         cardEntranceAnimations.forEach { it.cancel() }
         cardEntranceAnimations.clear()
+        providerDialog?.dismiss()
+        providerDialog = null
         apiKeyDialog?.dismiss()
         apiKeyDialog = null
         stopLoadingStatusRotation()
@@ -490,7 +517,8 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         syncChatGptLoginCards()
     }
 
-    private fun showLoginCard() = !loginDismissed && BriefChatGptLinkCard.shouldShow(this)
+    private fun showLoginCard() = !loginDismissed && BriefSettingsStore.provider(this) != BriefProviderMode.LOCAL &&
+        BriefChatGptLinkCard.shouldShow(this)
 
     private fun chatGptLoginCard(): View = BriefChatGptLinkCard.create(this, onDismiss = {
         loginDismissed = true
@@ -632,7 +660,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
 
     private fun bindChrome() {
         val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_scroll)
-        applyEdgeToEdgeInsets(findViewById(R.id.brief_root)) { bottom -> BriefPageChrome.navigationInset(scroll, bottom) }
+        applyEdgeToEdgeInsets(findViewById(R.id.brief_root)) { bottom ->
+            BriefPageChrome.navigationInset(scroll, bottom)
+            BriefPageChrome.navigationInset(findViewById(R.id.brief_provider_required), bottom)
+        }
         scroll.seslSetFadingEdgeEnabled(false)
         scroll.setOnScrollChangeListener(androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, y, _, oldY ->
             if (entranceInProgress && y != oldY) finishBriefEntrance()
@@ -644,9 +675,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body).typeface =
             TwidgetFonts.forApp(this, 400)
         findViewById<TextView>(R.id.brief_footer_account).text = "@$username"
-        findViewById<View>(R.id.brief_provider_required_action).setOnClickListener {
-            showRequiredApiKeyDialog()
-        }
+        findViewById<View>(R.id.brief_recovery_settings).setOnClickListener { openBriefSettings() }
         findViewById<ImageButton>(R.id.brief_footer_info).apply {
             setImageDrawable(AppCompatResources.getDrawable(context, OneUiIconR.drawable.ic_oui_info_outline))
             imageTintList = tint
@@ -655,13 +684,13 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         findViewById<ImageButton>(R.id.brief_footer_settings).apply {
             setImageDrawable(AppCompatResources.getDrawable(context, OneUiIconR.drawable.ic_oui_settings_outline))
             imageTintList = tint
-            setOnClickListener {
-                checkContentOnResume = true
-                startRightSidePopOverActivity(
-                    Intent(this@TwidgetBriefActivity, BriefSettingsActivity::class.java),
-                )
-            }
+            setOnClickListener { openBriefSettings() }
         }
+    }
+
+    private fun openBriefSettings() {
+        settingsRoute = BriefProviderConfig.capture(this)
+        startRightSidePopOverActivity(Intent(this, BriefSettingsActivity::class.java))
     }
 
     private fun showProviderSetupIfRequired(result: BriefAiResult, allowCovered: Boolean = false): Boolean {
@@ -669,26 +698,46 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             providerSetupRequired = false
             return false
         }
-        val required = debugScenario == BriefDebugScenario.REAL && !result.snapshot.hasGeneratedNarrative && briefRequiresApiKey(
+        val mode = BriefSettingsStore.provider(this)
+        val local = mode != BriefProviderMode.CLOUD
+        val download = local && result.localStatus == BriefLocalStatus.DOWNLOADABLE
+        val required = mode != BriefProviderMode.LOCAL && debugScenario == BriefDebugScenario.REAL &&
+            !result.snapshot.hasGeneratedNarrative && briefRequiresApiKey(
             result.localStatus,
-            BriefSettingsStore.cloudApiKey(this),
+            BriefSettingsStore.cloudConfigured(this),
         )
         val generationFailed = debugScenario == BriefDebugScenario.REAL && !result.snapshot.hasGeneratedNarrative
         providerSetupRequired = required || generationFailed
         if (!providerSetupRequired) return false
         val remembered = BriefStore.presentation(this, username, result.snapshot)
         if (remembered != null && visiblePresentation == null) showRememberedPresentation(remembered)
+        val body = when {
+            required -> R.string.brief_provider_required_body
+            result.cloudFailure in setOf(R.string.review_error_authentication, R.string.review_error_quota,
+                R.string.review_error_network, R.string.review_error_service) -> requireNotNull(result.cloudFailure)
+            download -> R.string.brief_provider_note_nano_downloadable
+            local && result.localStatus == BriefLocalStatus.DOWNLOADING -> R.string.brief_provider_note_nano_downloading
+            mode == BriefProviderMode.LOCAL -> if (result.localStatus == BriefLocalStatus.UNAVAILABLE)
+                R.string.brief_provider_note_nano_unavailable else R.string.brief_provider_note_nano_failed
+            else -> R.string.brief_generation_failed_body
+        }
         listOf(R.id.brief_provider_required_title, R.id.brief_refresh_error_title).forEach { id ->
             findViewById<TextView>(id).setText(if (required) R.string.brief_provider_required_title else R.string.brief_generation_failed_title)
         }
         listOf(R.id.brief_provider_required_body, R.id.brief_refresh_error_body).forEach { id ->
-            findViewById<TextView>(id).setText(if (required) R.string.brief_provider_required_body else R.string.brief_generation_failed_body)
+            findViewById<TextView>(id).setText(body)
         }
         listOf(R.id.brief_provider_required_action, R.id.brief_refresh_error_action).forEach { id ->
             findViewById<TextView>(id).apply {
-                setText(if (required) R.string.brief_provider_required_action else R.string.brief_generation_retry)
+                setText(when {
+                    required -> R.string.brief_provider_required_action
+                    download -> R.string.brief_prepare_local
+                    else -> R.string.brief_generation_retry
+                })
                 setOnClickListener {
-                    if (required) showRequiredApiKeyDialog() else {
+                    if (download) downloadLocalModel()
+                    else if (required) showRequiredApiKeyDialog()
+                    else {
                         providerSetupRequired = false
                         val incremental = renderedSnapshot?.let(::canUpdateIncrementally) == true
                         loadBrief(forceEngine = true, forceAi = !incremental, showSpinner = !incremental)
@@ -706,12 +755,16 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     }
 
     private fun showRequiredApiKeyDialog() {
-        if (apiKeyDialog?.isShowing == true) return
-        apiKeyDialog = BriefProviderSetupDialog.show(this,
+        if (providerDialog?.isShowing == true || apiKeyDialog?.isShowing == true) return
+        providerDialog = BriefProviderSetupDialog.show(this,
             onChatGptSignIn = { providerSignIn.launch(BriefChatGptActivity.forSetup(this)) },
             onConfigured = ::providerConfigured,
+            onApiKeyDialog = { keyDialog ->
+                apiKeyDialog = keyDialog
+                keyDialog.setOnDismissListener { apiKeyDialog = null }
+            },
         ).also { dialog ->
-            dialog.setOnDismissListener { apiKeyDialog = null }
+            dialog.setOnDismissListener { providerDialog = null }
         }
     }
 
@@ -1301,25 +1354,27 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     }
 
     private fun downloadLocalModel() {
-        lifecycleScope.launch {
+        if (loadingBrief) return
+        loadJob = lifecycleScope.launch {
             setLoading(true)
-            var entrancePrepared = false
-            try {
-                localStatus = BriefLocalStatus.DOWNLOADING
-                val downloaded = BriefAiCoordinator.downloadLocalModel(this@TwidgetBriefActivity) { }
-                if (!downloaded) {
-                    localStatus = BriefLocalStatus.DOWNLOADABLE
-                    return@launch
+            stopLoadingStatusRotation()
+            val status = findViewById<TextView>(R.id.brief_loading_status)
+            status.setText(R.string.brief_provider_note_nano_downloading)
+            localStatus = BriefLocalStatus.DOWNLOADING
+            val downloaded = BriefAiCoordinator.downloadLocalModel(this@TwidgetBriefActivity) { progress ->
+                runOnUiThread { if (isActive && localStatus == BriefLocalStatus.DOWNLOADING) status.text = progress }
+            }
+            if (!currentAccount()) return@launch
+            if (downloaded) {
+                loadBrief(forceEngine = true, forceAi = true, showSpinner = true)
+            } else {
+                localStatus = BriefLocalStatus.DOWNLOADABLE
+                listOf(R.id.brief_provider_required_body, R.id.brief_refresh_error_body).forEach {
+                    findViewById<TextView>(it).setText(R.string.brief_download_failed)
                 }
-                val source = BriefStore.read(this@TwidgetBriefActivity, username) ?: return@launch
-                val result = BriefAiCoordinator.enrich(this@TwidgetBriefActivity, source, force = true)
-                localStatus = result.localStatus
-                render(result.snapshot)
-                prepareBriefEntrance()
-                entrancePrepared = true
-            } finally {
                 setLoading(false)
-                if (entrancePrepared) startPreparedBriefEntrance()
+                android.widget.Toast.makeText(this@TwidgetBriefActivity, R.string.brief_download_failed,
+                    android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -52,7 +52,7 @@ class BriefApiKeyDialogInstrumentedTest {
                     instrumentation.waitForIdleSync()
                     lateinit var dialog: AlertDialog
                     scenario.onActivity { activity ->
-                        dialog = BriefApiKeyDialog.show(activity, required = false) { fail("Layout check must not save") }
+                        dialog = BriefApiKeyDialog.show(activity, required = false, method = "gemini") { fail("Layout check must not save") }
                         dialog.findViewById<EditText>(R.id.brief_api_key_input)!!.setText("example-api-key-for-layout-only")
                     }
                     instrumentation.waitForIdleSync()
@@ -68,7 +68,7 @@ class BriefApiKeyDialogInstrumentedTest {
                         assertEquals(dialog.context.getColor(R.color.oneui_text_primary), dialog.getButton(AlertDialog.BUTTON_POSITIVE).currentTextColor)
                         if (language == "de") {
                             assertTrue(message.toString().contains("Datenschutzerklärung"))
-                            assertTrue(message.toString().contains("dein Briefing"))
+                            assertTrue(message.toString().contains("deinen Brief"))
                             assertEquals("Speichern", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
                             assertEquals("Abbrechen", dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString())
                             assertTrue(dialog.findViewById<TextView>(R.id.brief_api_key_link)!!.text.toString().startsWith("Hier tippen"))
@@ -102,7 +102,12 @@ class BriefApiKeyDialogInstrumentedTest {
             }
         } finally {
             instrumentation.runOnMainSync {
-                AppCompatDelegate.setApplicationLocales(originalLocales)
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    context.getSystemService(android.app.LocaleManager::class.java).applicationLocales =
+                        android.os.LocaleList.forLanguageTags(originalLocales.toLanguageTags())
+                } else {
+                    AppCompatDelegate.setApplicationLocales(originalLocales)
+                }
                 AppAppearance.setFont(context, originalFont)
                 AppAppearance.setMode(context, originalMode)
             }
@@ -110,7 +115,7 @@ class BriefApiKeyDialogInstrumentedTest {
     }
 
     @Test fun keyboardDoneValidatesRequiredKeyAndCancelDoesNotChangeCredentials() {
-        val original = BriefSettingsStore.cloudApiKey(context)
+        val original = BriefSettingsStore.geminiApiKey(context)
         ActivityScenario.launch(BriefSettingsActivity::class.java).use { scenario ->
             lateinit var dialog: AlertDialog
             scenario.onActivity { activity ->
@@ -124,7 +129,7 @@ class BriefApiKeyDialogInstrumentedTest {
                 assertTrue(dialog.isShowing)
                 assertNotNull(input.error)
                 dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-                assertEquals(original, BriefSettingsStore.cloudApiKey(context))
+                assertEquals(original, BriefSettingsStore.geminiApiKey(context))
             }
         }
     }
@@ -142,12 +147,19 @@ class BriefApiKeyDialogInstrumentedTest {
 
     private fun saveImage(dialog: AlertDialog, name: String) {
         val bounds = Rect()
-        instrumentation.runOnMainSync {
-            val view = dialog.window!!.decorView
-            val position = IntArray(2)
-            view.getLocationOnScreen(position)
-            bounds.set(position[0], position[1], position[0] + view.width, position[1] + view.height)
+        val deadline = android.os.SystemClock.uptimeMillis() + 5_000
+        while (bounds.isEmpty && android.os.SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync {
+                val view = dialog.window!!.decorView
+                if (view.isLaidOut && !view.isLayoutRequested) {
+                    val position = IntArray(2)
+                    view.getLocationOnScreen(position)
+                    bounds.set(position[0], position[1], position[0] + view.width, position[1] + view.height)
+                }
+            }
+            if (bounds.isEmpty) android.os.SystemClock.sleep(20)
         }
+        assertFalse("Dialog has completed layout", bounds.isEmpty)
         // Capture the composed window: background blur cannot draw into a software Canvas.
         val screenshot = instrumentation.uiAutomation.takeScreenshot()
         val bitmap = Bitmap.createBitmap(screenshot, bounds.left, bounds.top, bounds.width(), bounds.height())

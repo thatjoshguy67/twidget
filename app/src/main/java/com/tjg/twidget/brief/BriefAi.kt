@@ -15,8 +15,12 @@ import com.google.mlkit.genai.prompt.modelConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.widget.TwidgetBriefWidget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,8 +30,8 @@ import java.util.Locale
 
 enum class BriefLocalStatus { AVAILABLE, DOWNLOADABLE, DOWNLOADING, UNAVAILABLE }
 
-internal fun briefRequiresApiKey(localStatus: BriefLocalStatus, cloudApiKey: String): Boolean =
-    localStatus == BriefLocalStatus.UNAVAILABLE && cloudApiKey.isBlank()
+internal fun briefRequiresApiKey(localStatus: BriefLocalStatus, cloudConfigured: Boolean): Boolean =
+    localStatus == BriefLocalStatus.UNAVAILABLE && !cloudConfigured
 
 enum class BriefNanoModelMode(val storageId: String, val label: String) {
     AUTO_STABLE("auto_stable", "Auto · All available models"),
@@ -58,6 +62,7 @@ enum class BriefNanoModelMode(val storageId: String, val label: String) {
 data class BriefAiResult(
     val snapshot: BriefSnapshot,
     val localStatus: BriefLocalStatus,
+    internal val cloudFailure: Int? = null,
 )
 
 data class BriefAiDiagnostics(
@@ -110,11 +115,12 @@ object BriefAiCoordinator {
     private val generationMutex = Mutex()
     private val reviewMutex = Mutex()
 
-    internal suspend fun coach(context: Context, input: BriefCoachInput): BriefCoachGeneration =
+    internal suspend fun coach(context: Context, input: BriefCoachInput,
+        route: BriefProviderConfig = BriefProviderConfig.capture(context, review = true)): BriefCoachGeneration =
         withContext(Dispatchers.IO) {
             kotlinx.coroutines.withTimeoutOrNull(90_000L) { reviewMutex.withLock {
-                BriefReviewPolicy.generate(BriefSettingsStore.provider(context), BriefSettingsStore.cloudApiKey(context).isNotBlank()) {
-                    BriefCoachAiRunner.generate(context, input, cloud = true, allowCloudFallback = false)
+                BriefReviewPolicy.generate(BriefSettingsStore.provider(context), BriefSettingsStore.cloudConfigured(context)) {
+                    BriefCoachAiRunner.generate(context, input, cloud = true, allowCloudFallback = false, route = route)
                 }
             } } ?: BriefCoachGeneration.Failure(BriefReviewFailure.TIMEOUT)
         }
@@ -141,8 +147,12 @@ object BriefAiCoordinator {
         force: Boolean,
         trace: BriefGenerationTrace?,
     ): BriefAiResult = withContext(Dispatchers.IO) {
+        val route = BriefProviderConfig.capture(context)
         generationMutex.withLock {
-            val mode = BriefSettingsStore.provider(context)
+            if (!source.isCurrentAccount(context) || !route.isCurrent(context)) throw CancellationException("Brief settings changed")
+            val mode = route.mode
+            var cloudFailure: Int? = null
+            val onFailure: (BriefReviewFailure) -> Unit = { cloudFailure = briefReviewFailureMessage(it) }
             val strings = BriefStrings.from(context)
             // A foreground prewarm may have completed while this caller waited
             // for the model. Re-read measured inputs and reuse that exact run.
@@ -170,6 +180,7 @@ object BriefAiCoordinator {
             }
             val localProbe = if (mode == BriefProviderMode.CLOUD) NanoProbe(BriefLocalStatus.UNAVAILABLE, null)
                 else GeminiNanoBriefProvider.probe(context)
+            currentCoroutineContext().ensureActive()
             val localStatus = localProbe.status
             val reusable = if (force || !cachedProviderMatches(mode, cached.providerUsed)) currentSource else cached
             val requestSource = if (force) currentSource else BriefIncrementalPolicy.pending(reusable)
@@ -183,9 +194,12 @@ object BriefAiCoordinator {
                     )
                 }
                 BriefProviderMode.CLOUD -> {
-                    BriefAiDiagnosticsStore.attempt(context, if (BriefOpenAi.method(context) == "gemini") "Gemini Cloud" else "OpenAI")
-                    GeminiCloudBriefProvider.generate(context, requestSource, strings, trace?.let { it::event }, trace?.let { it::cloudResponse })?.copy(
-                        providerMessage = if (BriefOpenAi.method(context) == "gemini") strings.text(R.string.brief_provider_note_cloud) else "Generated with OpenAI",
+                    BriefAiDiagnosticsStore.attempt(context, route.method)
+                    runInterruptible {
+                        GeminiCloudBriefProvider.generate(context, route, onFailure, requestSource, strings, trace?.let { it::event },
+                            trace?.let { it::cloudResponse })
+                    }?.copy(
+                        providerMessage = strings.text(R.string.brief_provider_note_cloud),
                     )
                 }
                 BriefProviderMode.AUTO -> BriefProviderRouting.auto(
@@ -197,14 +211,23 @@ object BriefAiCoordinator {
                         )
                     },
                     cloud = { local ->
-                        BriefAiDiagnosticsStore.attempt(context, if (BriefOpenAi.method(context) == "gemini") "Gemini Cloud" else "OpenAI")
-                        GeminiCloudBriefProvider.generate(context,
-                            local?.let(BriefIncrementalPolicy::pending) ?: requestSource, strings,
-                            trace?.let { it::event }, trace?.let { it::cloudResponse })?.copy(
-                            providerMessage = if (BriefOpenAi.method(context) == "gemini") strings.text(R.string.brief_provider_note_nano_then_cloud) else "Generated with OpenAI after Gemini Nano was unavailable",
+                        currentCoroutineContext().ensureActive()
+                        BriefAiDiagnosticsStore.attempt(context, route.method)
+                        runInterruptible {
+                            GeminiCloudBriefProvider.generate(context, route, onFailure,
+                                local?.let(BriefIncrementalPolicy::pending) ?: requestSource, strings,
+                                trace?.let { it::event }, trace?.let { it::cloudResponse })
+                        }?.copy(
+                            providerMessage = strings.text(R.string.brief_provider_note_nano_then_cloud),
                         )
                     },
                 )
+            }
+            currentCoroutineContext().ensureActive()
+            if (!source.isCurrentAccount(context)) throw CancellationException("Brief account changed")
+            if (!route.isCurrent(context)) {
+                // An invalid refresh can clear the session during the request. Keep recovery visible.
+                return@withLock BriefAiResult(currentSource, localStatus, cloudFailure)
             }
             val candidate = response?.let { BriefIncrementalPolicy.merge(reusable, it) } ?: reusable
             // A sync may finish while a provider is writing. Never attach older
@@ -213,11 +236,12 @@ object BriefAiCoordinator {
                 val latest = BriefEngine.rebuild(context, source.username, force = true, reuseNarrative = false)
                 BriefAiCachePolicy.retain(candidate, latest, strings)
             }
+            if (!source.isCurrentAccount(context) || !route.isCurrent(context)) throw CancellationException("Brief settings changed")
             BriefAiDiagnosticsStore.outcome(context, generated.providerUsed, generated.providerMessage)
             trace?.event("OUTCOME · ${generated.providerUsed} · ${generated.providerMessage}")
             BriefStore.write(context, generated, overview = candidate)
             TwidgetBriefWidget.updateAll(context)
-            BriefAiResult(generated, localStatus)
+            BriefAiResult(generated, localStatus, cloudFailure)
         }
     }
 
@@ -255,13 +279,13 @@ object BriefAiCoordinator {
             mode == BriefProviderMode.LOCAL && localStatus == BriefLocalStatus.AVAILABLE ->
                 R.string.brief_provider_note_nano_failed
             mode == BriefProviderMode.LOCAL -> R.string.brief_provider_note_nano_unavailable
-            mode == BriefProviderMode.CLOUD && BriefSettingsStore.cloudApiKey(context).isBlank() ->
+            mode == BriefProviderMode.CLOUD && !BriefSettingsStore.cloudConfigured(context) ->
                 R.string.brief_provider_note_cloud_needs_key
             mode == BriefProviderMode.AUTO && localStatus == BriefLocalStatus.DOWNLOADABLE ->
                 R.string.brief_provider_note_auto_downloadable
             mode == BriefProviderMode.AUTO && localStatus == BriefLocalStatus.AVAILABLE &&
-                BriefSettingsStore.cloudApiKey(context).isBlank() -> R.string.brief_provider_note_nano_failed
-            mode == BriefProviderMode.AUTO && BriefSettingsStore.cloudApiKey(context).isBlank() ->
+                !BriefSettingsStore.cloudConfigured(context) -> R.string.brief_provider_note_nano_failed
+            mode == BriefProviderMode.AUTO && !BriefSettingsStore.cloudConfigured(context) ->
                 R.string.brief_provider_note_auto_none
             else -> R.string.brief_provider_note_unreachable
         },
@@ -328,10 +352,12 @@ internal object GeminiNanoBriefProvider {
                 status = status,
                 error = null,
                 modelName = if (status == BriefLocalStatus.AVAILABLE) {
-                    runCatching { model.getBaseModelName() }.getOrNull()
+                    runCatching { model.getBaseModelName() }
+                        .getOrElse { if (it is CancellationException) throw it else null }
                 } else null,
                 tokenLimit = if (status == BriefLocalStatus.AVAILABLE) {
-                    runCatching { model.getTokenLimit() }.getOrNull()
+                    runCatching { model.getTokenLimit() }
+                        .getOrElse { if (it is CancellationException) throw it else null }
                 } else null,
                 selectedMode = mode,
             )
@@ -339,6 +365,7 @@ internal object GeminiNanoBriefProvider {
             model.close()
         }
     }.getOrElse { error ->
+        if (error is CancellationException) throw error
         val reason = "${error.javaClass.simpleName}: ${error.message.orEmpty()}".trim()
         NanoProbe(BriefLocalStatus.UNAVAILABLE, reason, selectedMode = mode)
     }
@@ -396,7 +423,7 @@ internal object GeminiNanoBriefProvider {
                         val response = try {
                             model.generateContent(build(budget!!))
                         } catch (error: Exception) {
-                            if (error is kotlinx.coroutines.CancellationException) throw error
+                            if (error is CancellationException) throw error
                             val code = (error as? GenAiException)?.errorCode
                             if (code == GenAiException.ErrorCode.BUSY && busyRetriesRemaining > 0) {
                                 busyRetriesRemaining--
@@ -457,7 +484,7 @@ internal object GeminiNanoBriefProvider {
                 model.close()
             }
         }.onFailure { error ->
-            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is CancellationException) throw error
             BriefAiDiagnosticsStore.localFailure(context, describeLocalError(error))
         }.getOrNull()
     }
@@ -472,17 +499,17 @@ internal object GeminiNanoBriefProvider {
                 when (event) {
                     is DownloadStatus.DownloadStarted -> {
                         total = event.bytesToDownload
-                        onStatus("Downloading on-device model…")
+                        onStatus(context.getString(R.string.brief_provider_note_nano_downloading))
                     }
                     is DownloadStatus.DownloadProgress -> {
                         val percent = if (total > 0) event.totalBytesDownloaded * 100 / total else 0
-                        onStatus("Downloading on-device model… $percent%")
+                        onStatus(context.getString(R.string.brief_provider_note_nano_downloading) + " $percent%")
                     }
                     is DownloadStatus.DownloadCompleted -> {
                         complete = true
-                        onStatus("On-device model is ready")
+                        onStatus(context.getString(R.string.brief_loading_status_preparing))
                     }
-                    is DownloadStatus.DownloadFailed -> onStatus("The on-device model couldn’t be downloaded")
+                    is DownloadStatus.DownloadFailed -> onStatus(context.getString(R.string.brief_download_failed))
                 }
             }
             complete
@@ -490,7 +517,8 @@ internal object GeminiNanoBriefProvider {
             model.close()
         }
     }.getOrElse {
-        onStatus("The on-device model isn’t available")
+        if (it is CancellationException) throw it
+        onStatus(context.getString(R.string.brief_provider_note_nano_unavailable))
         false
     }
 
@@ -599,7 +627,7 @@ private object BriefAiDiagnosticsStore {
             lastOutcome = prefs.getString(KEY_OUTCOME, null),
             lastLocalFailure = prefs.getString(KEY_LOCAL_FAILURE, null),
             lastLocalDetail = prefs.getString(KEY_LOCAL_DETAIL, null),
-            cloudConfigured = BriefSettingsStore.cloudApiKey(context).isNotBlank(),
+            cloudConfigured = BriefSettingsStore.cloudConfigured(context),
             lastDetailedReport = prefs.getString(KEY_DETAILED_REPORT, null),
         )
     }
@@ -614,24 +642,28 @@ internal object GeminiCloudBriefProvider {
 
     fun generate(
         context: Context,
+        route: BriefProviderConfig,
+        onFailure: (BriefReviewFailure) -> Unit,
         source: BriefSnapshot,
         strings: BriefStrings,
         onDiagnostic: ((String) -> Unit)? = null,
         onRawResponse: ((String) -> Unit)? = null,
     ): BriefSnapshot? {
-        val key = BriefSettingsStore.cloudApiKey(context)
-        if (key.isBlank()) {
+        if (!BriefSettingsStore.cloudConfigured(context)) {
             onDiagnostic?.invoke("CLOUD · API key is missing")
             return null
         }
         var validatedPartial: BriefSnapshot? = null
         return try {
             fun requestText(prompt: String, label: String): String {
-                if (BriefOpenAi.method(context) != "gemini") {
-                    return BriefOpenAi.request(context, prompt, SYSTEM_INSTRUCTION).also {
+                if (!source.isCurrentAccount(context)) throw CancellationException("Brief account changed")
+                route.requireCloud(context)
+                if (route.method != "gemini") {
+                    return BriefOpenAi.request(context, route, prompt, SYSTEM_INSTRUCTION).also {
                         onDiagnostic?.invoke("CLOUD · $label OpenAI response=${it.length} chars")
                     }
                 }
+                val model = route.model
                 val request = JSONObject().apply {
                     put("systemInstruction", JSONObject().put(
                         "parts",
@@ -642,28 +674,26 @@ internal object GeminiCloudBriefProvider {
                         put("parts", JSONArray().put(JSONObject().put("text", prompt)))
                     }))
                     put("generationConfig", JSONObject().apply {
-                        put("maxOutputTokens", (300 + source.cards.size * 160).coerceAtMost(4096))
+                        put("maxOutputTokens", 8192)
+                        if (model.startsWith("gemini-3")) {
+                            put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
+                        }
                         put("responseMimeType", "application/json")
                     })
                 }
                 val response = HttpTransport.post(
-                    "https://generativelanguage.googleapis.com/v1beta/models/${BriefModelPolicy.geminiModel(context, false)}:generateContent",
+                    "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
                     request.toString(),
                     headers = mapOf(
                         "Content-Type" to "application/json",
-                        "x-goog-api-key" to key,
+                        "x-goog-api-key" to route.geminiKey(context),
                     ),
                     readTimeoutMs = 30_000,
                 )
                 onDiagnostic?.invoke("CLOUD · $label HTTP ${response.code} · response=${response.body.length} chars")
-                val root = JSONObject(HttpTransport.requireSuccess(response, "Gemini"))
-                return root.optJSONArray("candidates")
-                    ?.optJSONObject(0)
-                    ?.optJSONObject("content")
-                    ?.optJSONArray("parts")
-                    ?.optJSONObject(0)
-                    ?.optString("text")
-                    .orEmpty()
+                return geminiResponseText(response) { status ->
+                    onDiagnostic?.invoke("CLOUD · $label Gemini $status")
+                } ?: throw BriefReviewException(BriefReviewFailure.INVALID_RESPONSE)
             }
 
             val initialText = requestText(promptFor(source, strings), "initial")
@@ -698,9 +728,11 @@ internal object GeminiCloudBriefProvider {
                 }
             }
         } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is CancellationException) throw error
+            onFailure(reviewFailure(error))
             val detail = when (error) {
-                is HttpTransport.HttpException -> "HTTP ${error.code}: ${error.message.orEmpty().take(500)}"
+                is BriefReviewException -> error.reason.name
+                is HttpTransport.HttpException -> "HTTP ${error.code}"
                 else -> "${error.javaClass.simpleName}: ${error.message.orEmpty().take(500)}"
             }
             onDiagnostic?.invoke("CLOUD · request failed · $detail")
@@ -708,6 +740,9 @@ internal object GeminiCloudBriefProvider {
         }
     }
 }
+
+internal fun JSONObject.nonNullString(key: String): String? =
+    if (isNull(key)) null else optString(key)
 
 internal fun followerDirectionAccepts(text: String, decliningOrUncertain: Boolean, strings: BriefStrings): Boolean {
     if (!decliningOrUncertain) return true
@@ -910,12 +945,12 @@ internal object BriefAiCardResponse {
         val rejected = linkedSetOf<String>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
-            val id = item.optString("id").ifBlank { item.optString("i") }
+            val id = item.nonNullString("id").orEmpty().ifBlank { item.nonNullString("i").orEmpty() }
             if (id == SUMMARY_ID && seen.add(id)) {
                 if (source.summaryGenerated) continue
-                val title = item.optString("title").ifBlank { item.optString("t") }.trim()
-                val body = item.optString("body").ifBlank { item.optString("b") }.trim()
-                val shortBody = fitCompactCopy(item.optString("shortDescription").ifBlank { item.optString("s") })
+                val title = item.nonNullString("title").orEmpty().ifBlank { item.nonNullString("t").orEmpty() }.trim()
+                val body = item.nonNullString("body").orEmpty().ifBlank { item.nonNullString("b").orEmpty() }.trim()
+                val shortBody = fitCompactCopy(item.nonNullString("shortDescription").orEmpty().ifBlank { item.nonNullString("s").orEmpty() })
                 if (title.length !in 1..60 || body.length !in 1..180 || shortBody == null) {
                     rejected += "summary_length"
                     continue
@@ -934,8 +969,8 @@ internal object BriefAiCardResponse {
             }
             val original = originals[id] ?: continue
             if (!seen.add(id)) continue
-            val title = item.optString("title").ifBlank { item.optString("t") }.trim()
-            val body = item.optString("body").ifBlank { item.optString("b") }.trim()
+            val title = item.nonNullString("title").orEmpty().ifBlank { item.nonNullString("t").orEmpty() }.trim()
+            val body = item.nonNullString("body").orEmpty().ifBlank { item.nonNullString("b").orEmpty() }.trim()
             val appOwnedTitle = preserveTitles || original.type == BriefCardType.MILESTONE
             if ((!appOwnedTitle && title.length !in 1..60) || body.length !in 1..180) {
                 rejected += "card_length:${original.type}"
@@ -1079,6 +1114,7 @@ internal object BriefAiCachePolicy {
         now: Long = System.currentTimeMillis(),
     ): BriefSnapshot {
         previous ?: return refreshed
+        if (previous.accountGeneration != refreshed.accountGeneration) return refreshed
         if (refreshed.summaryEvidenceKey.isNotBlank()) return BriefIncrementalPolicy.retain(previous, refreshed, now)
         if (!previous.username.equals(refreshed.username, ignoreCase = true)) return refreshed
         if (previous.engineVersion != refreshed.engineVersion) return refreshed

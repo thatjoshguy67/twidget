@@ -534,9 +534,15 @@ object TwidgetStore {
         return prefs(context).getString(AccountHandleMigration.REDIRECT_PREFIX + clean.lowercase(Locale.US), clean) ?: clean
     }
 
-    internal fun <T> withAccountGeneration(context: Context, username: String, generation: Long, write: () -> T): T = synchronized(this) {
+    @Synchronized
+    internal fun isCurrentAccount(context: Context, username: String, generation: Long): Boolean {
         recoverAccountMigration(context)
-        check(!prefs(context).getBoolean(removedAccountKey(username), false) && accountGeneration(context, username) == generation) {
+        return !prefs(context).getBoolean(removedAccountKey(username), false) &&
+            accountGeneration(context, username) == generation
+    }
+
+    internal fun <T> withAccountGeneration(context: Context, username: String, generation: Long, write: () -> T): T = synchronized(this) {
+        check(isCurrentAccount(context, username, generation)) {
             "The account changed while data was loading. Refresh the current handle."
         }
         write()

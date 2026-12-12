@@ -60,30 +60,43 @@ object SecureCredentialStore {
         val envelope = prefs.getString(name, null) ?: return@synchronized ""
         try {
             EncryptedCredentialCodec.decrypt(envelope, name, secretKey())
-        } catch (_: GeneralSecurityException) {
-            // A restored preference file has no matching Keystore key. Treat
-            // only this credential as absent and never expose cipher details.
+        } catch (_: EncryptedCredentialCodec.MalformedEnvelopeException) {
             prefs.edit().remove(name).apply()
+            ""
+        } catch (_: GeneralSecurityException) {
             ""
         } catch (_: ProviderException) {
-            prefs.edit().remove(name).apply()
             ""
         }
+    }
+
+    /** Mutations must distinguish a missing credential from an unreadable one. */
+    internal fun readForUpdate(context: Context, name: String): String = synchronized(lock) {
+        requireCredentialName(name)
+        val envelope = securePrefs(context).getString(name, null) ?: return@synchronized ""
+        EncryptedCredentialCodec.decrypt(envelope, name, secretKey())
     }
 
     /** Atomically updates a set of credentials; blank values remove them. */
     fun write(context: Context, values: Map<String, String>) = synchronized(lock) {
         values.keys.forEach(::requireCredentialName)
-        val key = secretKey()
+        val key by lazy(::secretKey)
         val encrypted = values.mapValues { (name, value) ->
             value.trim().takeIf { it.isNotEmpty() }
                 ?.let { EncryptedCredentialCodec.encrypt(it, name, key) }
         }
-        val editor = securePrefs(context).edit()
-        encrypted.forEach { (name, value) ->
-            if (value == null) editor.remove(name) else editor.putString(name, value)
+        val prefs = securePrefs(context)
+        val previous = encrypted.keys.associateWith { prefs.getString(it, null) }
+        fun editor(entries: Map<String, String?>) = prefs.edit().apply {
+            entries.forEach { (name, value) -> if (value == null) remove(name) else putString(name, value) }
         }
-        check(editor.commit()) { "Unable to persist encrypted credentials" }
+        try {
+            check(editor(encrypted).commit()) { "Unable to persist encrypted credentials" }
+        } catch (failure: Exception) {
+            // SharedPreferences updates its in-memory map before reporting a disk error.
+            editor(previous).apply()
+            throw failure
+        }
     }
 
     fun clear(context: Context, name: String) = write(context, mapOf(name to ""))
@@ -99,42 +112,27 @@ object SecureCredentialStore {
             return@synchronized
         }
 
-        val key = try {
-            secretKey()
+        val key by lazy(::secretKey)
+        val secureEditor = secure.edit()
+        try {
+            credentialNames.forEach { name ->
+                val legacy = legacyPrefs.getString(name, null)?.trim()?.takeIf { it.isNotEmpty() }
+                val existing = secure.getString(name, null)
+                if (existing != null) {
+                    try {
+                        EncryptedCredentialCodec.decrypt(existing, name, key)
+                    } catch (error: EncryptedCredentialCodec.MalformedEnvelopeException) {
+                        secure.edit().remove(name).apply()
+                        throw error
+                    }
+                } else if (legacy != null) {
+                    secureEditor.putString(name, EncryptedCredentialCodec.encrypt(legacy, name, key))
+                }
+            }
         } catch (_: GeneralSecurityException) {
-            // Keep legacy values untouched so a transient Keystore failure can
-            // be retried, while callers still fail closed through read().
             return@synchronized
         } catch (_: ProviderException) {
             return@synchronized
-        }
-        val secureEditor = secure.edit()
-        credentialNames.forEach { name ->
-            val legacy = legacyPrefs.getString(name, null)
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-            val existing = secure.getString(name, null)
-            val existingIsReadable = existing != null && try {
-                EncryptedCredentialCodec.decrypt(existing, name, key)
-                true
-            } catch (_: GeneralSecurityException) {
-                false
-            } catch (_: ProviderException) {
-                false
-            }
-            if (!existingIsReadable) {
-                if (legacy == null) {
-                    secureEditor.remove(name)
-                } else {
-                    try {
-                        secureEditor.putString(name, EncryptedCredentialCodec.encrypt(legacy, name, key))
-                    } catch (_: GeneralSecurityException) {
-                        secureEditor.remove(name)
-                    } catch (_: ProviderException) {
-                        secureEditor.remove(name)
-                    }
-                }
-            }
         }
         secureEditor.putBoolean(MIGRATION_COMPLETE, true)
         if (!secureEditor.commit()) return@synchronized

@@ -143,9 +143,9 @@ class BriefEntranceInstrumentedTest {
                     assertSame("Returning must not create another entrance animation", first, animation(activity))
                     assertFalse(first.isStarted)
                     assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.brief_scroll).visibility)
-                    TwidgetBriefActivity::class.java.getDeclaredField("checkContentOnResume").apply {
+                    TwidgetBriefActivity::class.java.getDeclaredField("settingsRoute").apply {
                         isAccessible = true
-                        setBoolean(activity, true)
+                        set(activity, BriefProviderConfig.capture(activity))
                     }
                 }
                 scenario.moveToState(Lifecycle.State.STARTED)

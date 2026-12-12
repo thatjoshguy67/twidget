@@ -52,12 +52,12 @@
     <string name="review_error_network">Couldn’t connect to your cloud provider. Check your internet connection and try again.</string>
     <string name="review_error_timeout">The review took too long to generate. Please try again.</string>
     <string name="review_error_service">Your cloud provider is temporarily unavailable. Please try again later.</string>
-    <string name="review_error_invalid_response">Gemini returned a review we couldn’t use. Please try again.</string>
+    <string name="review_error_invalid_response">Your cloud provider returned a review we couldn’t use. Please try again.</string>
     <string name="review_error_analytics">Couldn’t update this tweet’s analytics. Check your connection and data source, then try again.</string>
     <string name="review_error_post_unavailable">Your data source didn’t return this tweet in its latest analytics. A new review needs updated measurements. Try again after your next analytics update.</string>
-    <string name="review_error_invalid_request">Gemini rejected the review request. Please try again. If this continues, check for an app update.</string>
-    <string name="review_error_blocked">Gemini blocked this review under its content policies. You can try again or review a different tweet.</string>
-    <string name="review_error_output_limit">Gemini stopped before finishing the review because its response was too long. Please try again.</string>
+    <string name="review_error_invalid_request">Your cloud provider rejected the review request. Please try again. If this continues, check for an app update.</string>
+    <string name="review_error_blocked">Your cloud provider blocked this review under its content policies. You can try again or review a different tweet.</string>
+    <string name="review_error_output_limit">Your cloud provider stopped before finishing the review because its response was too long. Please try again.</string>
     <string name="review_quoted_tweet">Quoted tweet</string>
     <string name="review_quoted_media">Quoted tweet · %1$s</string>
     <string name="review_open_quoted_tweet">Open quoted tweet</string>

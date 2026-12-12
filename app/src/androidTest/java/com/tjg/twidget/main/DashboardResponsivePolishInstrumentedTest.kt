@@ -82,9 +82,11 @@ class DashboardResponsivePolishInstrumentedTest {
                 measure(card, width, 160)
                 val fitted = requireNotNull(card.fittedLayout())
                 val footer = fitted.lines.last().map { it.text }
-                assertEquals("Footer must not share a count line", "Followers", footer.first())
+                val noun = com.tjg.twidget.core.AppLocales.wrap(context)
+                    .resources.getQuantityString(R.plurals.widget_count_followers, 8074)
+                assertEquals("Footer must not share a count line", noun, footer.first())
                 assertEquals(if (delta == 0L) 1 else 2, footer.size)
-                assertFalse(fitted.lines.dropLast(1).flatten().any { it.text == "Followers" })
+                assertFalse(fitted.lines.dropLast(1).flatten().any { it.text == noun })
                 assertTrue(fitted.height <= card.height - card.paddingTop - card.paddingBottom)
                 assertTrue(fitted.bounds.all { it.width() <= card.width - card.paddingLeft - card.paddingRight })
             }

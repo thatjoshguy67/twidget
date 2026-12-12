@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 
 /** Fill only the bounded comparison set, reusing saved reviews without recursively reviewing their peers. */
 internal object BriefReviewComparisons {
-    suspend fun enrich(context: Context, subject: BriefReviewSubject): BriefReviewSubject = withContext(Dispatchers.IO) {
+    suspend fun enrich(context: Context, subject: BriefReviewSubject, route: BriefProviderConfig): BriefReviewSubject = withContext(Dispatchers.IO) {
         val notes = collect(subject.input.history, subject.post?.url, subject.target.username) { post ->
             val target = BriefReviewTarget(subject.target.username, postUrl = post.url, fromDashboard = subject.target.fromDashboard)
             val saved = BriefPublishedReviewStore.read(context, target)
@@ -16,8 +16,8 @@ internal object BriefReviewComparisons {
                 // Concurrent viewers must never form A -> B -> A waits.
                 if (BriefPublishedReviewGeneration.isRunning(context, target)) return@collect null
                 val peer = BriefReviewSubjects.load(context, target) ?: return@collect null
-                val attempt = BriefPublishedReviewGeneration.attempt(context, peer,
-                    generate = { current -> BriefAiCoordinator.coach(context, current.input) })
+                val attempt = BriefPublishedReviewGeneration.attempt(context, peer, route = route,
+                    generate = { current -> BriefAiCoordinator.coach(context, current.input, route) })
                 if (attempt.failure == null) attempt.review else null
             }
             review?.let { BriefReviewCopy.clean(it.result.feedback, it.subject.input,

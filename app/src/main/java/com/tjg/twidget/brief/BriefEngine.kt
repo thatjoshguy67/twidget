@@ -38,6 +38,7 @@ object BriefEngine {
 
     fun rebuild(context: Context, username: String, force: Boolean = false, reuseNarrative: Boolean = true): BriefSnapshot {
         val clean = username.trim().trimStart('@')
+        val generation = TwidgetStore.accountGeneration(context, clean)
         val account = TwidgetStore.accountSnapshot(context, clean)
         val stats = account.stats
         val analytics = AnalyticsClient.cached(context, clean)
@@ -47,7 +48,7 @@ object BriefEngine {
         val strings = BriefStrings.from(context)
         val fingerprint = contextFingerprint(context, clean, strings)
         if (!force && reuseNarrative && previous != null &&
-            previous.engineVersion == ENGINE_VERSION &&
+            previous.accountGeneration == generation && previous.engineVersion == ENGINE_VERSION &&
             BriefAiCachePolicy.isFresh(previous) &&
             previous.contextFingerprint == fingerprint &&
             previous.username.equals(clean, ignoreCase = true) &&
@@ -79,6 +80,7 @@ object BriefEngine {
         }
         val measured = BriefSnapshot(
             username = clean,
+            accountGeneration = generation,
             generatedAt = System.currentTimeMillis(),
             sourceSyncedAt = stats.syncedAt,
             analyticsCachedAt = analytics?.cachedAt ?: 0L,

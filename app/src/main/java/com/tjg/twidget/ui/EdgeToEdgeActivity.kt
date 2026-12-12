@@ -91,7 +91,6 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
                     WindowInsetsCompat.Type.displayCutout()
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) && ime.bottom > 0
             val topPadding = if (SeslToolbarCompatibility.applyTopInset(view, safe.top)) 0 else safe.top
             // Screens with floating controls handle their navigation inset in the callback.
             // Scroll containers keep an end inset while their viewport draws behind navigation.
@@ -101,7 +100,7 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
                 val original = navigationPadding.getOrPut(scroll) { scroll.paddingBottom }
                 (scroll as ViewGroup).clipToPadding = false
                 scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight,
-                    original + (safe.bottom - bottomPadding).coerceAtLeast(0))
+                    original + remainingBottomInset(safe.bottom, bottomPadding))
             }
             if (insetDrawerContent && view is androidx.drawerlayout.widget.DrawerLayout) {
                 // DrawerLayout ignores its own padding when placing content.
@@ -123,14 +122,14 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
             // of this space (including the keyboard), so avoid counting it twice.
             SeslToolbarCompatibility.applyDrawerBottomInset(
                 view,
-                (maxOf(safe.bottom, ime.bottom) - bottomPadding).coerceAtLeast(0),
+                remainingBottomInset(maxOf(safe.bottom, ime.bottom), bottomPadding),
             )
             // IME insets already include the navigation region on Samsung and
             // several other OEM keyboards. Do not add it to floating chrome twice.
-            onNavigationBarInset?.invoke(if (imeVisible && padRootForIme) 0 else safe.bottom)
+            onNavigationBarInset?.invoke(remainingBottomInset(safe.bottom, bottomPadding))
             insets
         }
-        ViewCompat.requestApplyInsets(root)
+        root.requestInsetsOnAttach()
     }
 
     /** Pinned footers extend their surface beneath navigation while protecting buttons. */
@@ -158,6 +157,24 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
         layoutParams = params
     }
 }
+
+internal fun View.requestInsetsOnAttach() {
+    if (isAttachedToWindow) {
+        ViewCompat.requestApplyInsets(this)
+        return
+    }
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) {
+            view.removeOnAttachStateChangeListener(this)
+            ViewCompat.requestApplyInsets(view)
+        }
+
+        override fun onViewDetachedFromWindow(view: View) = Unit
+    })
+}
+
+internal fun remainingBottomInset(safeBottom: Int, appliedIme: Int): Int =
+    (safeBottom - appliedIme).coerceAtLeast(0)
 
 internal object TwidgetAppVisibility {
     private var visibleActivities = 0

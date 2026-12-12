@@ -83,8 +83,7 @@ class DashboardCardRenderingInstrumentedTest {
                 val value = root.findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_value).apply { text = "9.22k" }
                 render(root, (189 * density).toInt(), (160 * density).toInt(), File(context.filesDir, "font-${font.value}.png"))
                 TwidgetFonts.applyTo(root)
-                assertTypefaceMatches(heading, TwidgetFonts.forApp(context,
-                    if (font == com.tjg.twidget.ui.AppAppearance.Font.GOOGLE_SANS_FLEX) 500 else 700))
+                assertTypefaceMatches(heading, TwidgetFonts.forApp(context, 700))
                 val actionHeading = TextView(context).apply { text = heading.text }
                 TwidgetFonts.dashboardHeading(actionHeading)
                 assertTypefaceMatches(heading, actionHeading.paint.typeface)
@@ -114,8 +113,7 @@ class DashboardCardRenderingInstrumentedTest {
                     val nativeLabel = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, context.resources.displayMetrics)
                     assertTrue("Headings stay readable at every width and system font size", kotlin.math.abs(label.textSize - nativeLabel) < 1f)
                     TwidgetFonts.applyTo(root)
-                    assertTypefaceMatches(label, TwidgetFonts.forApp(context,
-                        if (com.tjg.twidget.ui.AppAppearance.font(context) == com.tjg.twidget.ui.AppAppearance.Font.GOOGLE_SANS_FLEX) 500 else 700))
+                    assertTypefaceMatches(label, TwidgetFonts.forApp(context, 700))
                     assertTrue("Headings keep their complete line height", label.layout.height <= label.height + 1)
                     assertTrue("Primary values remain complete", number.paint.measureText(number.text.toString()) <=
                         number.width - number.compoundPaddingLeft - number.compoundPaddingRight + 1f)
@@ -213,8 +211,14 @@ class DashboardCardRenderingInstrumentedTest {
                     }
                     if (value == "12.02%") {
                         val preferred = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
-                            55.5f, context.resources.displayMetrics)
-                        assertTrue("Shared stat typography is retained", kotlin.math.abs(number.textSize - preferred) < 2f)
+                            56f, context.resources.displayMetrics)
+                        val maxWidth = (number.width - number.compoundPaddingLeft - number.compoundPaddingRight) * .95f
+                        val paint = android.graphics.Paint(number.paint).apply { textSize = preferred }
+                        val metrics = paint.fontMetrics
+                        val maxHeight = number.height - number.compoundPaddingTop - number.compoundPaddingBottom
+                        val expected = preferred * minOf(1f, maxWidth / paint.measureText(value),
+                            maxHeight / (metrics.descent - metrics.ascent))
+                        assertTrue("Stat values use the largest size that fits", kotlin.math.abs(number.textSize - expected) < 2f)
                     }
                     if (value == "123,456,789") {
                         val compressedWidth = number.fittedWidth
@@ -268,8 +272,7 @@ class DashboardCardRenderingInstrumentedTest {
                 assertTrue("Graph headings are centred when no subpage action is available",
                     graphHeading.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.CENTER_HORIZONTAL)
                 TwidgetFonts.applyTo(graph)
-                assertTypefaceMatches(graphHeading, TwidgetFonts.forApp(context,
-                    if (com.tjg.twidget.ui.AppAppearance.font(context) == com.tjg.twidget.ui.AppAppearance.Font.GOOGLE_SANS_FLEX) 500 else 700))
+                assertTypefaceMatches(graphHeading, TwidgetFonts.forApp(context, 700))
                 assertTrue("The compact chart uses the available width", graph.findViewById<View>(R.id.followers_chart).width > 250 * density)
                 for (span in 1..2) {
                     val counter = FollowerCountCard.create(context,
@@ -282,7 +285,9 @@ class DashboardCardRenderingInstrumentedTest {
                     val fitted = requireNotNull(text.fittedLayout())
                     assertTrue("Both count sizes use complete lettered text", text.contentDescription.toString().contains("Seven"))
                     assertTrue("All words fit within the count card", fitted.height <= text.height - text.paddingTop - text.paddingBottom)
-                    assertTrue("No count words are ellipsized", fitted.lines.flatten().joinToString(" ") { it.text } == text.contentDescription.toString())
+                    val spokenDelta = context.getString(R.string.followers_net_today, com.tjg.twidget.data.TwidgetStore.signedNumber(21L))
+                    assertEquals("No count words are ellipsized", fitted.lines.flatten().joinToString(" ") { it.text } + ". " + spokenDelta,
+                        text.contentDescription.toString())
                 }
                 for (count in listOf(7671L, 8051L)) {
                     val countCard = FollowerCountCard.create(context,
@@ -292,7 +297,9 @@ class DashboardCardRenderingInstrumentedTest {
                     val fitted = requireNotNull(compact.fittedLayout())
                     assertTrue("Count and supporting copy share the widget's fitting area",
                         fitted.height <= compact.height - compact.paddingTop - compact.paddingBottom)
-                    assertTrue("Every count word remains visible", fitted.lines.flatten().joinToString(" ") { it.text } == compact.contentDescription.toString())
+                    val spokenDelta = context.getString(R.string.followers_net_today, com.tjg.twidget.data.TwidgetStore.signedNumber(21L))
+                    assertEquals("Every count word remains visible", fitted.lines.flatten().joinToString(" ") { it.text } + ". " + spokenDelta,
+                        compact.contentDescription.toString())
                 }
                 val states = listOf(
                     "steady" to StreakSnapshot(12, true, null, longestStreak = 120),

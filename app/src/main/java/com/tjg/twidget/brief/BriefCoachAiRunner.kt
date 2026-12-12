@@ -23,7 +23,7 @@ internal fun coachAllowsCloudFallback(mode: BriefProviderMode, keyConfigured: Bo
 internal sealed interface BriefCoachGeneration {
     data class Success(val feedback: BriefCoachFeedback, val cloud: Boolean,
         val inspectedMediaIds: Set<String> = emptySet(), val completeText: Boolean = true,
-        val algorithmVersion: String = BriefAlgorithmContext.bundledKey) : BriefCoachGeneration
+        val algorithmVersion: String = BriefAlgorithmContext.bundledKey, val service: String? = null) : BriefCoachGeneration
     data object Unavailable : BriefCoachGeneration
     data class Failure(val reason: BriefReviewFailure) : BriefCoachGeneration
 }
@@ -43,8 +43,9 @@ internal object BriefCoachAiRunner {
     }
 
     suspend fun generate(context: Context, input: BriefCoachInput, cloud: Boolean,
-        allowCloudFallback: Boolean = false, onResponse: (String) -> Unit = {}): BriefCoachGeneration {
-        if (cloud && BriefSettingsStore.cloudApiKey(context).isBlank()) return BriefCoachGeneration.Failure(BriefReviewFailure.MISSING_KEY)
+        allowCloudFallback: Boolean = false, route: BriefProviderConfig = BriefProviderConfig.capture(context, review = true),
+        onResponse: (String) -> Unit = {}): BriefCoachGeneration {
+        if (cloud && !BriefSettingsStore.cloudConfigured(context)) return BriefCoachGeneration.Failure(BriefReviewFailure.MISSING_KEY)
         val algorithm = if (cloud) runInterruptible(Dispatchers.IO) { BriefAlgorithmContext.refresh(context) }
             else BriefAlgorithmContext.current(context)
         val prepared = input
@@ -54,8 +55,7 @@ internal object BriefCoachAiRunner {
             suspend fun attempt(useCloud: Boolean): BriefCoachGeneration = try {
                 run {
                     if (useCloud) {
-                        val key = BriefSettingsStore.cloudApiKey(context)
-                        if (key.isBlank()) return@run BriefCoachGeneration.Failure(BriefReviewFailure.MISSING_KEY)
+                        route.requireCloud(context)
                         val result = generateWith(prepared, true, images,
                             algorithm = algorithm,
                             onInvalid = {
@@ -68,12 +68,17 @@ internal object BriefCoachAiRunner {
                             },
                             accepts = { true }) { prompt, selected ->
                             runInterruptible(Dispatchers.IO) {
-                                if (BriefOpenAi.method(context) != "gemini") return@runInterruptible BriefOpenAi.request(context, prompt, BriefCoachAi.languageInstruction(prepared), selected, review = true)
-                                cloudRequest(context, key, prompt, selected, BriefCoachAi.languageInstruction(prepared)) { data ->
+                                if (route.method != "gemini") return@runInterruptible BriefOpenAi.request(context, route, prompt, BriefCoachAi.languageInstruction(prepared), selected)
+                                cloudRequest(context, route, prompt, selected, BriefCoachAi.languageInstruction(prepared)) { data ->
                                 BriefReviewDebugLog.record(context, "CLOUD_HTTP", data)
                             } }
                         }
-                        if (result == BriefCoachGeneration.Unavailable) BriefCoachGeneration.Failure(BriefReviewFailure.INVALID_RESPONSE) else result
+                        if (result is BriefCoachGeneration.Success) route.requireCloud(context)
+                        when (result) {
+                            BriefCoachGeneration.Unavailable -> BriefCoachGeneration.Failure(BriefReviewFailure.INVALID_RESPONSE)
+                            is BriefCoachGeneration.Success -> result.copy(service = route.method)
+                            else -> result
+                        }
                     } else local(context, prepared, images, onResponse)
                 }
             } catch (error: Exception) {
@@ -208,7 +213,7 @@ internal object BriefCoachAiRunner {
         return BriefCoachGeneration.Unavailable
     }
 
-    private fun cloudRequest(context: Context, key: String, prompt: String, images: List<BriefCoachImage>, languageRules: String,
+    private fun cloudRequest(context: Context, route: BriefProviderConfig, prompt: String, images: List<BriefCoachImage>, languageRules: String,
         diagnostics: (JSONObject) -> Unit): String? {
         val parts = JSONArray()
         images.forEach { item ->
@@ -220,14 +225,13 @@ internal object BriefCoachAiRunner {
             parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", encoded)))
         }
         parts.put(JSONObject().put("text", prompt))
+        val model = route.model
         val request = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", languageRules))))
-            .put("generationConfig", JSONObject().put("maxOutputTokens", 4096).put("temperature", 0.4)
-                .put("responseMimeType", "application/json")
-                .put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM")))
+            .put("generationConfig", geminiCoachGenerationConfig(model))
         val started = android.os.SystemClock.elapsedRealtime()
-        val response = HttpTransport.post("https://generativelanguage.googleapis.com/v1beta/models/${BriefModelPolicy.geminiModel(context, true)}:generateContent", request.toString(),
-            headers = mapOf("Content-Type" to "application/json", "x-goog-api-key" to key), readTimeoutMs = 45_000)
+        val response = HttpTransport.post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", request.toString(),
+            headers = mapOf("Content-Type" to "application/json", "x-goog-api-key" to route.geminiKey(context)), readTimeoutMs = 45_000)
         // Only bounded transport metadata; never retain server messages or request/response content.
         val metadata = JSONObject().put("status", response.code)
             .put("durationMs", android.os.SystemClock.elapsedRealtime() - started)
@@ -235,26 +239,54 @@ internal object BriefCoachAiRunner {
             .put("imageCount", images.size)
         runCatching { diagnostics(metadata) }
         Log.d("BriefCoachAi", "cloud HTTP ${response.code}; durationMs=${metadata.optLong("durationMs")}")
-        if (response.code == 400) {
-            val details = runCatching { JSONObject(response.body).optJSONObject("error")?.optJSONArray("details") }.getOrNull()
-            val invalidKey = details != null && (0 until details.length()).any {
-                details.optJSONObject(it)?.optString("reason") in setOf("API_KEY_INVALID", "API_KEY_EXPIRED")
-            }
-            throw BriefReviewException(if (invalidKey) BriefReviewFailure.AUTHENTICATION else BriefReviewFailure.INVALID_REQUEST)
-        }
-        val candidate = JSONObject(HttpTransport.requireSuccess(response, "Gemini"))
-            .optJSONArray("candidates")?.optJSONObject(0) ?: return null
-        when (candidate.optString("finishReason")) {
-            "STOP" -> Unit
-            "MAX_TOKENS" -> throw BriefReviewException(BriefReviewFailure.OUTPUT_LIMIT)
-            "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY" ->
-                throw BriefReviewException(BriefReviewFailure.BLOCKED)
-            else -> return null
-        }
-        val responseParts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: return null
-        return (0 until responseParts.length()).mapNotNull { responseParts.optJSONObject(it) }
-            .filterNot { it.optBoolean("thought") }.joinToString("") { it.optString("text") }.ifBlank { null }
+        return geminiResponseText(response)
     }
+}
+
+internal fun geminiCoachGenerationConfig(model: String): JSONObject =
+    JSONObject().put("maxOutputTokens", 8192).put("temperature", 0.4)
+        .put("responseMimeType", "application/json").apply {
+            if (model.startsWith("gemini-3")) {
+                put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM"))
+            }
+        }
+
+internal fun geminiResponseText(response: HttpTransport.Response, onStatus: (String) -> Unit = {}): String? {
+    if (response.code == 400) {
+        val details = runCatching { JSONObject(response.body).optJSONObject("error")?.optJSONArray("details") }.getOrNull()
+        val keyError = details?.let { entries ->
+            (0 until entries.length()).firstNotNullOfOrNull {
+                entries.optJSONObject(it)?.optString("reason")?.takeIf { reason ->
+                    reason == "API_KEY_INVALID" || reason == "API_KEY_EXPIRED"
+                }
+            }
+        }
+        keyError?.let(onStatus)
+        throw BriefReviewException(if (keyError != null) BriefReviewFailure.AUTHENTICATION else BriefReviewFailure.INVALID_REQUEST)
+    }
+    val root = JSONObject(HttpTransport.requireSuccess(response, "Gemini"))
+    val candidate = root.optJSONArray("candidates")?.optJSONObject(0)
+    if (candidate == null) {
+        val reason = root.optJSONObject("promptFeedback")?.nonNullString("blockReason")
+        if (!reason.isNullOrBlank() && reason != "BLOCK_REASON_UNSPECIFIED") {
+            onStatus("prompt blocked ($reason)")
+            throw BriefReviewException(BriefReviewFailure.BLOCKED)
+        }
+        return null
+    }
+    val finish = candidate.nonNullString("finishReason").orEmpty()
+    if (finish.isNotBlank()) onStatus("finish=$finish")
+    when (finish) {
+        "STOP" -> Unit
+        "MAX_TOKENS" -> throw BriefReviewException(BriefReviewFailure.OUTPUT_LIMIT)
+        "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY",
+        "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION" -> throw BriefReviewException(BriefReviewFailure.BLOCKED)
+        else -> return null
+    }
+    val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: return null
+    return (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }
+        .filterNot { it.optBoolean("thought") }.joinToString("") { it.nonNullString("text").orEmpty() }
+        .ifBlank { null }
 }
 
 /** Expose useful failure categories, never raw responses that may contain credentials or post text. */

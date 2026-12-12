@@ -52,12 +52,12 @@
     <string name="review_error_network">Geen verbinding met je cloudprovider. Controleer je internetverbinding en probeer het opnieuw.</string>
     <string name="review_error_timeout">Het duurde te lang om de analyse te maken. Probeer het opnieuw.</string>
     <string name="review_error_service">Je cloudprovider is tijdelijk niet beschikbaar. Probeer het later opnieuw.</string>
-    <string name="review_error_invalid_response">Gemini gaf een analyse die Twidget niet kon gebruiken. Probeer het opnieuw.</string>
+    <string name="review_error_invalid_response">Je cloudprovider gaf een analyse die Twidget niet kon gebruiken. Probeer het opnieuw.</string>
     <string name="review_error_analytics">De statistieken van deze tweet konden niet worden bijgewerkt. Controleer je verbinding en gegevensbron en probeer het opnieuw.</string>
     <string name="review_error_post_unavailable">Deze tweet ontbrak in de laatste statistieken van je gegevensbron. Voor een nieuwe analyse zijn bijgewerkte metingen nodig. Probeer het na de volgende statistiekupdate opnieuw.</string>
-    <string name="review_error_invalid_request">Gemini heeft het analyseverzoek geweigerd. Probeer het opnieuw. Controleer op een app-update als dit blijft gebeuren.</string>
-    <string name="review_error_blocked">Gemini heeft de analyse geblokkeerd op grond van het inhoudsbeleid. Probeer het opnieuw of kies een andere tweet.</string>
-    <string name="review_error_output_limit">Gemini stopte voordat de analyse klaar was omdat het antwoord te lang werd. Probeer het opnieuw.</string>
+    <string name="review_error_invalid_request">Je cloudprovider heeft het analyseverzoek geweigerd. Probeer het opnieuw. Controleer op een app-update als dit blijft gebeuren.</string>
+    <string name="review_error_blocked">Je cloudprovider heeft de analyse geblokkeerd op grond van het inhoudsbeleid. Probeer het opnieuw of kies een andere tweet.</string>
+    <string name="review_error_output_limit">Je cloudprovider stopte voordat de analyse klaar was omdat het antwoord te lang werd. Probeer het opnieuw.</string>
     <string name="review_quoted_tweet">Geciteerde tweet</string>
     <string name="review_quoted_media">Geciteerde tweet · %1$s</string>
     <string name="review_open_quoted_tweet">Geciteerde tweet openen</string>

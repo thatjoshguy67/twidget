@@ -681,8 +681,7 @@ internal object HapticEngine {
             if (pattern.primitiveIds.all { it in supported }) {
                 if (availableMs == null) return buildComposition(pattern)
                 if (Build.VERSION.SDK_INT >= 31) {
-                    val ids = pattern.steps.map { it.primitiveId }.toIntArray()
-                    val durations = runCatching { vibrator(context)?.getPrimitiveDurations(*ids) }.getOrNull()
+                    val durations = getSupportedPrimitiveDurations(context, pattern.steps.map { it.primitiveId }.toIntArray())
                     if (durations != null && pattern.compositionFits(durations, availableMs)) return buildComposition(pattern)
                 }
             }
@@ -690,6 +689,13 @@ internal object HapticEngine {
         if (availableMs != null && !pattern.waveformFits(availableMs)) return null
         return buildFallback(context, pattern, preferWaveform = forceFallback)
     }
+
+    // The caller checks every ID against supportedPrimitives' platform whitelist.
+    // Lint cannot infer those allowed constants through a spread IntArray.
+    @RequiresApi(31)
+    @SuppressLint("WrongConstant")
+    private fun getSupportedPrimitiveDurations(context: Context, ids: IntArray): IntArray? =
+        runCatching { vibrator(context)?.getPrimitiveDurations(*ids) }.getOrNull()
 
     @RequiresApi(30)
     private fun buildComposition(pattern: HapticPattern): VibrationEffect {

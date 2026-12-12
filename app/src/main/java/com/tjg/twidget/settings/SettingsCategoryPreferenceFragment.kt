@@ -14,7 +14,6 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 import android.view.Gravity
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
@@ -128,8 +127,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
     /**
      * SemTipPopup on this phone scales the expanded balloon from 0.4 with one-easing
      * over 350ms, fades the panel in linearly over 150ms, and fades the text in after
-     * that. Closing scales back over 500ms. The library port still uses the older
-     * elastic 500ms open and a 167ms close.
+     * that. Keep the library's short dismissal intact.
      */
     private fun TipPopup.playSamsungBalloonMotion(anchor: View) {
         val content = semGetBalloonPopupWindow()?.contentView ?: return
@@ -185,20 +183,6 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 )
             }
         }
-        val stretchDismiss = ViewTreeObserver.OnPreDrawListener {
-            val scale = (content.animation as? AnimationSet)?.animations
-                ?.filterIsInstance<ScaleAnimation>()
-                ?.firstOrNull()
-            if (scale != null && scale.duration == 167L) scale.duration = 500L
-            true
-        }
-        content.viewTreeObserver.addOnPreDrawListener(stretchDismiss)
-        content.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) = Unit
-            override fun onViewDetachedFromWindow(v: View) {
-                if (v.viewTreeObserver.isAlive) v.viewTreeObserver.removeOnPreDrawListener(stretchDismiss)
-            }
-        })
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

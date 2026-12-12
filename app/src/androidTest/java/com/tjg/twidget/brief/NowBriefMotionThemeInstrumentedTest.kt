@@ -20,6 +20,7 @@ import com.tjg.twidget.main.AboutActivity
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -30,6 +31,54 @@ class NowBriefMotionThemeInstrumentedTest {
     @Test fun subtitleUsesThemedTextColorDuringItsReveal() = checkThemes(title = false)
 
     @Test fun titleSettlesIntoThemedTextColorBeforeAnimationEnds() = checkThemes(title = true)
+
+    @Test fun highlightKeepsTheHeadingReadableAndPreservesJoinedText() {
+        assumeTrue(ValueAnimator.areAnimatorsEnabled())
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            for (dark in listOf(false, true)) {
+                val view = NowBriefSubtitleMotionView(instrumentation.targetContext).apply {
+                    text = "Cha\u0300o 👩‍💻 — مرحبا Alex"
+                    setTextColor(if (dark) Color.WHITE else Color.BLACK)
+                    textSize = 20f
+                    measure(View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(260, View.MeasureSpec.EXACTLY))
+                    layout(0, 0, measuredWidth, measuredHeight)
+                }
+                val layout = view.layout
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                val resting = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(resting, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                // Colour emoji have their own palette. Compare only the themed text pixels.
+                val ink = resting.indices.filter { resting[it] == view.currentTextColor }
+                assertTrue(ink.size > 100)
+                view.prepareNowBriefTitleMotion()
+                view.startNowBriefTitleMotion(0)
+                val animator = animation(view)
+                try {
+                    assertTrue(animator.duration <= 900L)
+                    for (fraction in listOf(.4f, .5f, .65f, .85f)) {
+                        animator.setCurrentFraction(fraction)
+                        assertSame(layout, view.layout)
+                        bitmap.eraseColor(Color.TRANSPARENT)
+                        view.draw(Canvas(bitmap))
+                        val pixels = IntArray(bitmap.width * bitmap.height)
+                        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                        val readable = ink.count { index ->
+                            val color = pixels[index]
+                            Color.alpha(color) > 200 && (if (dark) Color.green(color) > 180 else Color.green(color) < 90)
+                        }
+                        assertTrue("Heading lost contrast at $fraction, dark=$dark ($readable/${ink.size})",
+                            readable >= ink.size * .98f)
+                    }
+                } finally {
+                    animator.end()
+                    bitmap.recycle()
+                }
+            }
+        }
+    }
 
     @Test fun darkTitleSweepAlsoRendersWhiteOnTheHardwareCanvas() {
         assumeTrue(ValueAnimator.areAnimatorsEnabled())

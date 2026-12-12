@@ -160,13 +160,19 @@ private class ConfettiView(context: Context) : View(context) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
         repeat(64) { index ->
-            val seed = (index * 37 % 101) / 100f
-            val x = width * seed + sin((progress * 7 + index).toDouble()).toFloat() * 28 * density
-            val y = -height * .2f + progress * height * (1.1f + (index % 5) * .08f) - (index % 7) * 18 * density
+            val release = if (index < 7) 0f else (index * 53 % 97) * .002f
+            val t = progress - release
+            if (t < 0f) return@repeat
+            val x = width * ((index * 37 % 101) / 100f) +
+                sin((t * (5 + index % 6) + index).toDouble()).toFloat() * 28 * density
+            val travel = t * (.87f + (index * 13 % 31) * .012f) + .12f * t * t
+            val y = height * travel - (index % 4) * density
+            val fadeEnd = 1f - (index * 17 % 23) * .008f
             paint.color = colors[index % colors.size]
-            paint.alpha = (255 * ((1f - progress) * 3).coerceIn(0f, 1f)).toInt()
+            paint.alpha = (255 * ((fadeEnd - progress) / .19f).coerceIn(0f, 1f)).toInt()
             val save = canvas.save()
-            canvas.rotate(index * 29f + progress * 300f, x, y)
+            val spin = (180f + index * 47 % 320) * if (index % 3 == 0) -1f else 1f
+            canvas.rotate(index * 29f + t * spin, x, y)
             canvas.drawRoundRect(x, y, x + 3 * density, y + (6 + index % 4) * density, density, density, paint)
             canvas.restoreToCount(save)
         }

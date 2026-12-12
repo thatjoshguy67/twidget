@@ -1,7 +1,6 @@
 package com.tjg.twidget.brief
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
+import android.view.View
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
@@ -115,36 +114,25 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
         val title = findViewById<NowBriefSubtitleMotionView>(R.id.brief_onboarding_title)
         val subtitle = findViewById<TextView>(R.id.brief_onboarding_subtitle)
         val continueContainer = findViewById<android.view.View>(R.id.brief_onboarding_continue_container)
-        subtitle.alpha = 0f
-        continueContainer.alpha = 0f
+        val action = findViewById<TextView>(R.id.brief_onboarding_continue)
         title.text = getString(R.string.brief_onboarding_title, name)
-        var subtitleStarted = false
-        val startSubtitleThenButton = {
-            if (!subtitleStarted && !isFinishing && !isDestroyed) {
-                subtitleStarted = true
-                startSubtitleReveal(subtitle) {
-                    continueContainer.postDelayed(
-                        { continueContainer.animate().alpha(1f).setDuration(500L).start() },
-                        BUTTON_AFTER_SUBTITLE_DELAY_MS,
-                    )
-                }
-            }
-        }
-        title.post {
-            if (isFinishing || isDestroyed) return@post
+        if (ValueAnimator.areAnimatorsEnabled()) {
             title.prepareNowBriefOnboardingTitleMotion()
-            title.startNowBriefTitleMotion(
-                startDelayMs = 0L,
-                onEnd = startSubtitleThenButton,
-                onBeforeEnd = startSubtitleThenButton,
-                beforeEndLeadMs = SUBTITLE_TITLE_OVERLAP_MS,
-            )
-            findViewById<android.view.View>(R.id.brief_onboarding_root).postDelayed(
-                { startSubtitleThenButton() },
-                TITLE_SEQUENCE_FALLBACK_DELAY_MS,
-            )
+            title.startNowBriefTitleMotion(startDelayMs = 0L)
+            subtitle.alpha = 0f
+            subtitle.animate().alpha(1f).setStartDelay(160).setDuration(240).start()
+            continueContainer.visibility = View.INVISIBLE
+            continueContainer.alpha = 0f
+            action.isEnabled = false
+            action.isFocusable = false
+            continueContainer.animate().alpha(1f).setStartDelay(360).setDuration(200)
+                .withStartAction { continueContainer.visibility = View.VISIBLE }
+                .withEndAction {
+                    action.isEnabled = true
+                    action.isFocusable = true
+                }.start()
         }
-        findViewById<TextView>(R.id.brief_onboarding_continue).setOnClickListener {
+        action.setOnClickListener {
             BriefSettingsStore.setOnboardingComplete(this, true)
             val waitForGeneration = briefContinueDestination(generation.isCompleted) ==
                 BriefContinueDestination.SPINNER
@@ -158,42 +146,6 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
                 ), android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle(),
             )
             finish()
-        }
-    }
-
-    private fun startSubtitleReveal(subtitle: TextView, onEnd: () -> Unit) {
-        val fullText = subtitle.text.toString()
-        val wordEnds = buildList {
-            add(0)
-            fullText.forEachIndexed { index, character ->
-                if (character == ' ') add(index)
-            }
-            add(fullText.length)
-        }.distinct()
-        subtitle.minHeight = subtitle.height
-        subtitle.text = ""
-        subtitle.alpha = 1f
-        ValueAnimator.ofInt(0, wordEnds.lastIndex).apply {
-            duration = 350L
-            addUpdateListener { animation ->
-                val revealedEnd = wordEnds[animation.animatedValue as Int]
-                subtitle.text = fullText.substring(0, revealedEnd)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                }
-
-                override fun onAnimationEnd(animation: Animator) {
-                    if (!cancelled) {
-                        subtitle.text = fullText
-                        onEnd()
-                    }
-                }
-            })
-            start()
         }
     }
 
@@ -217,10 +169,6 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
     }
 
     companion object {
-        private const val SUBTITLE_TITLE_OVERLAP_MS = 800L
-        private const val BUTTON_AFTER_SUBTITLE_DELAY_MS = 420L
-        private const val TITLE_SEQUENCE_FALLBACK_DELAY_MS = 3_000L
-
         fun intent(context: Context, username: String) =
             Intent(context, BriefOnboardingActivity::class.java)
                 .putExtra(TwidgetBriefActivity.EXTRA_USERNAME, username)

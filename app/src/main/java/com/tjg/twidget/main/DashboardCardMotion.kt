@@ -24,14 +24,31 @@ internal object DashboardCardMotion {
     }
     fun lift(view: View) {
         cancelTransition(view)
+        val angle = view.rotation
         stopJiggle(view)
+        if (ValueAnimator.areAnimatorsEnabled() && view.isAttachedToWindow) {
+            view.rotation = angle
+            val tilt = ValueAnimator.ofFloat(angle, 0f).apply {
+                duration = 130L
+                addUpdateListener { view.rotation = it.animatedValue as Float }
+            }
+            view.setTag(R.id.dashboard_mode_transition, tilt)
+            tilt.start()
+        }
         scale(view, 1f)
+    }
+    fun settleDrop(view: View, remaining: Float) {
+        if (view.getTag(R.id.dashboard_motion_editing) != true || remaining > 1f) return
+        cancelSprings(view)
+        val scale = .97f + .03f * remaining
+        view.scaleX = scale
+        view.scaleY = scale
     }
     fun release(view: View) {
         if (view.getTag(R.id.dashboard_card_held) == true || view.getTag(R.id.dashboard_drag_height) is Int) return
-        transition(view, view.getTag(R.id.dashboard_motion_editing) == true)
+        transition(view, view.getTag(R.id.dashboard_motion_editing) == true, durationMs = 150L)
     }
-    private fun transition(view: View, editing: Boolean) {
+    private fun transition(view: View, editing: Boolean, durationMs: Long = 280L) {
         cancelTransition(view)
         cancelSprings(view)
         val target = if (editing) .97f else 1f
@@ -46,7 +63,7 @@ internal object DashboardCardMotion {
         val startAmount = view.getTag(R.id.dashboard_jiggle_amount) as? Float ?: 0f
         if (editing) jiggle(view)
         val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 280L
+            duration = durationMs
             interpolator = easing
             addUpdateListener {
                 val progress = it.animatedValue as Float

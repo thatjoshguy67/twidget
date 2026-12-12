@@ -11,7 +11,7 @@ internal object BriefChatGptLinkCard {
     internal fun eligible(connected: Boolean): Boolean = !connected
     fun shouldShow(context: Context): Boolean = eligible(BriefOpenAi.signedIn(context))
     fun canRemainVisible(context: Context): Boolean = shouldShow(context)
-    fun create(context: Context, preview: Boolean = false, onContinue: () -> Unit): View = BriefReviewViews.column(context).apply {
+    fun create(context: Context, preview: Boolean = false, onDismiss: () -> Unit = {}, onContinue: () -> Unit): View = BriefReviewViews.column(context).apply {
         tag = TAG
         val section = this
         addView(BriefReviewViews.text(context, context.getString(R.string.brief_chatgpt_link_intro), 14f).apply {
@@ -32,7 +32,8 @@ internal object BriefChatGptLinkCard {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 addView(BriefReviewViews.button(context, R.string.brief_chatgpt_link_dismiss, primary = false) {
-                    (section.parent as? android.view.ViewGroup)?.removeView(section)
+                    if (preview) (section.parent as? android.view.ViewGroup)?.removeView(section)
+                    else onDismiss()
                 })
                 addView(BriefReviewViews.button(context, R.string.continue_button) {
                     if (!preview) onContinue()

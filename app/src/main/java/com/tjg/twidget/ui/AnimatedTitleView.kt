@@ -43,7 +43,6 @@ class AnimatedTitleView @JvmOverloads constructor(
         arrayOfNulls(BLUR_BUCKET_COUNT + 1)
     }
     private var elapsedMs = Float.MAX_VALUE
-    var onAnimationFinished: (() -> Unit)? = null
 
     private var title = ""
     private var geometry = TitleGeometry.EMPTY
@@ -74,7 +73,10 @@ class AnimatedTitleView @JvmOverloads constructor(
         requestLayout()
     }
 
-    fun prepare() {
+    private var compactReveal = false
+
+    fun prepare(compact: Boolean = false) {
+        compactReveal = compact
         cancel()
         elapsedMs = -LETTER_STAGGER_MS
         updateAnimationFrame()
@@ -90,7 +92,7 @@ class AnimatedTitleView @JvmOverloads constructor(
             return
         }
         elapsedMs = 0f
-        val finalStart = (geometry.glyphs.last().sequence * LETTER_STAGGER_MS).toLong()
+        val finalStart = (geometry.glyphs.last().sequence * geometry.staggerMs).toLong()
         val duration = finalStart + MOVEMENT_DURATION_MS
         letterAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             var cancelled = false
@@ -105,7 +107,8 @@ class AnimatedTitleView @JvmOverloads constructor(
                     val scale = Settings.Global.getFloat(context.contentResolver,
                         Settings.Global.ANIMATOR_DURATION_SCALE, 1f).coerceAtLeast(0f)
                     cancelHaptic = TwidgetHaptics.animationRise(this@AnimatedTitleView,
-                        ((duration * scale).toLong() - HAPTIC_END_LEAD_MS).coerceAtLeast(0))
+                        (((if (compactReveal) finalStart + FADE_DURATION_MS else duration.toFloat()) * scale).toLong() -
+                            HAPTIC_END_LEAD_MS).coerceAtLeast(0))
                 }
 
                 override fun onAnimationCancel(animation: Animator) {
@@ -118,7 +121,6 @@ class AnimatedTitleView @JvmOverloads constructor(
                     if (cancelled) return
                     elapsedMs = duration.toFloat()
                     updateAnimationFrame()
-                    onAnimationFinished?.invoke()
                 }
             })
             start()
@@ -175,26 +177,7 @@ class AnimatedTitleView @JvmOverloads constructor(
             .setIncludePad(true)
             .setLineSpacing(0f, 1f)
             .build()
-        var sequence = 0
-        val glyphs = buildList {
-            var offset = 0
-            while (offset < title.length) {
-                val next = offset + Character.charCount(title.codePointAt(offset))
-                if (!title.substring(offset, next).all(Char::isWhitespace)) {
-                    val line = layout.getLineForOffset(offset)
-                    add(
-                        Glyph(
-                            start = offset,
-                            end = next,
-                            x = layout.getPrimaryHorizontal(offset),
-                            baseline = layout.getLineBaseline(line).toFloat(),
-                            sequence = sequence++,
-                        ),
-                    )
-                }
-                offset = next
-            }
-        }
+        val glyphs = layout.titleSegments(title)
         setGeometry(
             TitleGeometry(
                 title,
@@ -274,17 +257,12 @@ class AnimatedTitleView @JvmOverloads constructor(
     private fun isDarkMode(): Boolean =
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    private data class Glyph(
-        val start: Int,
-        val end: Int,
-        val x: Float,
-        val baseline: Float,
-        val sequence: Int,
-    )
+    private val TitleGeometry.staggerMs: Float
+        get() = if (compactReveal) minOf(48f, 640f / glyphs.lastIndex.coerceAtLeast(1)) else LETTER_STAGGER_MS
 
     private data class TitleGeometry(
         val text: String,
-        val glyphs: List<Glyph>,
+        val glyphs: List<TitleSegment>,
         val height: Int,
     ) {
         companion object {
@@ -296,13 +274,13 @@ class AnimatedTitleView @JvmOverloads constructor(
     private inner class HardwareGlyphLayer(
         context: Context,
         paintSource: TextPaint,
-        private val glyph: Glyph,
+        private val glyph: TitleSegment,
     ) : View(context) {
         private val paint = TextPaint(paintSource)
         private var lastAppliedRadius = Float.NaN
 
         fun updateAnimation(globalTime: Float, horizontalDistance: Float) {
-            val localTime = globalTime - glyph.sequence * LETTER_STAGGER_MS
+            val localTime = globalTime - glyph.sequence * geometry.staggerMs
             if (localTime <= 0f) {
                 alpha = 0f
                 translationX = horizontalDistance
@@ -360,7 +338,7 @@ class AnimatedTitleView @JvmOverloads constructor(
             if (geometry.glyphs.isEmpty()) return
             val horizontalDistance = (width * 0.16f).coerceAtMost(dp(80f))
             geometry.glyphs.forEach { glyph ->
-                val localTime = elapsedMs - glyph.sequence * LETTER_STAGGER_MS
+                val localTime = elapsedMs - glyph.sequence * geometry.staggerMs
                 if (localTime < 0f) return@forEach
                 val alpha = fadeInterpolator.getInterpolation(
                     (localTime / FADE_DURATION_MS).coerceIn(0f, 1f),

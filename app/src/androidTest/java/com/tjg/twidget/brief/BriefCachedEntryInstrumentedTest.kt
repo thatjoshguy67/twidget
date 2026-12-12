@@ -8,6 +8,9 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.PostAnalytics
@@ -82,6 +85,16 @@ class BriefCachedEntryInstrumentedTest {
                     if (!ready) Thread.sleep(30)
                 }
                 assertTrue("Cached Brief opens without provider work", ready)
+                // The background unlock can keep playing after the cards are ready.
+                val unlockBy = android.os.SystemClock.uptimeMillis() + 8_000
+                var unlocked = false
+                while (!unlocked && android.os.SystemClock.uptimeMillis() < unlockBy) {
+                    instrumentation.runOnMainSync {
+                        unlocked = (page.findViewById<View>(R.id.brief_root).background as BriefBlueBackground).revealProgress >= .999f
+                    }
+                    if (!unlocked) Thread.sleep(30)
+                }
+                assertTrue("The backdrop finishes independently", unlocked)
                 val measured = BriefEngine.rebuild(context, account, force = true, reuseNarrative = false).copy(cards = emptyList())
                 assertFalse(measured.hasGeneratedNarrative)
                 assertEquals(BriefProviderUsed.TEMPLATE, measured.providerUsed)
@@ -97,8 +110,21 @@ class BriefCachedEntryInstrumentedTest {
             }
             instrumentation.runOnMainSync { content?.finish() }
             content = null
-            ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.contentIntent(context, account)).use { entry ->
-                val animator = TwidgetBriefActivity::class.java.getDeclaredField("backgroundUnlockAnimator").apply { isAccessible = true }
+            val animator = TwidgetBriefActivity::class.java.getDeclaredField("backgroundUnlockAnimator").apply { isAccessible = true }
+            val lifecycle = ActivityLifecycleMonitorRegistry.getInstance()
+            // Hold the reveal before a slow first layout can consume its entire duration.
+            val pauseReveal = ActivityLifecycleCallback { activity, stage ->
+                if (activity is TwidgetBriefActivity && stage == Stage.RESUMED) {
+                    (animator.get(activity) as? android.animation.ValueAnimator)?.pause()
+                }
+            }
+            lifecycle.addLifecycleCallback(pauseReveal)
+            val scenario = try {
+                ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.contentIntent(context, account))
+            } finally {
+                lifecycle.removeLifecycleCallback(pauseReveal)
+            }
+            scenario.use { entry ->
                 entry.onActivity { page ->
                     val background = page.findViewById<View>(R.id.brief_root).background as BriefBlueBackground
                     assertTrue("Normal entry starts a background reveal", background.revealProgress > 0f && background.revealProgress < 1f)

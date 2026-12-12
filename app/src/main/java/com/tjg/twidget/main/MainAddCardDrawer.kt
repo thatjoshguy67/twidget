@@ -391,7 +391,7 @@ internal class MainAddCardDrawer(
                 else activity.getString(R.string.card_catalogue_add_named, activity.getString(card.labelRes))
             setOnLongClickListener(object : View.OnLongClickListener {
                 override fun onLongClick(view: View): Boolean {
-                    dragTouch.start(card, span)
+                    dragTouch.start(card, span, preview)
                     return true
                 }
                 override fun onLongClickUseDefaultHapticFeedback(view: View): Boolean = false

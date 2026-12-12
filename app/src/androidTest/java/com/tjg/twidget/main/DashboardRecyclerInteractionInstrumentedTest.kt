@@ -59,12 +59,16 @@ class DashboardRecyclerInteractionInstrumentedTest {
                     fixture.forEach { TwidgetStore.setDashboardCardExpanded(activity, it, false, activity.selectedAccount) }
                     activity.render(refreshRemote = false)
                     grid(activity).layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-                    activity.editModeController.setEditMode(editing)
                     activeGrid = grid(activity)
                     activeActivity = activity
+                    (grid(activity).layoutManager as GridLayoutManager).scrollToPositionWithOffset(0, 0)
                 }
+                // Edit mode preserves the visible row. Let the fixture's new density,
+                // columns and card order lay out before it records that anchor.
+                instrumentation.waitForIdleSync()
+                if (editing) scenario.onActivity { it.editModeController.setEditMode(true) }
                 settle()
-                scenario.onActivity { assertEquals(columns, grid(it).columnCount) }
+                scenario.onActivity { activity -> assertEquals(columns, grid(activity).columnCount) }
                 block(scenario)
             }
         } finally {
@@ -297,14 +301,26 @@ class DashboardRecyclerInteractionInstrumentedTest {
         assertTrue("Edit cards animate", samples.max() - samples.min() > .1f)
         scenario.onActivity { activity ->
             val card = tile(activity, "post_rate")
+            val angle = card.rotation
             DashboardCardMotion.lift(card)
-            assertEquals(0f, card.rotation, 0f)
+            assertEquals("Pickup begins in the current pose", angle, card.rotation, .001f)
             assertNull(card.getTag(R.id.dashboard_jiggle))
+            (card.getTag(R.id.dashboard_mode_transition) as android.animation.ValueAnimator).end()
+            assertEquals(0f, card.rotation, .001f)
             DashboardCardMotion.release(card)
             assertNotNull(card.getTag(R.id.dashboard_jiggle))
             activity.editModeController.setEditMode(false)
         }
-        settle()
+        instrumentation.waitForIdleSync()
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        var leaving = true
+        while (leaving && SystemClock.uptimeMillis() < deadline) {
+            scenario.onActivity { activity ->
+                val card = tile(activity, "post_rate")
+                leaving = (card.getTag(R.id.dashboard_mode_transition) as? android.animation.ValueAnimator)?.isStarted == true
+            }
+            if (leaving) SystemClock.sleep(32)
+        }
         scenario.onActivity { activity ->
             val card = tile(activity, "post_rate")
             assertEquals(0f, card.rotation, 0f)
@@ -961,6 +977,52 @@ class DashboardRecyclerInteractionInstrumentedTest {
             scenario.recreate()
             settle()
             scenario.onActivity { activity -> assertCount(activity, 1) }
+        }
+    }
+
+    @Test fun reversingResizeUsesTheVisibleWidthAndKeepsWideTextHiddenUntilItFits() = withDashboard(2) { scenario ->
+        org.junit.Assume.assumeTrue(android.animation.ValueAnimator.areAnimatorsEnabled())
+        var initialWidth = 0
+        var intermediate = 0
+        fun resize(activity: MainActivity) {
+            activity.editModeController.resizeDashboardCard(DashboardCardType.AVG_VIEWS)
+        }
+        fun currentAnimation(activity: MainActivity): android.animation.ValueAnimator {
+            val animator = grid(activity).itemAnimator as DashboardItemAnimator
+            val sizes = animator.javaClass.getDeclaredField("sizes").apply { isAccessible = true }.get(animator) as Map<*, *>
+            return sizes[grid(activity).getChildViewHolder(tile(activity, "avg_views"))] as android.animation.ValueAnimator
+        }
+        fun startAndPauseResize(activity: MainActivity) {
+            resize(activity)
+            androidx.core.view.OneShotPreDrawListener.add(grid(activity)) {
+                currentAnimation(activity).pause()
+            }
+        }
+        scenario.onActivity { activity ->
+            initialWidth = tile(activity, "avg_views").width
+            startAndPauseResize(activity)
+        }
+        instrumentation.waitForIdleSync()
+        scenario.onActivity { activity ->
+            val card = tile(activity, "avg_views")
+            currentAnimation(activity).setCurrentFraction(.45f)
+            val frame = card.getTag(R.id.dashboard_resize_animating) as DashboardResizeFrame
+            assertEquals(0f, frame.incomingAlpha, 0f)
+            intermediate = card.width
+            assertTrue(intermediate > initialWidth && intermediate < card.measuredWidth)
+            startAndPauseResize(activity)
+        }
+        instrumentation.waitForIdleSync()
+        scenario.onActivity { activity ->
+            val animation = currentAnimation(activity)
+            animation.setCurrentFraction(0f)
+            assertEquals(intermediate, tile(activity, "avg_views").width)
+            animation.resume()
+        }
+        settle()
+        scenario.onActivity { activity ->
+            assertEquals(initialWidth, tile(activity, "avg_views").width)
+            assertSettledGrid(activity)
         }
     }
 

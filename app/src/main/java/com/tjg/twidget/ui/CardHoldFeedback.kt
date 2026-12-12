@@ -49,11 +49,12 @@ internal class CardHoldFeedback(
                 downY = event.y
                 pending = true
                 stopHapticRamp()
-                cancelHapticRamp = TwidgetHaptics.startHoldRamp(owner, HOLD_MS)
-                owner.postDelayed(completeHold, HOLD_MS)
+                val holdMs = ViewConfiguration.getLongPressTimeout().toLong()
+                cancelHapticRamp = TwidgetHaptics.startHoldRamp(owner, holdMs)
+                owner.postDelayed(completeHold, holdMs)
                 if (ValueAnimator.areAnimatorsEnabled()) {
                     target.animate().cancel()
-                    target.animate().scaleX(0.975f).scaleY(0.975f).setDuration(HOLD_MS)
+                    target.animate().scaleX(0.975f).scaleY(0.975f).setDuration(holdMs)
                         .setInterpolator(PathInterpolator(0.2f, 0f, 0.2f, 1f)).start()
                 }
             }
@@ -77,5 +78,4 @@ internal class CardHoldFeedback(
         target.animate().cancel()
     }
 
-    companion object { const val HOLD_MS = 350L }
 }

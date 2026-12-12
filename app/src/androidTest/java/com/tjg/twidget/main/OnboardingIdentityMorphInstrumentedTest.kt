@@ -37,11 +37,31 @@ class OnboardingIdentityMorphInstrumentedTest {
             instrumentation.waitForIdleSync()
             Thread.sleep(750)
             repeat(3) {
-                goTo(3) // Account confirmation: no lookup, account acceptance, or storage writes.
-                instrumentation.waitForIdleSync()
-                Thread.sleep(60)
-                scenario.onActivity { it.findViewById<View>(R.id.profile_identity_host).requestLayout() }
-                Thread.sleep(80)
+                // Freeze an intermediate frame so slow emulators cannot skip the assertion
+                // while the IME or the extra layout is being processed.
+                lateinit var morph: ValueAnimator
+                val ready = java.util.concurrent.CountDownLatch(1)
+                scenario.onActivity { activity ->
+                    val host = activity.findViewById<View>(R.id.profile_identity_host)
+                    activity.javaClass.getDeclaredMethod("goToStep", Int::class.javaPrimitiveType).apply {
+                        isAccessible = true
+                    }.invoke(activity, 3)
+                    val field = activity.javaClass.getDeclaredField("identityAnimator").apply { isAccessible = true }
+                    host.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw(): Boolean {
+                            val running = field.get(activity) as? ValueAnimator ?: return true
+                            host.viewTreeObserver.removeOnPreDrawListener(this)
+                            morph = running
+                            running.pause()
+                            running.setCurrentFraction(.3f)
+                            host.requestLayout()
+                            androidx.core.view.OneShotPreDrawListener.add(host) { ready.countDown() }
+                            return true
+                        }
+                    })
+                    host.invalidate()
+                }
+                assertTrue("An intermediate layout must be drawn", ready.await(5, java.util.concurrent.TimeUnit.SECONDS))
                 scenario.onActivity { activity ->
                     val host = activity.findViewById<View>(R.id.profile_identity_host)
                     val content = activity.findViewById<View>(R.id.detected_profile)
@@ -53,7 +73,9 @@ class OnboardingIdentityMorphInstrumentedTest {
                         assertEquals(700, activity.findViewById<TextView>(R.id.detected_name).typeface.weight)
                     }
                 }
+                scenario.onActivity { morph.resume() }
                 Thread.sleep(650)
+                instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals(activity.findViewById<View>(R.id.detected_profile).layoutParams.height,
                         activity.findViewById<View>(R.id.profile_identity_host).height)

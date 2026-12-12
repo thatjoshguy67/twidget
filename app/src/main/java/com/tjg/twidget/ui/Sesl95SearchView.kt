@@ -44,7 +44,6 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
     private var elapsed = 0f
     private var played = false
     private var drawHint = false
-    private val revealCurve = PathInterpolator(.6f, 0f, .83f, .83f)
     private val sweepCurve = PathInterpolator(.3f, .1f, .7f, .9f)
     private val start = IntArray(2)
     private val origin = IntArray(2)
@@ -89,16 +88,11 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
         seslSetUpButtonVisibility(View.GONE)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        post { if (isFloatingExpanded) startHint() }
-    }
-
     fun expand(showKeyboard: Boolean = true, animate: Boolean = true) {
         if (changingMode) return
         changingMode = true
         isFloatingExpanded = true
-        expansionGeneration++
+        val generation = ++expansionGeneration
         seslSetNotCallShowSoftInput(!showKeyboard)
         isIconified = false
         seslSetUpButtonVisibility(View.GONE)
@@ -107,11 +101,15 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
         onExpansionChanged?.invoke(true)
         if (showKeyboard) {
             input.requestFocus()
-            post { (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) }
+            post {
+                if (generation == expansionGeneration && isFloatingExpanded && input.hasFocus()) {
+                    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                        .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
         } else clearFocus()
         seslSetNotCallShowSoftInput(false)
-        post { startHint() }
+        if (animate) post { if (generation == expansionGeneration) startHint() }
     }
 
     fun collapse(animate: Boolean = true, clearQuery: Boolean = true) {
@@ -137,6 +135,7 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
     /** Modern gesture Back is consumed by the IME before the activity callback. */
     fun onSearchMenuVisibilityChanged(open: Boolean) {
         searchMenuOpen = open
+        if (open) stopHint()
         expansionGeneration++
     }
 
@@ -206,17 +205,27 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
         originalHintColors = input.hintTextColors
         input.setHintTextColor(android.graphics.Color.TRANSPARENT)
         drawHint = true
-        motion = ValueAnimator.ofFloat(0f, 1900f).apply {
-            duration = 1900
+        val sweep = ValueAnimator.ofFloat(0f, 920f).apply {
+            duration = 920
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener { elapsed = it.animatedValue as Float; invalidate() }
-            start()
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (motion === animation) {
+                        motion = null
+                        stopHint()
+                    }
+                }
+            })
         }
+        motion = sweep
+        sweep.start()
     }
 
     private fun stopHint() {
-        motion?.cancel()
+        val current = motion
         motion = null
+        current?.cancel()
         drawHint = false
         originalHintColors?.let { input.setHintTextColor(it) }
         originalHintColors = null
@@ -253,21 +262,17 @@ class Sesl95SearchView @JvmOverloads constructor(context: Context, attrs: Attrib
         val left = (start[0] - origin[0] + field.compoundPaddingLeft).toFloat() +
             if (rtl) width - textWidth else 0f
         val baseline = (start[1] - origin[1] + field.baseline).toFloat()
-        val reveal = revealCurve.getInterpolation(((elapsed - 350f) / 500f).coerceIn(0f, 1f))
         val save = canvas.save()
-        val top = (start[1] - origin[1] + field.compoundPaddingTop).toFloat()
-        val bottom = (start[1] - origin[1] + field.height - field.compoundPaddingBottom).toFloat()
-        if (rtl) canvas.clipRect(left + textWidth * (1f - reveal), top, left + textWidth, bottom)
-        else canvas.clipRect(left, top, left + textWidth * reveal, bottom)
+        canvas.clipRect(left, 0f, left + textWidth, height.toFloat())
         hintPaint.shader = LinearGradient(left, 0f, left + textWidth, 0f,
             if (rtl) colors.reversedArray() else colors, null, Shader.TileMode.CLAMP)
         canvas.drawText(text, left, baseline, hintPaint)
-        if (elapsed in 600f..1899f) {
-            val fraction = sweepCurve.getInterpolation(((elapsed - 600f) / 1300f).coerceIn(0f, 1f))
+        if (elapsed in 120f..920f) {
+            val fraction = sweepCurve.getInterpolation(((elapsed - 120f) / 800f).coerceIn(0f, 1f))
             val band = 140f * resources.displayMetrics.density
             val edge = left - band + (textWidth + band) * if (rtl) 1f - fraction else fraction
             hintPaint.shader = LinearGradient(edge, 0f, edge + band, 0f,
-                intArrayOf(0x00ffffff, 0x99ffffff.toInt(), 0x00ffffff), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+                intArrayOf(0x00ffffff, 0x60ffffff.toInt(), 0x00ffffff), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
             canvas.drawText(text, left, baseline, hintPaint)
         }
         hintPaint.shader = null

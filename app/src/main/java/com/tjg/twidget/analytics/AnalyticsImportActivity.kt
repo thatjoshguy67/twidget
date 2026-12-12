@@ -11,7 +11,6 @@ import android.text.TextPaint
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -281,6 +280,7 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
     }
 
     private fun renderStep(next: Int, animate: Boolean = true) {
+        val back = next == STEP_INTRO
         step = next
         val steps = mapOf(
             STEP_INTRO to R.id.import_step_intro,
@@ -289,7 +289,7 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
             STEP_SUCCESS to R.id.import_step_success,
             STEP_FAILURE to R.id.import_step_failure,
         )
-        steps.forEach { (which, id) -> findViewById<View>(id).visibility = if (which == step) View.VISIBLE else View.GONE }
+        com.tjg.twidget.ui.switchStep(steps.values.map { findViewById(it) }, findViewById(steps.getValue(step)), animate, back)
         material?.show(
             when (step) {
                 STEP_CONFIRM -> com.tjg.twidget.brief.BriefFlowBackground.State.CONFIRM
@@ -300,14 +300,6 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
             }, animate
         )
         configureButtons()
-        if (animate) steps[step]?.let { id ->
-            findViewById<View>(id).apply {
-                alpha = 0f
-                translationY = 18f * resources.displayMetrics.density
-                animate().alpha(1f).translationY(0f).setDuration(320)
-                    .setInterpolator(DecelerateInterpolator()).start()
-            }
-        }
     }
 
     private fun configureButtons() {

@@ -21,7 +21,6 @@ internal class DashboardCardResize(private val activity: MainActivity) {
         active = true
         try {
             recycler.stopScroll()
-            recycler.itemAnimator?.endAnimations()
             val account = activity.selectedAccount
             val order = TwidgetStore.dashboardCards(activity, account)
             val spans = activity.dashboardBinder.cardIds().associateWith { DashboardCardType.fromId(it)!!.span(activity, account) }

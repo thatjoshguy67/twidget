@@ -27,6 +27,7 @@ import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.OneShotPreDrawListener
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.lifecycle.lifecycleScope
@@ -75,10 +76,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (!intent?.getStringExtra("username").equals(username, true) || isFinishing || isDestroyed ||
                 debugScenario != BriefDebugScenario.REAL || renderedSnapshot == null) return
-            val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_scroll)
-            val y = scroll.scrollY
             render(BriefEngine.rebuild(this@TwidgetBriefActivity, username))
-            scroll.post { scroll.scrollTo(0, y) }
         }
     }
 
@@ -118,11 +116,11 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var entranceSections: List<View> = emptyList()
     private val cardEntranceAnimations = mutableListOf<AnimatorSet>()
     private var entranceInProgress = false
+    private var loginDismissed = false
+    private var cachedEntrance = false
     private var entranceStarted = false
     private var entranceGeneration = 0
     private var pendingEntranceRender: Pair<BriefSnapshot, PostAnalytics?>? = null
-    private var loadingStatusIndex = 0
-    private var loadingStatusRunnable: Runnable? = null
     private val loadingStatusAppearInterpolator = PathInterpolator(0.22f, 0f, 0.18f, 1f)
     private val loadingStatusDisappearInterpolator = PathInterpolator(0.42f, 0f, 1f, 1f)
     private var providerSetupRequired = false
@@ -145,6 +143,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = BriefBackdropDebug.nightMode(this)
         super.onCreate(savedInstanceState)
+        loginDismissed = savedInstanceState?.getBoolean("login_dismissed") ?: false
         setContentView(R.layout.activity_twidget_brief)
         findViewById<View>(R.id.brief_root).addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) view.post { reflowForViewport() }
@@ -206,7 +205,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 }
                 if (cached == null) { finish(); return@launch }
                 render(cached.first, cached.second)
-                prepareBriefEntrance()
+                prepareBriefEntrance(cached = true)
                 setLoading(false)
                 startPreparedBriefEntrance()
             }
@@ -241,7 +240,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             if (cached != null) {
                 if (contentChanged) BriefSettingsStore.clearContentRegenerationPending(this@TwidgetBriefActivity)
                 render(cached.first, cached.second)
-                prepareBriefEntrance()
+                prepareBriefEntrance(cached = true)
                 setLoading(false)
                 startPreparedBriefEntrance()
                 loadBrief(showSpinner = false, animateOnComplete = false)
@@ -365,11 +364,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     clearContentPendingOnSuccess = true,
                 )
             } else {
-                renderedSnapshot?.let {
-                    render(it)
-                    prepareBriefEntrance()
-                    startPreparedBriefEntrance()
-                }
+                renderedSnapshot?.let { render(it) }
             }
             return
         }
@@ -432,7 +427,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 localStatus = result.localStatus
                 if (canUpdateIncrementally(result.snapshot) && result.snapshot != renderedSnapshot) render(result.snapshot)
                 if (showProviderSetupIfRequired(result, allowCovered = !forceAi)) return@launch
-                if (result.snapshot != renderedSnapshot) render(result.snapshot)
+                if (result.snapshot != (pendingEntranceRender?.first ?: renderedSnapshot)) render(result.snapshot)
                 if (clearContentPendingOnSuccess) {
                     BriefSettingsStore.clearContentRegenerationPending(this@TwidgetBriefActivity)
                 }
@@ -469,6 +464,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         outState.putFloat("brief_background_unlock", backgroundUnlockProgress)
         outState.putBoolean("brief_background_unlock_started", backgroundUnlockStarted)
         outState.putFloat("brief_background_entry", backgroundEntryProgress)
+        outState.putBoolean("login_dismissed", loginDismissed)
         super.onSaveInstanceState(outState)
     }
 
@@ -494,19 +490,41 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         syncChatGptLoginCards()
     }
 
-    private fun chatGptLoginCard(): View = BriefChatGptLinkCard.create(this) {
+    private fun showLoginCard() = !loginDismissed && BriefChatGptLinkCard.shouldShow(this)
+
+    private fun chatGptLoginCard(): View = BriefChatGptLinkCard.create(this, onDismiss = {
+        loginDismissed = true
+        syncChatGptLoginCards()
+    }) {
         providerSignIn.launch(BriefChatGptActivity.forSetup(this))
     }
 
     /** Keep login available even before a first Brief exists, and refresh it after account settings return. */
     private fun syncChatGptLoginCards() {
         if (debugScenario != BriefDebugScenario.REAL) return
-        val show = BriefChatGptLinkCard.shouldShow(this)
+        val show = showLoginCard()
         val cards = findViewById<LinearLayout>(R.id.brief_cards)
         val current = cards.findViewWithTag<View>(BriefChatGptLinkCard.TAG)
-        if (!show && current != null) (current.parent as? android.view.ViewGroup)?.removeView(current)
-        else if (show && current == null && visiblePresentation != null) {
-            if (cards.orientation == LinearLayout.VERTICAL) cards.addView(chatGptLoginCard(), 0, matchWrap(top = 32))
+        if (!show && current != null) {
+            val parent = current.parent as ViewGroup
+            if (!current.getGlobalVisibleRect(android.graphics.Rect())) {
+                preserveReadingPosition()
+            } else if (ValueAnimator.areAnimatorsEnabled()) {
+                android.transition.TransitionManager.beginDelayedTransition(parent,
+                    android.transition.AutoTransition().apply {
+                        ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                        duration = 180L
+                    })
+            }
+            parent.removeView(current)
+            entranceSections = entranceSections - current
+        } else if (show && current == null && visiblePresentation != null) {
+            if (cards.orientation == LinearLayout.VERTICAL) {
+                preserveReadingPosition()
+                val card = chatGptLoginCard()
+                cards.addView(card, 0, matchWrap(top = 32))
+                entranceSections = listOf(card) + entranceSections
+            }
             else renderedSnapshot?.let { render(it) }
         }
         findViewById<LinearLayout>(R.id.brief_provider_login).apply {
@@ -606,82 +624,19 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         findViewById<ImageButton>(R.id.brief_footer_settings).isEnabled = contentEnabled
     }
 
-    private fun startLoadingStatusRotation() {
-        if (loadingStatusRunnable != null) return
-        val statusView = findViewById<TextView>(R.id.brief_loading_status)
-        val offset = 10f * resources.displayMetrics.density
-        val messageIds = intArrayOf(
-            R.string.brief_loading_status_analyzing,
-            R.string.brief_loading_status_insights,
-            R.string.brief_loading_status_preparing,
-        )
-        loadingStatusIndex = 0
-        val runnable = object : Runnable {
-            override fun run() {
-                if (loadingStatusRunnable !== this) return
-                val currentRunnable = this
-                val message = getString(messageIds[loadingStatusIndex % messageIds.size])
-                loadingStatusIndex += 1
-                statusView.animate().cancel()
-                if (ValueAnimator.areAnimatorsEnabled() && statusView.alpha > 0f) {
-                    val fadeOut = ObjectAnimator.ofFloat(statusView, View.ALPHA, statusView.alpha, 0f).apply {
-                        duration = 170L
-                        interpolator = loadingStatusAppearInterpolator
-                    }
-                    val moveOut = ObjectAnimator.ofFloat(
-                        statusView,
-                        View.TRANSLATION_Y,
-                        statusView.translationY,
-                        -offset,
-                    ).apply {
-                        duration = 280L
-                        interpolator = loadingStatusDisappearInterpolator
-                    }
-                    AnimatorSet().apply {
-                        playTogether(fadeOut, moveOut)
-                        addListener(object : AnimatorListenerAdapter() {
-                            override fun onAnimationEnd(animation: Animator) {
-                                if (loadingStatusRunnable !== currentRunnable) return
-                                statusView.text = message
-                                statusView.alpha = 0f
-                                statusView.translationY = offset
-                                statusView.animate()
-                                    .alpha(1f)
-                                    .translationY(0f)
-                                    .setDuration(420L)
-                                    .setInterpolator(loadingStatusAppearInterpolator)
-                                    .start()
-                            }
-                        })
-                        start()
-                    }
-                } else {
-                    statusView.text = message
-                    statusView.alpha = 1f
-                    statusView.translationY = 0f
-                }
-                statusView.postDelayed(this, 2_400L)
-            }
-        }
-        loadingStatusRunnable = runnable
-        runnable.run()
-    }
+    private fun startLoadingStatusRotation() =
+        com.tjg.twidget.ui.BriefLoadingStatus.start(findViewById(R.id.brief_loading_status))
 
-    private fun stopLoadingStatusRotation(resetView: Boolean = true) {
-        val statusView = findViewById<TextView>(R.id.brief_loading_status)
-        loadingStatusRunnable?.let(statusView::removeCallbacks)
-        loadingStatusRunnable = null
-        statusView.animate().cancel()
-        if (resetView) {
-            statusView.alpha = 0f
-            statusView.translationY = 0f
-        }
-    }
+    private fun stopLoadingStatusRotation(resetView: Boolean = true) =
+        com.tjg.twidget.ui.BriefLoadingStatus.stop(findViewById(R.id.brief_loading_status), resetView)
 
     private fun bindChrome() {
         val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_scroll)
         applyEdgeToEdgeInsets(findViewById(R.id.brief_root)) { bottom -> BriefPageChrome.navigationInset(scroll, bottom) }
         scroll.seslSetFadingEdgeEnabled(false)
+        scroll.setOnScrollChangeListener(androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, y, _, oldY ->
+            if (entranceInProgress && y != oldY) finishBriefEntrance()
+        })
         val tint = ColorStateList.valueOf(getColor(R.color.oneui_text_primary))
         BriefPageChrome.compact(findViewById(R.id.brief_root)) { onBackPressedDispatcher.onBackPressed() }
         findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title).typeface =
@@ -901,6 +856,27 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
     }
 
+    // Anchor to the first card being read, even when a new summary wraps differently
+    // or a fold moves the card to another column. Leave the top of the page at zero.
+    private fun preserveReadingPosition() {
+        val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_scroll)
+        if (!scroll.isShown || scroll.scrollY == 0) return
+        val bounds = android.graphics.Rect()
+        fun top(section: View): Int {
+            bounds.set(0, 0, section.width, section.height)
+            scroll.offsetDescendantRectToMyCoords(section, bounds)
+            return bounds.top - section.translationY.toInt()
+        }
+        val anchor = entranceSections.filter { it.tag != null && it.getGlobalVisibleRect(bounds) }
+            .minByOrNull { top(it) } ?: return
+        val key = anchor.tag
+        val oldTop = top(anchor)
+        OneShotPreDrawListener.add(scroll) {
+            val replacement = entranceSections.firstOrNull { it.tag == key && it.isAttachedToWindow }
+            if (replacement != null) scroll.scrollBy(0, top(replacement) - oldTop)
+        }
+    }
+
     private fun render(
         snapshot: BriefSnapshot,
         analytics: PostAnalytics? = AnalyticsClient.cached(this, username),
@@ -911,6 +887,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             pendingEntranceRender = snapshot to analytics
             return
         }
+        preserveReadingPosition()
         renderedSnapshot = snapshot
         renderedTimingHour = java.time.ZonedDateTime.now().withMinute(0).withSecond(0).withNano(0)
         applyContextBackground()
@@ -947,7 +924,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             if (debugScenario == BriefDebugScenario.CHATGPT_LINK) {
                 add(BriefChatGptLinkCard.create(this@TwidgetBriefActivity, preview = true) {} to 20)
             }
-            if (debugScenario == BriefDebugScenario.REAL && BriefChatGptLinkCard.shouldShow(this@TwidgetBriefActivity)) {
+            if (debugScenario == BriefDebugScenario.REAL && showLoginCard()) {
                 add(chatGptLoginCard() to 20)
             }
             val timingEnabled = BriefSettingsStore.contentEnabled(this@TwidgetBriefActivity, BriefContentCategory.POSTING_GUIDANCE)
@@ -1034,7 +1011,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         val pending = pendingEntranceRender
         pendingEntranceRender = null
         render(pending?.first ?: snapshot, pending?.second ?: AnalyticsClient.cached(this, username))
-        findViewById<androidx.core.widget.NestedScrollView>(R.id.brief_scroll).apply { scrollTo(0, scrollY) }
     }
 
     private fun configureResponsiveLayout(): Int {
@@ -1070,6 +1046,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         analytics: PostAnalytics?,
     ): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        tag = card.id
         val selectedPost = resolveBriefPost(card, analytics)
         val insight = card.type in setOf(BriefCardType.AUDIENCE_MOMENTUM, BriefCardType.CONVERSATION_PULSE,
             BriefCardType.CONTENT_PATTERN, BriefCardType.WEEKLY_RECAP, BriefCardType.TOPIC_SPOTLIGHT, BriefCardType.CONTENT_EXPERIMENT)
@@ -1384,8 +1361,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
     }
 
-    private fun prepareBriefEntrance() {
-        if (entranceInProgress) return
+    private fun prepareBriefEntrance(cached: Boolean = false) {
+        if (entranceInProgress || !ValueAnimator.areAnimatorsEnabled() ||
+            findViewById<View>(R.id.brief_scroll).scrollY > 0) return
+        cachedEntrance = cached
         stopContentHaptics()
         entranceInProgress = true
         entranceStarted = false
@@ -1394,7 +1373,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         cardEntranceAnimations.clear()
         val title = findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title)
         val body = findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body)
-        title.prepareNowBriefTitleMotion()
+        title.prepareNowBriefTitleMotion(cached)
         body.prepareNowBriefMotion()
         entranceSections.forEach { prepareEntranceView(it, CARD_LIFT_DP) }
         prepareEntranceView(findViewById(R.id.brief_footer), COPY_LIFT_DP)
@@ -1521,42 +1500,62 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
     }
 
+    private fun finishBriefEntrance() {
+        if (!entranceInProgress) return
+        entranceGeneration++
+        entranceInProgress = false
+        entranceStarted = false
+        stopContentHaptics()
+        cardEntranceAnimations.forEach { it.cancel() }
+        cardEntranceAnimations.clear()
+        findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title).finishMotion()
+        findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body).finishMotion()
+        (entranceSections + findViewById<View>(R.id.brief_footer)).forEach { view ->
+            view.animate().cancel()
+            view.alpha = 1f
+            view.translationY = 0f
+        }
+        val pending = pendingEntranceRender
+        pendingEntranceRender = null
+        pending?.let { (snapshot, analytics) -> render(snapshot, analytics) }
+        forceCelebrationOnEntry()
+    }
+
     private fun startPreparedBriefEntrance() {
         stopRegenerationHaptics()
         startBackgroundUnlock()
-        if (!entranceInProgress || entranceStarted) return
+        if (!entranceInProgress) {
+            forceCelebrationOnEntry()
+            return
+        }
+        if (entranceStarted) return
         entranceStarted = true
         val generation = entranceGeneration
         val scroll = findViewById<View>(R.id.brief_scroll)
-        scroll.post {
-            if (isFinishing || isDestroyed || generation != entranceGeneration) return@post
+        OneShotPreDrawListener.add(scroll) {
+            if (isFinishing || isDestroyed || generation != entranceGeneration) return@add
             contentHapticsEnabled = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            var pendingSummaryText = 2
-            val summaryTextReady = {
-                if (generation == entranceGeneration && --pendingSummaryText == 0) {
-                    summaryCopyReady = true
-                    stopRegenerationHaptics()
-                    stopContentHaptics()
-                }
-            }
             val sections = entranceSections.toList()
-            var remaining = sections.size + 3 // Heading, description, footer and each card.
+            // A new result may replace the page once the copy and rows settle.
+            // The decorative highlight never delays a refresh.
+            var remaining = sections.size + 3
             val finished = {
                 if (generation == entranceGeneration && --remaining == 0) {
-                    stopContentHaptics()
-                    entranceInProgress = false
-                    entranceStarted = false
-                    val pending = pendingEntranceRender
-                    pendingEntranceRender = null
-                    pending?.let { (snapshot, analytics) -> render(snapshot, analytics) }
-                    forceCelebrationOnEntry()
+                    if (pendingEntranceRender != null) finishBriefEntrance()
+                    else {
+                        stopContentHaptics()
+                        entranceInProgress = false
+                        entranceStarted = false
+                        cardEntranceAnimations.clear()
+                        forceCelebrationOnEntry()
+                    }
                 }
             }
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title)
-                .startNowBriefTitleMotion(TITLE_DELAY_MS, onEnd = finished, onTextReady = summaryTextReady,
+                .startNowBriefTitleMotion(0L, onTextReady = finished,
                     onRevealCue = { availableMs ->
-                        if (contentHapticsEnabled && generation == entranceGeneration && scroll.isShown && scroll.alpha > .01f &&
-                            ValueAnimator.areAnimatorsEnabled() && hasWindowFocus() &&
+                        if (!cachedEntrance && contentHapticsEnabled && generation == entranceGeneration &&
+                            scroll.isShown && scroll.alpha > .01f && hasWindowFocus() &&
                             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                             cancelContentHaptic?.invoke()
                             cancelContentHaptic = com.tjg.twidget.ui.TwidgetHaptics.briefReveal(
@@ -1565,19 +1564,32 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                         } else false
                     })
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body)
-                .startNowBriefMotion(COPY_DELAY_MS, onTextReady = summaryTextReady) {
-                    sections.forEach { section ->
-                        startNowBriefCardEntrance(section, 0L, finished)
-                    }
+                .startNowBriefMotion(if (cachedEntrance) 40L else 150L, onTextReady = finished)
+            val bounds = android.graphics.Rect()
+            val visible = sections.associateWith { section ->
+                if (section.getGlobalVisibleRect(bounds)) bounds.top else null
+            }
+            val visibleRows = visible.values.filterNotNull().distinct().sorted()
+            visible.forEach { (section, top) ->
+                if (top != null) {
+                    val row = visibleRows.indexOf(top).coerceIn(0, 3)
+                    val delay = if (cachedEntrance) 100L + 25L * row else 380L + 40L * row
+                    startNowBriefCardEntrance(section, delay, finished)
+                } else {
+                    section.alpha = 1f
+                    section.translationY = 0f
                     finished()
                 }
-            startEntranceView(
-                findViewById(R.id.brief_footer),
-                FOOTER_DELAY_MS,
-                COPY_DURATION_MS,
-                PathInterpolator(0.2f, 0f, 0f, 1f),
-                finished,
-            )
+            }
+            val footer = findViewById<View>(R.id.brief_footer)
+            if (footer.isShown && footer.getGlobalVisibleRect(bounds)) {
+                startEntranceView(footer, if (cachedEntrance) 180L else 510L,
+                    250L, PathInterpolator(0.2f, 0f, 0f, 1f), finished)
+            } else {
+                footer.alpha = 1f
+                footer.translationY = 0f
+                finished()
+            }
         }
     }
 
@@ -1606,10 +1618,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
 
     private fun startNowBriefCardEntrance(view: View, delay: Long, onEnd: () -> Unit) {
         val alpha = ObjectAnimator.ofFloat(view, View.ALPHA, 1f).apply {
-            duration = NOW_BRIEF_CARD_ALPHA_DURATION_MS
+            duration = if (cachedEntrance) 180L else 280L
         }
         val translation = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f).apply {
-            duration = NOW_BRIEF_CARD_TRANSLATE_DURATION_MS
+            duration = if (cachedEntrance) 220L else 340L
             interpolator = PathInterpolator(0.22f, 0.25f, 0f, 1f)
         }
         AnimatorSet().apply {
@@ -1663,13 +1675,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     companion object {
         private const val MASONRY_COLUMN_GAP_DP = 20
         private const val COPY_LIFT_DP = 12
-        private const val CARD_LIFT_DP = 15
-        private const val TITLE_DELAY_MS = 0L
-        private const val COPY_DELAY_MS = 220L
-        private const val FOOTER_DELAY_MS = 420L
-        private const val COPY_DURATION_MS = 400L
-        private const val NOW_BRIEF_CARD_ALPHA_DURATION_MS = 950L
-        private const val NOW_BRIEF_CARD_TRANSLATE_DURATION_MS = 500L
+        private const val CARD_LIFT_DP = 12
         private const val BACKGROUND_TRANSITION_DURATION_MS = 1_800L
         const val EXTRA_USERNAME = "username"
         private const val EXTRA_DEBUG_SCENARIO = "brief_debug_scenario"

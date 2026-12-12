@@ -1,10 +1,6 @@
 package com.tjg.twidget.main
 
 import com.tjg.twidget.core.AppLocales
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -19,7 +15,7 @@ import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import com.tjg.twidget.ui.DashboardRecyclerView
-import com.tjg.twidget.ui.ShrinkWrapTextView
+import com.tjg.twidget.ui.BriefLoadingStatus
 import com.tjg.twidget.ui.TwidgetHaptics
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -167,8 +163,11 @@ internal class MainDashboardBinder(
     internal fun dispose() {
         cardMenu.dismiss()
         activity.findViewById<ViewGroup>(R.id.dashboard_content)?.let { grid ->
-            for (index in 0 until grid.childCount)
-                (grid.getChildAt(index).getTag(R.id.dashboard_card_gesture) as? DashboardCardGesture)?.cancel()
+            for (index in 0 until grid.childCount) {
+                val child = grid.getChildAt(index)
+                (child.getTag(R.id.dashboard_card_gesture) as? DashboardCardGesture)?.cancel()
+                child.findViewById<TextView>(R.id.brief_dashboard_status)?.let(BriefLoadingStatus::stop)
+            }
         }
         cardResize.dispose()
     }
@@ -556,7 +555,7 @@ internal class MainDashboardBinder(
                 val enterInterpolator = PathInterpolator(0.33f, 0f, 0.24f, 1f)
                 val enterOffset = activity.dp(6).toFloat()
 
-                status.animate().cancel()
+                BriefLoadingStatus.stop(status, settle = false)
                 lottie.animate().cancel()
                 generatingGroup?.animate()?.cancel()
 
@@ -635,7 +634,7 @@ internal class MainDashboardBinder(
                         .setInterpolator(exitInterpolator)
                         .withLayer()
                         .withEndAction {
-                            stopBriefStatus(status)
+                            BriefLoadingStatus.stop(status)
                             lottie.cancelAnimation()
                             generatingGroup.visibility = View.GONE
                             generatingGroup.alpha = 1f
@@ -661,7 +660,7 @@ internal class MainDashboardBinder(
                         .setInterpolator(exitInterpolator)
                         .withLayer()
                         .withEndAction {
-                            stopBriefStatus(status)
+                            BriefLoadingStatus.stop(status)
                             status.visibility = View.GONE
                             status.alpha = 1f
                             status.translationY = 0f
@@ -671,7 +670,7 @@ internal class MainDashboardBinder(
                 }
             } else {
                 root.setTag(R.id.brief_transition_animating, false)
-                stopBriefStatus(status)
+                BriefLoadingStatus.stop(status)
                 lottie.cancelAnimation()
                 generatingGroup?.animate()?.cancel()
                 generatingGroup?.visibility = View.GONE
@@ -730,9 +729,12 @@ internal class MainDashboardBinder(
 
         lottie.visibility = View.VISIBLE
         lottie.alpha = 1f
-        if (!lottie.isAnimating) lottie.playAnimation()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            lottie.cancelAnimation()
+            lottie.progress = .5f
+        } else if (!lottie.isAnimating) lottie.playAnimation()
 
-        startBriefStatus(status)
+        BriefLoadingStatus.start(status)
     }
 
     /**
@@ -745,70 +747,9 @@ internal class MainDashboardBinder(
         wrapper.setTag(R.id.brief_generation_active, generating)
         (wrapper.getTag(R.id.brief_generation_height) as? ValueAnimator)?.cancel()
         wrapper.setTag(R.id.brief_generation_height, null)
-        wrapper.setTag(R.id.dashboard_resize_animating, false)
+        wrapper.setTag(R.id.dashboard_resize_animating, null)
         wrapper.layoutParams.height = activity.dp(DashboardCardType.MILESTONE.preferredHeightDp(activity))
         wrapper.requestLayout()
-    }
-
-    private fun startBriefStatus(status: TextView) {
-        if (status.getTag(R.id.brief_dashboard_status) != null) return
-        val offset = 10f * activity.resources.displayMetrics.density
-        val appear = PathInterpolator(0.22f, 0f, 0.18f, 1f)
-        val disappear = PathInterpolator(0.42f, 0f, 1f, 1f)
-        val messages = intArrayOf(
-            R.string.brief_loading_status_analyzing,
-            R.string.brief_loading_status_insights,
-            R.string.brief_loading_status_preparing,
-        ).map(activity::getString)
-        (status as? ShrinkWrapTextView)?.candidateTexts = messages
-        var index = 0
-        val runnable = object : Runnable {
-            override fun run() {
-                val current = this
-                if (status.getTag(R.id.brief_dashboard_status) !== current) return
-                val message = messages[index % messages.size]
-                index += 1
-                status.animate().cancel()
-                if (ValueAnimator.areAnimatorsEnabled() && status.alpha > 0f) {
-                    val fadeOut = ObjectAnimator.ofFloat(status, View.ALPHA, status.alpha, 0f).apply {
-                        duration = 170L
-                        interpolator = appear
-                    }
-                    val moveOut = ObjectAnimator.ofFloat(status, View.TRANSLATION_Y, status.translationY, -offset).apply {
-                        duration = 280L
-                        interpolator = disappear
-                    }
-                    AnimatorSet().apply {
-                        playTogether(fadeOut, moveOut)
-                        addListener(object : AnimatorListenerAdapter() {
-                            override fun onAnimationEnd(animation: Animator) {
-                                if (status.getTag(R.id.brief_dashboard_status) !== current) return
-                                status.text = message
-                                status.alpha = 0f
-                                status.translationY = offset
-                                status.animate().alpha(1f).translationY(0f).setDuration(420L).setInterpolator(appear).start()
-                            }
-                        })
-                        start()
-                    }
-                } else {
-                    status.text = message
-                    status.alpha = 1f
-                    status.translationY = 0f
-                }
-                status.postDelayed(this, 2_400L)
-            }
-        }
-        status.setTag(R.id.brief_dashboard_status, runnable)
-        runnable.run()
-    }
-
-    private fun stopBriefStatus(status: TextView) {
-        (status.getTag(R.id.brief_dashboard_status) as? Runnable)?.let(status::removeCallbacks)
-        status.setTag(R.id.brief_dashboard_status, null)
-        status.animate().cancel()
-        status.alpha = 0f
-        status.translationY = 0f
     }
 
     private fun isDefaultAccount(account: String): Boolean =
@@ -979,7 +920,7 @@ internal class MainDashboardBinder(
         object : FrameLayout(activity) {
             private val gesture = DashboardCardGesture(this,
                 canStart = { event -> (0 until childCount).map(::getChildAt).filterIsInstance<ImageButton>().none {
-                    it.visibility == View.VISIBLE && event.x >= it.left && event.x < it.right && event.y >= it.top && event.y < it.bottom
+                    it.isEnabled && it.visibility == View.VISIBLE && event.x >= it.left && event.x < it.right && event.y >= it.top && event.y < it.bottom
                 } },
                 onHold = { cancelContentTouch(); handleDashboardCardHold(card, this, pointerHeld = true) },
                 onDrag = { nativeCards.startDrag(card, this) },
@@ -1018,7 +959,7 @@ internal class MainDashboardBinder(
                 // Size animation changes the wrapper bounds without measuring
                 // its text again. Decorations follow those bounds, not the
                 // target measurement, and the shadow remains outside the card.
-                if (getTag(R.id.dashboard_resize_animating) == true) {
+                if (getTag(R.id.dashboard_resize_animating) is DashboardResizeFrame) {
                     for (index in 0 until childCount) {
                         val decoration = getChildAt(index)
                         if (decoration.tag == EDIT_BORDER_TAG) decoration.layout(0, 0, width, height)
@@ -1030,7 +971,8 @@ internal class MainDashboardBinder(
                 }
             }
             override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
-                if (getTag(R.id.dashboard_resize_animating) != true || child.getTag(R.id.dashboard_card_content) != true)
+                val frame = getTag(R.id.dashboard_resize_animating) as? DashboardResizeFrame
+                if (frame == null || child.getTag(R.id.dashboard_card_content) != true)
                     return super.drawChild(canvas, child, drawingTime)
                 resizeClip.reset()
                 val clipRadius = activity.dp(28).toFloat()
@@ -1038,15 +980,10 @@ internal class MainDashboardBinder(
                     clipRadius, android.graphics.Path.Direction.CW)
                 val save = canvas.save()
                 canvas.clipPath(resizeClip)
-                // Fill the revealed surface while shrinking. Content itself
-                // retains its single target-size measurement throughout.
-                child.background?.let { background ->
-                    val previous = android.graphics.Rect(background.bounds)
-                    background.setBounds(0, 0, width, height)
-                    background.draw(canvas)
-                    background.bounds = previous
+                var result = false
+                frame.draw(canvas, child, width, height) {
+                    result = super.drawChild(canvas, child, drawingTime)
                 }
-                val result = super.drawChild(canvas, child, drawingTime)
                 canvas.restoreToCount(save)
                 return result
             }
@@ -1054,7 +991,7 @@ internal class MainDashboardBinder(
                 if (!editModeController.editMode) return super.onInterceptTouchEvent(event)
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     touchingEditButton = (0 until childCount).map { getChildAt(it) }
-                        .filter { it.visibility == View.VISIBLE && it is ImageButton }.any { button ->
+                        .filter { it.isEnabled && it.visibility == View.VISIBLE && it is ImageButton }.any { button ->
                             event.x >= button.left && event.x < button.right && event.y >= button.top && event.y < button.bottom
                         }
                 }
@@ -1116,7 +1053,7 @@ internal class MainDashboardBinder(
                 androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.dashboard_resize_action, label),
                 label) { _, _ -> editModeController.resizeDashboardCard(card); true }
         }
-        if (enabled && !hadControls) {
+        if (enabled && (!hadControls || getTag(R.id.dashboard_motion_editing) != true)) {
             isFocusable = true
             contentDescription = activity.getString(card.labelRes)
             for ((actionId, label, offset) in listOf(
@@ -1145,8 +1082,9 @@ internal class MainDashboardBinder(
             clipChildren = false
             clipToPadding = false
             (content as? dev.oneuiproject.oneui.delegates.ViewRoundedCorner)?.roundedCorners = 0
+        }
+        if (enabled && !hadControls) {
             val radius = activity.dp(28).toFloat()
-            content.background?.mutate()?.setCardCornerRadius(radius)
             val inset = activity.dp(com.tjg.twidget.ui.CardShadow.PADDING_DP)
             addView(com.tjg.twidget.ui.CardShadowView(activity, radius), 0,
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
@@ -1155,13 +1093,30 @@ internal class MainDashboardBinder(
             addView(removeCardButton(card), FrameLayout.LayoutParams(activity.dp(30), activity.dp(30), Gravity.TOP or Gravity.END).apply {
                 topMargin = activity.dp(10); marginEnd = activity.dp(10)
             })
-        } else if (!enabled && hadControls) {
-            (0 until childCount).map { getChildAt(it) }.filter {
-                it is com.tjg.twidget.ui.CardShadowView || it is ImageButton || it.tag == EDIT_BORDER_TAG
-            }.forEach(::removeView)
+        }
+        if (!enabled && hadControls) {
             setOnKeyListener(null)
             for (id in listOf(R.id.dashboard_move_earlier_action, R.id.dashboard_move_later_action, R.id.dashboard_move_to_action, R.id.dashboard_resize_action))
                 androidx.core.view.ViewCompat.removeAccessibilityAction(this, id)
+        }
+        val controls = (0 until childCount).map(::getChildAt).filter {
+            it is com.tjg.twidget.ui.CardShadowView || it is ImageButton || it.tag == EDIT_BORDER_TAG
+        }
+        controls.forEach { control ->
+            if (hadControls && control.isEnabled == enabled) return@forEach
+            control.animate().cancel()
+            control.isEnabled = enabled
+            if (control is ImageButton) {
+                control.isClickable = enabled
+                control.isFocusable = enabled
+                control.importantForAccessibility = if (enabled) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            if (isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+                if (!hadControls) control.alpha = 0f
+                control.animate().alpha(if (enabled) 1f else 0f).setDuration(120)
+                    .withEndAction { if (!enabled && !control.isEnabled) removeView(control) }.start()
+            } else if (!enabled) removeView(control)
+            else control.alpha = 1f
         }
         DashboardCardMotion.applyBase(this, enabled)
     }

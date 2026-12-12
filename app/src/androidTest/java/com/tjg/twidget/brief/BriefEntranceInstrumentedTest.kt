@@ -12,6 +12,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.data.TwidgetStore
@@ -46,16 +49,34 @@ class BriefEntranceInstrumentedTest {
             }
         }
         fun settle() { android.os.SystemClock.sleep(350); instrumentation.waitForIdleSync() }
+        instrumentation.addMonitor(monitor)
         try {
             BriefSettingsStore.setOnboardingComplete(context, false)
-            ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.debugIntent(context, account, BriefDebugScenario.GROWTH)).use { scenario ->
-                val deadline = android.os.SystemClock.uptimeMillis() + 10_000
-                var first: ValueAnimator? = null
-                while (first == null && android.os.SystemClock.uptimeMillis() < deadline) {
-                    scenario.onActivity { first = animation(it) }
-                    if (first == null) android.os.SystemClock.sleep(30)
+            val lifecycle = ActivityLifecycleMonitorRegistry.getInstance()
+            val ready = java.util.concurrent.CountDownLatch(1)
+            lateinit var first: ValueAnimator
+            val watch = ActivityLifecycleCallback { activity, stage ->
+                if (activity is TwidgetBriefActivity && stage == Stage.RESUMED) {
+                    val root = activity.window.decorView
+                    root.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+                        override fun onDraw() {
+                            if (ready.count == 0L) return
+                            first = animation(activity)?.takeIf { it.isStarted } ?: return
+                            first.pause()
+                            ready.countDown()
+                            root.post { root.viewTreeObserver.removeOnDrawListener(this) }
+                        }
+                    })
                 }
-                assertNotNull("Initial opening still has an entrance animation", first)
+            }
+            lifecycle.addLifecycleCallback(watch)
+            val launch = try {
+                ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.debugIntent(context, account, BriefDebugScenario.GROWTH))
+            } finally {
+                lifecycle.removeLifecycleCallback(watch)
+            }
+            launch.use { scenario ->
+                assertTrue("Initial opening still has an entrance animation", ready.await(10, java.util.concurrent.TimeUnit.SECONDS))
                 lateinit var refreshed: BriefSnapshot
                 scenario.onActivity { activity ->
                     val field = TwidgetBriefActivity::class.java.getDeclaredField("renderedSnapshot").apply { isAccessible = true }
@@ -73,11 +94,11 @@ class BriefEntranceInstrumentedTest {
                     render.invoke(activity, intermediate, null)
                     render.invoke(activity, refreshed, null)
                     assertSame("Background updates must not cancel heading motion", first, animation(activity))
-                    assertTrue(first!!.isStarted)
+                    assertTrue(first.isStarted)
                     assertSame("Revealing cards must stay mounted", originalCard, sections.getChildAt(0))
                     assertEquals("Latest data waits until the reveal finishes", original, field.get(activity))
                 }
-                scenario.onActivity { first!!.end() }
+                scenario.onActivity { first.end() }
                 val finishDeadline = android.os.SystemClock.uptimeMillis() + 10_000
                 var revealing = true
                 while (revealing && android.os.SystemClock.uptimeMillis() < finishDeadline) {
@@ -96,7 +117,6 @@ class BriefEntranceInstrumentedTest {
                     assertTrue(activity.findViewById<android.view.ViewGroup>(R.id.brief_cards).getChildAt(0).alpha == 1f)
                 }
                 settle()
-                instrumentation.addMonitor(monitor)
                 scenario.onActivity { activity ->
                     val url = "https://x.com/$account/status/123456789"
                     val wrapped = ContextThemeWrapper(activity, R.style.Theme_Twidget)
@@ -121,10 +141,11 @@ class BriefEntranceInstrumentedTest {
                 settle()
                 scenario.onActivity { activity ->
                     assertSame("Returning must not create another entrance animation", first, animation(activity))
-                    assertFalse(first!!.isStarted)
+                    assertFalse(first.isStarted)
                     assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.brief_scroll).visibility)
                     TwidgetBriefActivity::class.java.getDeclaredField("checkContentOnResume").apply {
-                        isAccessible = true; setBoolean(activity, true)
+                        isAccessible = true
+                        setBoolean(activity, true)
                     }
                 }
                 scenario.moveToState(Lifecycle.State.STARTED)

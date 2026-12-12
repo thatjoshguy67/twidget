@@ -66,8 +66,17 @@ class WallpaperPreviewLayout @JvmOverloads constructor(
     private fun animatePlaceholder(target: Float, onComplete: () -> Unit = {}) {
         wallpaperAnimator?.cancel()
         placeholderTarget = target
+        val distance = kotlin.math.abs(target - placeholderOpacity)
+        if (distance < .04f || !ValueAnimator.areAnimatorsEnabled()) {
+            wallpaperAnimator = null
+            placeholderOpacity = target
+            invalidate()
+            rootView.invalidate()
+            onComplete()
+            return
+        }
         wallpaperAnimator = ValueAnimator.ofFloat(placeholderOpacity, target).apply {
-            duration = 250L
+            duration = (250L * distance).toLong()
             interpolator = DecelerateInterpolator()
             addUpdateListener {
                 placeholderOpacity = it.animatedValue as Float

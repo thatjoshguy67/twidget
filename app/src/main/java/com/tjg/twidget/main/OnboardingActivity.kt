@@ -1,7 +1,6 @@
 package com.tjg.twidget.main
 
 import com.tjg.twidget.core.UiMessages
-import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -40,9 +39,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.NotificationManagerCompat
-import androidx.dynamicanimation.animation.DynamicAnimation
-import androidx.dynamicanimation.animation.SpringAnimation
-import androidx.dynamicanimation.animation.SpringForce
 import com.tjg.twidget.R
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.HttpTransport
@@ -73,11 +69,9 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     private var addAccountMode = false
     private var startedOnWidgetStep = false
     private lateinit var onboardingMaterial: OnboardingMaterialDrawable
-    private var previewFloatAnimator: ObjectAnimator? = null
     private val previewHandler = Handler(Looper.getMainLooper())
-    private val welcomeButtonHandler = Handler(Looper.getMainLooper())
-    private var welcomeButtonSpring: SpringAnimation? = null
-    private var welcomeButtonFade: ObjectAnimator? = null
+    private var primaryEntrance: ValueAnimator? = null
+    private var titleGeneration = 0
     private var primaryButtonBaseElevation = 0f
     private var asyncGeneration = 0L
     private var notificationPermissionRequested = false
@@ -129,7 +123,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         setupBackButton()
         setupPermissionRows()
         setupShareHistoryCheckbox()
-        renderStep(animate = false)
+        renderStep(animate = false, firstVisit = savedInstanceState == null)
     }
 
     private fun setupWelcomeScreen() {
@@ -159,20 +153,34 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         onboardingMaterial.dispose()
         asyncGeneration++
         previewHandler.removeCallbacksAndMessages(null)
-        previewFloatAnimator?.cancel()
-        previewFloatAnimator = null
+        findViewById<View>(R.id.widget_preview_host)?.animate()?.cancel()
         cancelWelcomeButtonAnimation()
         super.onDestroy()
     }
 
     override fun onStop() {
-        findViewById<AnimatedTitleView>(R.id.overview_title).cancel()
+        cancelWelcomeButtonAnimation()
+        if (step == STEP_OVERVIEW) {
+            findViewById<AnimatedTitleView>(R.id.overview_title).finish()
+            onboardingMaterial.show(OnboardingMaterialDrawable.Stage.WELCOME, false)
+        }
+        if (step == STEP_DONE) findViewById<OnboardingTitleAnimationView>(R.id.done_title).finish()
+        if (step == STEP_WIDGETS) {
+            previewHandler.removeCallbacksAndMessages(null)
+            findViewById<View>(R.id.widget_preview_host).apply {
+                animate().cancel()
+                alpha = 1f
+                scaleX = 1f
+                scaleY = 1f
+            }
+        }
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
         onboardingMaterial.resumeMotion()
+        if (step == STEP_WIDGETS) scheduleCyclePreview()
         if (step == STEP_AI) renderAiReadiness()
         if (step == STEP_PERMISSIONS) {
             renderPermissionState()
@@ -184,7 +192,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 }
             }
         }
-
     }
 
     override fun onPause() {
@@ -201,8 +208,10 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         if (next != STEP_PERMISSIONS) {
             permissionSequenceInProgress = false
         }
+        val previous = step
         step = if (next == STEP_CONFIRM && accountSession.candidate == null) STEP_PROFILE else next
-        renderStep(animate = true)
+        val order = listOf(STEP_OVERVIEW, STEP_PERMISSIONS, STEP_PROFILE, STEP_CONFIRM, STEP_AI, STEP_WIDGETS, STEP_DONE)
+        renderStep(animate = true, back = order.indexOf(step) < order.indexOf(previous))
     }
 
     private fun setupInput() {
@@ -338,7 +347,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
     }
 
-    private fun renderStep(animate: Boolean = false) {
+    private fun renderStep(animate: Boolean, firstVisit: Boolean = false, back: Boolean = false) {
         cancelWelcomeButtonAnimation()
         if (step != STEP_PROFILE && step != STEP_CONFIRM) cancelIdentityMorph()
         val steps = mapOf(
@@ -350,9 +359,8 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             STEP_WIDGETS to R.id.step_widgets,
             STEP_DONE to R.id.step_done,
         )
-        steps.values.distinct().forEach { viewId ->
-            findViewById<View>(viewId).visibility = if (steps[step] == viewId) View.VISIBLE else View.GONE
-        }
+        com.tjg.twidget.ui.switchStep(steps.values.distinct().map { findViewById(it) },
+            findViewById(steps.getValue(step)), animate && step != STEP_OVERVIEW, back)
         findViewById<View>(R.id.onboarding_back).visibility =
             if (step == STEP_OVERVIEW) View.GONE else View.VISIBLE
         if (step != STEP_OVERVIEW) onboardingMaterial.show(when (step) {
@@ -374,80 +382,57 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             imm.hideSoftInputFromWindow(input.windowToken, 0)
         }
         previewHandler.removeCallbacksAndMessages(null)
-        previewFloatAnimator?.cancel()
-        previewFloatAnimator = null
-        val identityMorphing = if (step == STEP_PROFILE || step == STEP_CONFIRM) renderIdentity(animate) else false
+        findViewById<View>(R.id.widget_preview_host)?.animate()?.cancel()
+        if (step == STEP_PROFILE || step == STEP_CONFIRM) renderIdentity(animate)
         if (step == STEP_AI) { renderAiReadiness(); checkLocalAi() }
         if (step == STEP_WIDGETS) showWidgetPreview()
         if (step == STEP_DONE) showDoneProfileAvatar()
         if (step == STEP_PERMISSIONS) renderPermissionState()
-        if (step == STEP_OVERVIEW) startOverviewTitleAnimation()
-        else findViewById<AnimatedTitleView>(R.id.overview_title).cancel()
-        if (step == STEP_DONE) startDoneTitleAnimation()
-        if (animate) {
-            if (step == STEP_DONE) {
-                TwidgetHaptics.quickRise(findViewById(R.id.onboarding_root))
-            }
-            if (step == STEP_DONE) {
-                animateDoneContentIn()
-            } else {
-                if (!identityMorphing)
-                    steps[step]?.let { animateStepIn(findViewById(it), 18f, 320L) }
-                // Footer controls switch state in place; only the page content and material animate.
-            }
-        }
-    }
-
-    private fun startOverviewTitleAnimation() {
-        findViewById<AnimatedTitleView>(R.id.overview_title).apply {
-            prepare()
-            this@OnboardingActivity.findViewById<AppCompatButton>(R.id.primary_button).apply {
-                alpha = 0f
-                translationY = 0f
-                visibility = View.INVISIBLE
-            }
-            onAnimationFinished = {
-                schedulePrimaryButtonAnimation(STEP_OVERVIEW)
-            }
-            post {
-                if (step == STEP_OVERVIEW && !this@OnboardingActivity.isFinishing && !this@OnboardingActivity.isDestroyed &&
-                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+        val welcome = findViewById<AnimatedTitleView>(R.id.overview_title)
+        val done = findViewById<OnboardingTitleAnimationView>(R.id.done_title)
+        welcome.cancel()
+        done.cancel()
+        val motion = ValueAnimator.areAnimatorsEnabled()
+        when (step) {
+            STEP_OVERVIEW -> if (firstVisit && motion) {
+                welcome.prepare(compact = true)
+                playTitle(welcome) {
                     onboardingMaterial.revealWelcome()
-                    play()
+                    welcome.play()
                 }
+            } else {
+                welcome.finish()
+                onboardingMaterial.show(OnboardingMaterialDrawable.Stage.WELCOME, false)
             }
+            STEP_DONE -> if (animate && motion) {
+                TwidgetHaptics.quickRise(findViewById(R.id.onboarding_root))
+                animateDoneContentIn()
+                done.prepare()
+                playTitle(done) { done.play() }
+            } else done.finish()
         }
     }
 
-    private fun startDoneTitleAnimation() {
-        findViewById<OnboardingTitleAnimationView>(R.id.done_title).apply {
-            prepare()
-            this@OnboardingActivity.findViewById<AppCompatButton>(R.id.primary_button).apply {
-                alpha = 0f
-                translationY = 0f
-                visibility = View.INVISIBLE
-            }
-            onAnimationFinished = {
-                schedulePrimaryButtonAnimation(STEP_DONE)
-            }
-            post {
-                if (step == STEP_DONE && !this@OnboardingActivity.isFinishing && !this@OnboardingActivity.isDestroyed) {
-                    play()
-                }
-            }
+    private fun playTitle(title: View, play: () -> Unit) {
+        val generation = titleGeneration
+        androidx.core.view.OneShotPreDrawListener.add(title) {
+            if (generation == titleGeneration && title.isShown && !isFinishing && !isDestroyed) play()
         }
-    }
-
-    // A quiet fade-and-rise as each step's content and buttons appear.
-    private fun animateStepIn(view: View, riseDp: Float, duration: Long) {
-        view.alpha = 0f
-        view.translationY = riseDp * resources.displayMetrics.density
-        view.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(duration)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+        // Let the action run on its own clock, even if the title never gets a layout.
+        val button = findViewById<View>(R.id.primary_button)
+        button.visibility = View.INVISIBLE
+        primaryEntrance = ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = 500L
+            duration = 220L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                val progress = it.animatedValue as Float
+                button.alpha = progress
+                button.translationY = dp(16f) * (1f - progress)
+                if (progress > 0f) button.visibility = View.VISIBLE
+            }
+            start()
+        }
     }
 
     private fun animateDoneContentIn() {
@@ -537,40 +522,15 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
     }
 
-    private fun schedulePrimaryButtonAnimation(targetStep: Int) {
-        cancelWelcomeButtonAnimation()
-        val root = findViewById<View>(R.id.onboarding_root)
-        val button = findViewById<AppCompatButton>(R.id.primary_button)
-        button.alpha = 0f
-        button.translationY = 0f
-        welcomeButtonHandler.postDelayed({
-            if (step != targetStep || isFinishing || isDestroyed || root.height == 0) return@postDelayed
-            val offset = root.height * WELCOME_BUTTON_START_OFFSET
-            button.visibility = View.VISIBLE
-            button.translationY = offset
-            button.alpha = 0f
-            welcomeButtonSpring = SpringAnimation(button, DynamicAnimation.TRANSLATION_Y, 0f).apply {
-                spring = SpringForce(0f).apply {
-                    stiffness = WELCOME_BUTTON_SPRING_STIFFNESS
-                    dampingRatio = WELCOME_BUTTON_SPRING_DAMPING_RATIO
-                }
-                setStartValue(offset)
-                start()
-            }
-            welcomeButtonFade = ObjectAnimator.ofFloat(button, View.ALPHA, 0f, 1f).apply {
-                duration = WELCOME_BUTTON_FADE_DURATION_MS
-                interpolator = PathInterpolator(0.17f, 0.17f, 0.83f, 0.83f)
-                start()
-            }
-        }, WELCOME_BUTTON_START_DELAY_MS)
-    }
-
     private fun cancelWelcomeButtonAnimation() {
-        welcomeButtonHandler.removeCallbacksAndMessages(null)
-        welcomeButtonSpring?.cancel()
-        welcomeButtonSpring = null
-        welcomeButtonFade?.cancel()
-        welcomeButtonFade = null
+        titleGeneration++
+        primaryEntrance?.cancel()
+        primaryEntrance = null
+        findViewById<View>(R.id.primary_button).apply {
+            visibility = View.VISIBLE
+            alpha = if (isEnabled) 1f else .5f
+            translationY = 0f
+        }
     }
 
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
@@ -596,34 +556,24 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         previewIndex = 0
         applyPreviewSpec(previewSpecs[previewIndex])
         val host = findViewById<FrameLayout>(R.id.widget_preview_host)
-        host.alpha = 0f
-        host.scaleX = 0.85f
-        host.scaleY = 0.85f
-        host.translationY = 0f
-        host.animate()
-            .alpha(1f).scaleX(1f).scaleY(1f)
-            .setDuration(420)
-            .setInterpolator(DecelerateInterpolator())
-            .withEndAction { startPreviewFloat(host) }
-            .start()
-        scheduleCyclePreview()
-    }
-
-    private fun startPreviewFloat(host: FrameLayout) {
-        val density = resources.displayMetrics.density
-        previewFloatAnimator = ObjectAnimator.ofFloat(host, View.TRANSLATION_Y, 0f, -6f * density).apply {
-            duration = 2000
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            host.alpha = 0f
+            host.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+        } else {
+            host.alpha = 1f
+            host.scaleX = 1f
+            host.scaleY = 1f
         }
+        scheduleCyclePreview()
     }
 
     // Fade the current size out, swap to the next spec, fade back in.
     private fun scheduleCyclePreview() {
+        previewHandler.removeCallbacksAndMessages(null)
+        if (!ValueAnimator.areAnimatorsEnabled()) return
         previewHandler.postDelayed({
-            if (step != STEP_WIDGETS) return@postDelayed
+            if (step != STEP_WIDGETS || !ValueAnimator.areAnimatorsEnabled()) return@postDelayed
             val host = findViewById<FrameLayout>(R.id.widget_preview_host)
             host.animate()
                 .alpha(0f).scaleX(0.9f).scaleY(0.9f)
@@ -768,7 +718,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         identityAnimator = null
     }
 
-    private fun renderIdentity(animate: Boolean): Boolean {
+    private fun renderIdentity(animate: Boolean) {
         cancelIdentityMorph()
         val revision = identityRevision
         val confirm = step == STEP_CONFIRM
@@ -778,7 +728,11 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         val extras = findViewById<View>(R.id.confirm_import_group)
         val willAnimate = animate && ValueAnimator.areAnimatorsEnabled() &&
             (confirm || host.layoutParams.height > dp(60f).toInt())
-        findViewById<TextView>(R.id.profile_title).setText(if (confirm) R.string.onboarding_confirm_title else R.string.onboarding_profile_title)
+        val heading = findViewById<TextView>(R.id.profile_title)
+        heading.animate().cancel()
+        heading.alpha = if (willAnimate) .35f else 1f
+        if (willAnimate) heading.animate().alpha(1f).setDuration(220).start()
+        heading.setText(if (confirm) R.string.onboarding_confirm_title else R.string.onboarding_profile_title)
         findViewById<View>(R.id.profile_subtitle).visibility = if (confirm) View.INVISIBLE else View.VISIBLE
         findViewById<View>(R.id.share_history_option).visibility =
             if (!confirm && shouldShowOnboardingHistoryOption(addAccountMode)) View.VISIBLE else View.GONE
@@ -844,7 +798,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 }
                 if (willAnimate) {
                     identityAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-                        duration = 650L
+                        duration = 460L
                         interpolator = PathInterpolator(.22f, 0f, .12f, 1f)
                         addUpdateListener { frame(it.animatedValue as Float) }
                         addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -862,7 +816,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         identityPreDraw = pending
         host.viewTreeObserver.addOnPreDrawListener(pending)
         host.invalidate()
-        return willAnimate
     }
 
     private fun confirmProfile(importAnalytics: Boolean = false) {
@@ -1001,11 +954,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         private const val STEP_AI = 6
         private const val STEP_WIDGETS = 4
         private const val STEP_DONE = 5
-        private const val WELCOME_BUTTON_START_DELAY_MS = 180L
-        private const val WELCOME_BUTTON_FADE_DURATION_MS = 667L
-        private const val WELCOME_BUTTON_START_OFFSET = 0.08f
-        private const val WELCOME_BUTTON_SPRING_STIFFNESS = 100f
-        private const val WELCOME_BUTTON_SPRING_DAMPING_RATIO = 0.65f
     }
 }
 

@@ -62,7 +62,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
     fun render(state: BriefReviewState) {
         if (state == lastRendered) return
         val newlyComplete = state.phase == BriefReviewPhase.COMPLETE &&
-            (lastRendered?.phase == BriefReviewPhase.GENERATING || lastRendered?.savedAt != state.savedAt)
+            lastRendered?.phase == BriefReviewPhase.GENERATING && lastRendered?.result == null
         lastRendered = state
         dispose()
         if (state.subject != lastSubject) {
@@ -73,16 +73,22 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                 onClick = subject.post?.let { post -> { callbacks.openPost(post) } },
                 postType = BriefReviewPostType.resolve(requireNotNull(subject.post), savedKind = subject.input.kind))) }
         }
-        original.rotation = 0f
-        original.elevation = 0f
-        original.getChildAt(0)?.apply { rotation = 0f; elevation = 0f }
+        original.getChildAt(0)?.apply {
+            if (state.phase != BriefReviewPhase.GENERATING && ValueAnimator.areAnimatorsEnabled() &&
+                (rotation != 0f || translationZ != 0f)) {
+                animate().rotation(0f).translationZ(0f).setDuration(150).start()
+            } else {
+                rotation = 0f
+                translationZ = 0f
+            }
+        }
         body.removeAllViews()
         when (state.phase) {
             BriefReviewPhase.LOADING -> Unit
             BriefReviewPhase.GENERATING -> {
                 loading()
                 if (ValueAnimator.areAnimatorsEnabled()) original.getChildAt(0)?.let { card ->
-                    card.elevation = dp(8).toFloat()
+                    card.translationZ = dp(8).toFloat()
                     rocking = ObjectAnimator.ofFloat(card, View.ROTATION, -0.7f, 0.7f, -0.7f).apply {
                         duration = 3200
                         repeatCount = ValueAnimator.INFINITE
@@ -110,8 +116,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                 feedback(subject, result)
                 footer(subject, result, state.savedAt)
                 if (newlyComplete && ValueAnimator.areAnimatorsEnabled()) {
-                    fadeUp(original, 0)
-                    for (index in 0 until body.childCount) fadeUp(body.getChildAt(index), minOf(index + 1, 5) * 45L)
+                    for (index in 0 until body.childCount) fadeUp(body.getChildAt(index), minOf(index, 5) * 45L)
                 }
             }
         }
@@ -338,7 +343,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
     fun dispose() {
         spinner?.cancelAnimation(); spinner = null
         rocking?.cancel(); rocking = null
-        original.animate().cancel()
+        original.getChildAt(0)?.animate()?.cancel()
         for (index in 0 until body.childCount) body.getChildAt(index).animate().cancel()
         original.alpha = 1f; original.translationY = 0f
     }

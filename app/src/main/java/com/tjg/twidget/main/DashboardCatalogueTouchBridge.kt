@@ -50,12 +50,15 @@ internal class DashboardCatalogueTouchBridge(
         window.callback = callback
     }
 
-    fun start(card: DashboardCardType, span: Int): Boolean {
+    fun start(card: DashboardCardType, span: Int, preview: View): Boolean {
         val initial = latest?.let(MotionEvent::obtain) ?: return false
         if (initial.pointerCount != 1 || initial.actionMasked in listOf(MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL)) {
             initial.recycle()
             return false
         }
+        val origin = IntArray(2).also(preview::getLocationOnScreen)
+        val grabX = ((initial.rawX - origin[0]) / (preview.width * preview.scaleX).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val grabY = ((initial.rawY - origin[1]) / (preview.height * preview.scaleY).coerceAtLeast(1f)).coerceIn(0f, 1f)
         active = true
         pickup = initial
         val started = controller.startDrawerCardDrag(card, span, initial.rawY) { source ->
@@ -65,7 +68,7 @@ internal class DashboardCatalogueTouchBridge(
             val down = MotionEvent.obtain(initial)
             localise(down)
             down.action = MotionEvent.ACTION_DOWN
-            down.offsetLocation(source.left + source.width / 2f - down.x, source.top + source.height / 2f - down.y)
+            down.offsetLocation(source.left + source.width * grabX - down.x, source.top + source.height * grabY - down.y)
             view.dispatchTouchEvent(down)
             down.recycle()
             if (!activity.dashboardBinder.startPreparedCardDrag(card, source)) {
@@ -73,6 +76,8 @@ internal class DashboardCatalogueTouchBridge(
                 dialog.dismiss()
                 return@startDrawerCardDrag
             }
+            // The original preview stays under the pointer until the live tile owns the stream.
+            revealGrid()
             ready = true
             val move = MotionEvent.obtain(initial).apply { action = MotionEvent.ACTION_MOVE }
             forward(move)
@@ -90,17 +95,20 @@ internal class DashboardCatalogueTouchBridge(
             pickup = null
             return false
         }
-        // The real card is visible in the activity. Only this transparent window
-        // retains the original stream, including additional fingers and history.
         dialog.setDismissWithAnimation(false)
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.visibility = View.INVISIBLE
+        return true
+    }
+
+    private fun revealGrid() {
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.apply {
+            animate().alpha(0f).setDuration(110L).withEndAction { visibility = View.INVISIBLE }.start()
+        }
         dialog.window?.apply {
             setDimAmount(0f)
             clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             if (Build.VERSION.SDK_INT >= 31) setBackgroundBlurRadius(0)
             setBackgroundDrawableResource(android.R.color.transparent)
         }
-        return true
     }
 
     private fun localise(event: MotionEvent) {

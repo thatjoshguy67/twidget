@@ -286,21 +286,21 @@ internal class DashboardCardMenu(private val activity: MainActivity) {
             else view.visibility = View.VISIBLE
             view.pivotX = pivotX
             view.pivotY = pivotY
-            val fromAlpha = if (entering) 0f else 1f
+            val fromAlpha = if (entering) 0f else view.alpha
             val toAlpha = if (entering) 1f else 0f
-            val fromScale = if (entering) 0.8f else 1f
+            val fromScale = if (entering) 0.8f else view.scaleX
             val toScale = if (entering) 1f else 0.8f
 
             val alphaAnim = ObjectAnimator.ofFloat(view, View.ALPHA, fromAlpha, toAlpha).apply {
-                duration = 200L
+                duration = if (entering) 200L else 120L
                 interpolator = LinearInterpolator()
             }
             val scaleXAnim = ObjectAnimator.ofFloat(view, View.SCALE_X, fromScale, toScale).apply {
-                duration = if (entering) 350L else 250L
+                duration = if (entering) 350L else 130L
                 interpolator = SIN_IN_90
             }
             val scaleYAnim = ObjectAnimator.ofFloat(view, View.SCALE_Y, fromScale, toScale).apply {
-                duration = if (entering) 350L else 250L
+                duration = if (entering) 350L else 130L
                 interpolator = SIN_IN_90
             }
 

@@ -41,12 +41,14 @@ internal object BriefPostCoachSection {
             preview(BriefReviewPreviewCopy.description(post, null, strings), BriefReviewTweetCard.create(activity, username, post = post, compact = true,
                 actions = listOf(BriefReviewAction(R.string.review_view) { openReview(target) }),
                 postType = BriefReviewPostType.resolve(post, allPosts))).also { section ->
+                section.tag = post.url
                 descriptions += post to (section.getChildAt(0) as TextView)
             }
         }
         val libraryCard = BriefReviewLibraryCard.create(activity) {
             activity.startRightSidePopOverActivity(BriefReviewListActivity.intent(activity, username))
         }
+        libraryCard.tag = "brief_review_library"
         var descriptionLoad: Job? = null
         val refreshDescriptions: () -> Unit = {
             descriptionLoad?.cancel()

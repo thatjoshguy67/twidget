@@ -1,5 +1,7 @@
 package com.tjg.twidget.main
 
+import com.tjg.twidget.ui.TitleSegment
+import com.tjg.twidget.ui.titleSegments
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -46,7 +48,6 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
     private var geometry = TitleGeometry.EMPTY
     private var letterAnimator: ValueAnimator? = null
     private var elapsedMs = -LETTER_STAGGER_MS
-    var onAnimationFinished: (() -> Unit)? = null
 
     init {
         clipChildren = false
@@ -70,6 +71,8 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
 
     fun setTitle(value: CharSequence) {
         title = value.toString()
+        contentDescription = value
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         requestLayout()
     }
 
@@ -82,12 +85,12 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
     fun play() {
         cancel()
         if (geometry.glyphs.isEmpty()) {
-            if (title.isNotBlank()) post { play() }
+            finish()
             return
         }
         elapsedMs = 0f
         updateAnimationFrame()
-        val finalStart = geometry.glyphs.last().sequence * LETTER_STAGGER_MS
+        val finalStart = geometry.glyphs.last().sequence * geometry.staggerMs
         val duration = (finalStart + MOVEMENT_DURATION_MS).toLong()
         letterAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             var cancelled = false
@@ -106,11 +109,16 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
                     if (cancelled) return
                     elapsedMs = duration.toFloat()
                     updateAnimationFrame()
-                    onAnimationFinished?.invoke()
                 }
             })
             start()
         }
+    }
+
+    fun finish() {
+        cancel()
+        elapsedMs = Float.MAX_VALUE
+        updateAnimationFrame()
     }
 
     fun cancel() {
@@ -155,26 +163,7 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
             .setIncludePad(false)
             .setLineSpacing(0f, 1f)
             .build()
-        var sequence = 0
-        val glyphs = buildList {
-            var offset = 0
-            while (offset < title.length) {
-                val next = offset + Character.charCount(title.codePointAt(offset))
-                if (!title.substring(offset, next).all(Char::isWhitespace)) {
-                    val line = layout.getLineForOffset(offset)
-                    add(
-                        Glyph(
-                            start = offset,
-                            end = next,
-                            x = layout.getPrimaryHorizontal(offset),
-                            baseline = layout.getLineBaseline(line).toFloat(),
-                            sequence = sequence++,
-                        ),
-                    )
-                }
-                offset = next
-            }
-        }
+        val glyphs = layout.titleSegments(title)
         setGeometry(
             TitleGeometry(
                 title,
@@ -254,17 +243,12 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
     private fun isDarkMode(): Boolean =
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    private data class Glyph(
-        val start: Int,
-        val end: Int,
-        val x: Float,
-        val baseline: Float,
-        val sequence: Int,
-    )
+    private val TitleGeometry.staggerMs: Float
+        get() = minOf(48f, 640f / glyphs.lastIndex.coerceAtLeast(1))
 
     private data class TitleGeometry(
         val text: String,
-        val glyphs: List<Glyph>,
+        val glyphs: List<TitleSegment>,
         val height: Int,
     ) {
         companion object {
@@ -276,13 +260,13 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
     private inner class HardwareGlyphLayer(
         context: Context,
         paintSource: TextPaint,
-        private val glyph: Glyph,
+        private val glyph: TitleSegment,
     ) : View(context) {
         private val paint = TextPaint(paintSource)
         private var lastAppliedRadius = Float.NaN
 
         fun updateAnimation(globalTime: Float, horizontalDistance: Float) {
-            val localTime = globalTime - glyph.sequence * LETTER_STAGGER_MS
+            val localTime = globalTime - glyph.sequence * geometry.staggerMs
             if (localTime <= 0f) {
                 alpha = 0f
                 translationX = horizontalDistance
@@ -337,7 +321,7 @@ class OnboardingTitleAnimationView @JvmOverloads constructor(
             if (geometry.glyphs.isEmpty()) return
             val horizontalDistance = (width * 0.16f).coerceAtMost(dp(80f))
             geometry.glyphs.forEach { glyph ->
-                val localTime = elapsedMs - glyph.sequence * LETTER_STAGGER_MS
+                val localTime = elapsedMs - glyph.sequence * geometry.staggerMs
                 if (localTime < 0f) return@forEach
                 val fade = fadeInterpolator.getInterpolation(
                     (localTime / FADE_DURATION_MS).coerceIn(0f, 1f),

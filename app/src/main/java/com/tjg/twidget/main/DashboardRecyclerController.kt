@@ -90,7 +90,10 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
                 makeMovementFlags(ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT, 0) else 0
         override fun isLongPressDragEnabled() = false
         override fun isItemViewSwipeEnabled() = false
-        override fun getAnimationDuration(view: RecyclerView, type: Int, dx: Float, dy: Float) = 200L
+        override fun getAnimationDuration(view: RecyclerView, type: Int, dx: Float, dy: Float): Long {
+            val distance = kotlin.math.hypot(dx, dy) / view.resources.displayMetrics.density
+            return (100L + distance.toLong()).coerceAtMost(200L)
+        }
         override fun canDropOver(view: RecyclerView, current: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder) =
             target is CardHolder
         override fun chooseDropTarget(selected: RecyclerView.ViewHolder, targets: MutableList<RecyclerView.ViewHolder>, x: Int, y: Int): RecyclerView.ViewHolder? {
@@ -146,6 +149,8 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
                 canvas.drawRoundRect(tile.left + inset, tile.top + inset, tile.right - inset, tile.bottom - inset,
                     activity.dp(28).toFloat(), activity.dp(28).toFloat(), landingPaint)
                 tile.alpha = 1f
+                if (!active) DashboardCardMotion.settleDrop(tile,
+                    kotlin.math.hypot(dx, dy) / activity.dp(48).coerceAtLeast(1))
             }
             val tile = holder.itemView
             var horizontalOffset = dx
@@ -209,7 +214,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
                 else items.getOrNull(position - 1)?.let(::span)?.coerceAtMost(manager.spanCount) ?: manager.spanCount
         }
         view.layoutManager = manager
-        view.itemAnimator = DashboardItemAnimator()
+        view.itemAnimator = DashboardItemAnimator { id -> DashboardCardType.fromId(id)?.let(::span) }
         view.clipChildren = false
         view.clipToPadding = false
         view.addItemDecoration(object : RecyclerView.ItemDecoration() {

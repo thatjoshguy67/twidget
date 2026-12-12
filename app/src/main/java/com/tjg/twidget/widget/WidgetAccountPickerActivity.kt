@@ -24,10 +24,12 @@ class WidgetAccountPickerActivity : EdgeToEdgeActivity() {
         val toolbar = findViewById<ToolbarLayout>(R.id.preference_toolbar_layout)
         toolbar.setTitle(getString(R.string.widget_account))
         toolbar.setNavigationButtonOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        layoutInflater.inflate(R.layout.widget_account_picker, findViewById<ViewGroup>(R.id.preference_fragment_container))
+        val container = findViewById<ViewGroup>(R.id.preference_fragment_container)
+        val picker = layoutInflater.inflate(R.layout.widget_account_picker, container, false)
+        container.addView(picker)
         applyEdgeToEdgeInsets(toolbar)
 
-        val group = findViewById<LinearLayout>(R.id.widget_account_choices)
+        val group = picker.findViewById<LinearLayout>(R.id.widget_account_choices)
         val selected = intent.getStringExtra(EXTRA_ACCOUNT).orEmpty()
         // The empty selection follows the main account. Its handle is also a distinct pin.
         val choices = listOf("") + TwidgetStore.accounts(this)

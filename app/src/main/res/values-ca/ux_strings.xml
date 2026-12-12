@@ -1,0 +1,33 @@
+<resources>
+    <string name="delete_history_for">Suprimeix les dades desades de @%1$s</string>
+    <string name="delete_history_detail">Se suprimiran el perfil i l’historial de seguidors de @%1$s d’aquest dispositiu. Es conservaran els altres comptes i les dades d’inici de sessió. No es pot desfer.</string>
+    <string name="follow_main_account">Segueix el compte principal</string>
+    <string name="pin_widget_account">Mostra sempre @%1$s</string>
+    <string name="comparison_pending">Pendent de comparació</string>
+    <string name="stats_failed">Error de sincronització · Llisca avall per tornar-ho a provar</string>
+    <string name="stats_pending">Llisca avall per sincronitzar</string>
+    <string name="stats_empty">Sense dades de publicacions</string>
+    <string name="review_partial">Falten algunes dades d’interacció.</string>
+    <string name="review_via">Les anàlisis fan servir %1$s</string>
+    <string name="review_auto">Auto · El resum prova primer el dispositiu i després el núvol. Les anàlisis fan servir %1$s.</string>
+    <string name="review_cloud">Núvol · El resum i les anàlisis fan servir %1$s.</string>
+    <string name="review_provider_needed">Connecta un proveïdor al núvol per a les anàlisis</string>
+    <string name="review_local_only">Les anàlisis requereixen IA al núvol · Mode local</string>
+    <string name="review_cloud_generic">el teu proveïdor al núvol</string>
+    <string name="nano_download">Baixa Gemini Nano</string>
+    <string name="nano_ready">Gemini Nano està a punt</string>
+    <string name="mix_daily">Rebudes · Últims %1$d dies</string>
+    <string name="mix_posts">En publicacions dels últims %1$d dies</string>
+    <string name="mix_mixed">Activitat diària i totals per publicació · %1$d dies</string>
+    <string name="mix_sample">%1$d publicacions i respostes · Últims %2$d dies</string>
+    <string name="mix_tiny">&lt;1%</string>
+    <string name="ratio_compact">%1$s · %2$s∶1</string>
+    <string name="comparison_title">%1$s · %2$s</string>
+    <string name="no_daily_losses">Sense dades diàries de baixes</string>
+    <string name="peak_losses">Màx. %1$s/dia</string>
+    <string name="likes_sample">%1$s m’agrada en %2$s publicacions</string>
+    <string name="profile_likes">M’agrada del perfil</string>
+    <string name="verification_unknown">Verificació desconeguda</string>
+    <string name="replies_written">Respostes fetes</string>
+    <string name="replies_received">Respostes rebudes</string>
+</resources>

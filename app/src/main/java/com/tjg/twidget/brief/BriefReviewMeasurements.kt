@@ -33,11 +33,15 @@ internal object BriefReviewMeasurements {
         fun post(source: String, post: PostSummary) {
             fun add(metric: String, value: Long) { put("$source:$metric", BriefReviewMeasurement(source, metric, value.toBigDecimal(), post.timestamp)) }
             if (post.viewsKnown) add("views", post.views)
-            add("likes", post.likes); add("replies", post.replies); add("retweets", post.reposts); add("quotes", post.quotes)
-            add("interactions", BriefReviewEvidence.interactions(post))
+            if (post.likesKnown) add("likes", post.likes)
+            if (post.repliesKnown) add("replies", post.replies)
+            if (post.repostsKnown) add("retweets", post.reposts)
+            if (post.quotesKnown) add("quotes", post.quotes)
+            val interactions = BriefReviewEvidence.interactions(post)
+            if (interactions != null) add("interactions", interactions)
             input.observedAt?.takeIf { post.timestamp in 1..it }?.let { add("age_hours", (it - post.timestamp) / 3_600_000L) }
-            if (post.viewsKnown && post.views > 0) put("$source:rate", BriefReviewMeasurement(source, "rate",
-                BriefReviewEvidence.interactions(post).toBigDecimal().multiply(BigDecimal(100))
+            if (interactions != null && post.viewsKnown && post.views > 0) put("$source:rate", BriefReviewMeasurement(source, "rate",
+                interactions.toBigDecimal().multiply(BigDecimal(100))
                     .divide(post.views.toBigDecimal(), 1, RoundingMode.HALF_UP), post.timestamp))
         }
         input.reviewEvidence?.post?.let { post("performance", it) }

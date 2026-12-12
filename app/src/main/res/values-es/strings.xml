@@ -37,11 +37,11 @@
     <string name="chart_range_locked">Necesitas al menos %1$d días de historial para ver %2$s.</string>
     <string name="follower_ratio">Ratio de seguidores</string>
     <string name="post_rate">Publicaciones / día</string>
-    <string name="likes_per_post">Me gusta / publicación</string>
+    <string name="likes_per_post">Me gusta recibidos / post</string>
     <string name="engagement_rate">Tasa de interacción</string>
     <string name="avg_views">Visualizaciones medias</string>
     <string name="total_views">Visualizaciones totales</string>
-    <string name="avg_engagements">Interacciones medias</string>
+    <string name="avg_engagements">Interacciones / post</string>
     <string name="median_engagements">Mediana de interacciones</string>
     <string name="x_impressions">Impresiones en X</string>
     <string name="x_engagements">Interacciones en X</string>
@@ -93,7 +93,7 @@
     <string name="milestone_progress">Progreso del objetivo</string>
     <string name="momentum">Impulso</string>
     <string name="audience_balance">Balance de audiencia</string>
-    <string name="account_health">Salud de la cuenta</string>
+    <string name="account_health">Estado del perfil</string>
     <string name="insight_growth">Crecimiento</string>
     <string name="insight_best_day">Mejor día</string>
     <string name="insight_balance">Balance</string>
@@ -293,7 +293,7 @@
     <string name="widget_tint_dark">Oscuro</string>
     <string name="widget_tint_system">Coincidir con el sistema</string>
     <string name="widget_logo_style">Estilo de logotipo</string>
-    <string name="widget_show_delta">Mostrar variación de seguidores</string>
+    <string name="widget_show_delta">Mostrar el cambio de hoy</string>
     <string name="widget_font">Fuente</string>
     <string name="widget_font_system">Predeterminada del sistema</string>
     <string name="clear_cache">Borrar datos en caché</string>
@@ -640,7 +640,7 @@
     <string name="brief_enabled">Activar resumen diario</string>
     <string name="brief_enabled_summary">Crear una guía diaria privada, incluidas las clasificaciones de seguidores del puente cuando el historial compartido esté activado</string>
     <string name="brief_provider">Proveedor de IA</string>
-    <string name="brief_provider_auto">Automático (local y, si falla, nube)</string>
+    <string name="brief_provider_auto">Auto (análisis en la nube)</string>
     <string name="brief_provider_local">Local</string>
     <string name="brief_provider_cloud">Nube</string>
     <string name="brief_provider_auto_summary">Preferir la IA local; usar tu proveedor en la nube configurado si es necesario</string>

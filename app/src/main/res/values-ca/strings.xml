@@ -38,11 +38,11 @@
     <string name="chart_range_locked">Necessites almenys %1$d dies d\'historial per veure %2$s.</string>
     <string name="follower_ratio">Ràtio de seguidors</string>
     <string name="post_rate">Publicacions / dia</string>
-    <string name="likes_per_post">M\'agrada / publicació</string>
+    <string name="likes_per_post">M’agrada rebuts / post</string>
     <string name="engagement_rate">Tasa d\'interacció</string>
     <string name="avg_views">Visualitzacions mitjanes</string>
     <string name="total_views">Visualitzacions totals</string>
-    <string name="avg_engagements">Interaccions mitjanes</string>
+    <string name="avg_engagements">Interaccions / post</string>
     <string name="median_engagements">Mitjana d\'interaccions</string>
     <string name="x_impressions">Impressions a X</string>
     <string name="x_engagements">Interaccions a X</string>
@@ -94,7 +94,7 @@
     <string name="milestone_progress">Progrés de l\'objectiu</string>
     <string name="momentum">Impulsió</string>
     <string name="audience_balance">Balanç d\'audiència</string>
-    <string name="account_health">Salut del compte</string>
+    <string name="account_health">Estat del perfil</string>
     <string name="insight_growth">Creixement</string>
     <string name="insight_best_day">Millor dia</string>
     <string name="insight_balance">Balanç</string>
@@ -294,7 +294,7 @@
     <string name="widget_tint_dark">Fosc</string>
     <string name="widget_tint_system">Coincidir amb el sistema</string>
     <string name="widget_logo_style">Estil de logotip</string>
-    <string name="widget_show_delta">Mostrar variació de seguidors</string>
+    <string name="widget_show_delta">Mostra el canvi d’avui</string>
     <string name="widget_font">Tipus de lletra</string>
     <string name="widget_font_system">Predeterminada del sistema</string>
     <string name="clear_cache">Netejar dades en memòria cau</string>
@@ -641,7 +641,7 @@
     <string name="brief_enabled">Activar resum diari</string>
     <string name="brief_enabled_summary">Crear una guia diària privada, incloses les classificacions de seguidors del pont quan l\'historial compartit estigui activat</string>
     <string name="brief_provider">Proveïdor d\'IA</string>
-    <string name="brief_provider_auto">Automàtic (local i, si falla, núvol)</string>
+    <string name="brief_provider_auto">Auto (anàlisis al núvol)</string>
     <string name="brief_provider_local">Local</string>
     <string name="brief_provider_cloud">Núvol</string>
     <string name="brief_provider_auto_summary">Prioritza la IA local; utilitza el teu proveïdor al núvol configurat si cal</string>

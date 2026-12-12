@@ -37,8 +37,8 @@
     <string name="coach_format_media_step">Test a relevant demonstration or image on a comparable topic, then compare results at the same age.</string>
     <string name="coach_format_text_step">Test a focused text-only explanation on a comparable topic, then compare results at the same age.</string>
     <string name="coach_draft_default_step">Put the main benefit or idea in the opening, add one concrete detail and decide what response you want from the reader.</string>
-    <string name="coach_post_counts">Recorded %1$s views and %2$s public interactions at %3$s hours old. Public interactions here are likes, replies, retweets and quote tweets.</string>
-    <string name="coach_post_counts_without_views">Recorded %1$s public interactions at %2$s hours old. Public interactions here are likes, replies, retweets and quote tweets. The view count is unknown.</string>
+    <string name="coach_post_counts">Recorded %1$s views and %2$s public interactions at %3$s hours old. Public interactions here are likes, replies, reposts and quotes.</string>
+    <string name="coach_post_counts_without_views">Recorded %1$s public interactions at %2$s hours old. Public interactions here are likes, replies, reposts and quotes. The view count is unknown.</string>
     <string name="coach_unknown_views_limit">The provider did not supply a view count. Exposure and response per view cannot be compared.</string>
     <string name="coach_peer_views">Your %1$d other same-format tweets of similar observed age had a median of %2$s views. Replies are compared only with other replies.</string>
     <string name="coach_peer_rate">This tweet recorded %1$s public interactions per 100 views; the median across %3$d comparable tweets was %2$s.</string>

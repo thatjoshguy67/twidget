@@ -91,6 +91,13 @@ internal class MainSyncController(
         }
     }
 
+    fun postStatus(): String = activity.getString(when (refreshes.status(activity.selectedAccount, DashboardDataSource.POSTS)?.state) {
+        DashboardFetchState.LOADING -> R.string.analytics_syncing
+        DashboardFetchState.FAILED -> R.string.stats_failed
+        DashboardFetchState.UNAVAILABLE, DashboardFetchState.UPDATED -> R.string.stats_empty
+        null -> if (activity.analytics == null) R.string.stats_pending else R.string.stats_empty
+    })
+
     private fun needsRefresh(account: String, source: DashboardDataSource): Boolean {
         if (!refreshes.mayAttempt(account, source)) return false
         return when (source) {
@@ -152,6 +159,8 @@ internal class MainSyncController(
                 }
             }
         }
+        if (source == DashboardDataSource.POSTS && activity.analytics == null &&
+            activity.selectedAccount.equals(account, true)) scheduleDashboardBind()
         activity.lifecycleScope.launch {
             task.await()
             if (activity.selectedAccount.equals(account, true) && !activity.editModeController.editMode) scheduleDashboardBind()

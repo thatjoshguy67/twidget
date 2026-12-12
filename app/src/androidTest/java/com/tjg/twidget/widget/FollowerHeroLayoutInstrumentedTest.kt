@@ -101,14 +101,17 @@ class FollowerHeroLayoutInstrumentedTest {
         }
     }
 
-    @Test fun hiddenAndZeroDeltasDoNotReserveHeroSpace() {
+    @Test fun hiddenUnknownAndMeasuredZeroAreVisuallyDistinct() {
         val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(language = "en", showDelta = false)
         val stats = ProfileStats("Test", "twidget", 7671, 0, 0, 0)
         val hidden = WidgetArtworkRenderer.render(context, 352, 176, stats, settings,
             TwidgetWidget.LAYOUT_MODE_LARGE, false, 12345)
         val zero = WidgetArtworkRenderer.render(context, 352, 176, stats, settings.copy(showDelta = true),
             TwidgetWidget.LAYOUT_MODE_LARGE, false, 0)
-        assertTrue(hidden.sameAs(zero))
+        val pending = WidgetArtworkRenderer.render(context, 352, 176, stats, settings.copy(showDelta = true),
+            TwidgetWidget.LAYOUT_MODE_LARGE, false, null)
+        assertTrue(!hidden.sameAs(zero) && !zero.sameAs(pending) && !pending.sameAs(hidden))
+        pending.recycle()
         hidden.recycle()
         zero.recycle()
     }

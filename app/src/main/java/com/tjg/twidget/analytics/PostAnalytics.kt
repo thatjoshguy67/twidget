@@ -51,7 +51,9 @@ data class PostSummary(
     val replyToId: String = "",
     val observedAt: Long = 0L,
     val bookmarks: Long? = null,
-)
+) {
+    val interactionsKnown: Boolean get() = likesKnown && repliesKnown && repostsKnown && quotesKnown
+}
 
 /**
  * Reach and engagement over the recent timeline, plus the 7-day best/worst

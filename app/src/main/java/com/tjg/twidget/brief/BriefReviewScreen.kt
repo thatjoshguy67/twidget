@@ -242,13 +242,13 @@ internal class BriefReviewScreen(private val context: Context, private val callb
             }, 10)
         }
         add(BriefReviewViews.column(context).apply {
-            addView(statsRow(listOf(Triple(R.string.brief_metric_impressions,
+            addView(statsRow(listOf(Triple(R.string.interaction_views,
                 if (evidence.post.viewsKnown) evidence.post.views else null, OneUiIconR.drawable.ic_oui_equalizer_2),
-                Triple(R.string.brief_metric_engagements, evidence.interactions, OneUiIconR.drawable.ic_oui_message_outline))))
-            addView(statsRow(listOf(Triple(R.string.likes, evidence.post.likes, OneUiIconR.drawable.ic_oui_heart_outline),
-                Triple(R.string.review_replies, evidence.post.replies, OneUiIconR.drawable.ic_oui_message_outline))), BriefReviewViews.params(context, 10))
-            addView(statsRow(listOf(Triple(R.string.brief_metric_retweets, evidence.post.reposts, OneUiIconR.drawable.ic_oui_repeat),
-                Triple(R.string.brief_metric_quote_tweets, evidence.post.quotes, OneUiIconR.drawable.ic_oui_message_outline))), BriefReviewViews.params(context, 10))
+                Triple(R.string.interactions_title, evidence.interactions, R.drawable.ic_interaction_total))))
+            addView(statsRow(listOf(Triple(R.string.likes, evidence.post.likes.takeIf { evidence.post.likesKnown }, OneUiIconR.drawable.ic_oui_heart_outline),
+                Triple(R.string.review_replies, evidence.post.replies.takeIf { evidence.post.repliesKnown }, OneUiIconR.drawable.ic_oui_message_outline))), BriefReviewViews.params(context, 10))
+            addView(statsRow(listOf(Triple(R.string.interaction_reposts, evidence.post.reposts.takeIf { evidence.post.repostsKnown }, OneUiIconR.drawable.ic_oui_repeat),
+                Triple(R.string.interaction_quotes, evidence.post.quotes.takeIf { evidence.post.quotesKnown }, R.drawable.interaction_quotes_icon))), BriefReviewViews.params(context, 10))
         })
         if (showObservedAt) add(text(if (evidence.observedAt > 0L) context.getString(R.string.review_observed_at,
             AppLocales.formatDate(evidence.observedAt, "MMMdjm"))
@@ -266,7 +266,16 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                 contentDescription = "${context.getString(label)}: $value"
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER
-                    addView(BriefReviewViews.icon(context, icon, 16))
+                    addView(BriefReviewViews.icon(context, icon, 16).apply {
+                        val color = when (label) {
+                            R.string.likes -> R.color.interaction_likes_color
+                            R.string.review_replies -> R.color.interaction_replies_color
+                            R.string.interaction_reposts -> R.color.interaction_reposts_color
+                            R.string.interaction_quotes -> R.color.interaction_quotes_color
+                            else -> R.color.oneui_text_secondary
+                        }
+                        imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(color))
+                    })
                     addView(text(context.getString(label), 14f, bold = true, secondary = true),
                         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(7) })
                 })

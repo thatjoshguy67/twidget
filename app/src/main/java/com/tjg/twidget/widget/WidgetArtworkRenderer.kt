@@ -30,7 +30,7 @@ object WidgetArtworkRenderer {
         settings: TwidgetWidgetSettings,
         mode: Int,
         dark: Boolean,
-        delta: Long = 0,
+        delta: Long? = null,
         drawBackground: Boolean = false,
         bitmapBudgetBytes: Long = Long.MAX_VALUE,
     ): Bitmap {
@@ -51,7 +51,7 @@ object WidgetArtworkRenderer {
             textSize = 12f * density
             applyWidgetTypeface(context, settings.fontFamily, 600, if (contained) 25 else 51, 100)
         }
-        val deltaColor = colors.deltaColor(delta, dark)
+        val deltaColor = if (delta == null || delta == 0L) colors.secondary else colors.deltaColor(delta, dark)
         val footerHeight = (if (contained) 20f else 14f) * density
         val textMaxWidth = width - pad * 2
         val textMaxHeight = height - pad * 2 - footerHeight - 8f * density
@@ -82,7 +82,7 @@ object WidgetArtworkRenderer {
 
     /** Shared by the home-screen artwork and dashboard, without any account footer. */
     internal fun followerHeroWords(context: Context, settings: TwidgetWidgetSettings, stats: ProfileStats,
-        delta: Long): Pair<List<String>, Int> {
+        delta: Long?): Pair<List<String>, Int> {
         val locale = AppLocales.resolve(settings.language)
         val localizedContext = AppLocales.wrap(context, settings.language)
         val countWords = (if (stats.followersKnown) TwidgetWidget.followersInWords(stats.followersCount, locale) else "--")
@@ -90,7 +90,7 @@ object WidgetArtworkRenderer {
         val followerNoun = if (locale.language in setOf("es", "ca") && stats.followersCount >= 1_000_000 && stats.followersCount % 1_000_000 == 0L)
             localizedContext.getString(R.string.l10n_widget_followers_of) else localizedContext.resources.getQuantityString(
                 R.plurals.widget_count_followers, com.tjg.twidget.brief.BriefStrings.quantity(stats.followersCount))
-        val deltaText = if (!stats.followersKnown || !settings.showDelta || delta == 0L) "" else TwidgetStore.signedNumber(delta, locale)
+        val deltaText = if (!stats.followersKnown || !settings.showDelta) "" else delta?.let { TwidgetStore.signedNumber(it, locale) } ?: "—"
         return (countWords + followerNoun + listOfNotNull(deltaText.takeIf { it.isNotEmpty() })) to countWords.size
     }
 
@@ -153,7 +153,7 @@ object WidgetArtworkRenderer {
         settings: TwidgetWidgetSettings,
         mode: Int,
         dark: Boolean,
-        delta: Long,
+        delta: Long?,
         drawBackground: Boolean,
         bitmapBudgetBytes: Long,
     ): Bitmap {
@@ -166,7 +166,7 @@ object WidgetArtworkRenderer {
         val locale = AppLocales.resolve(settings.language)
         val value = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "--"
         val label = AppLocales.wrap(context, settings.language).getString(R.string.followers)
-        val deltaText = if (!stats.followersKnown || !settings.showDelta || delta == 0L) "" else TwidgetStore.signedNumber(delta, locale)
+        val deltaText = if (!stats.followersKnown || !settings.showDelta) "" else delta?.let { TwidgetStore.signedNumber(it, locale) } ?: "—"
         fun paint(weight: Int, color: Int, size: Float, axisWidth: Int, roundness: Int) =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 this.color = color
@@ -176,7 +176,7 @@ object WidgetArtworkRenderer {
         val valuePaint = paint(700, colors.primary, 26f, 110, 100)
         val labelPaint = paint(400, colors.secondary, 26f, 80, 0)
         val compact = mode == TwidgetWidget.LAYOUT_MODE_COMPACT_2X1
-        val deltaPaint = paint(500, colors.deltaColor(delta, dark),
+        val deltaPaint = paint(500, if (delta == null || delta == 0L) colors.secondary else colors.deltaColor(delta, dark),
             if (compact && settings.style == WidgetStyle.ONE_UI) 20f else 26f, 57, 100)
         var gap = (if (compact) 6f else 10f) * density
         val digitBounds = Rect()

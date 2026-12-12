@@ -20,7 +20,7 @@ internal class FollowerCountCardView(context: Context) : View(context) {
     private var fittedHeight = 0
     private var footerStart = 0
 
-    fun bind(stats: ProfileStats, delta: Long) {
+    fun bind(stats: ProfileStats, delta: Long?) {
         val settings = TwidgetWidgetSettings(tintAlpha = 255, tintColor = 0, logo = TwidgetStore.LOGO_X,
             tapAction = TwidgetStore.TAP_APP, accountUsername = stats.userName, colorMode = TwidgetStore.COLOR_MODE_SYSTEM,
             fontFamily = TwidgetStore.FONT_GOOGLE_SANS_FLEX, language = AppLocales.applicationLocale().toLanguageTag(), style = WidgetStyle.MATERIAL)
@@ -28,8 +28,8 @@ internal class FollowerCountCardView(context: Context) : View(context) {
         footerStart = countWordCount
         hero = WidgetArtworkRenderer.followerHero(context, settings, words, countWordCount,
             context.getColor(R.color.oneui_text_primary), context.getColor(R.color.oneui_text_secondary),
-            context.getColor(if (delta < 0) R.color.metric_red else R.color.dashboard_count_editorial_delta))
-        contentDescription = words.joinToString(" ") + if (stats.followersKnown && delta != 0L)
+            context.getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_editorial_delta }))
+        contentDescription = words.joinToString(" ") + if (stats.followersKnown && delta != null)
             ". " + context.getString(R.string.followers_net_today, TwidgetStore.signedNumber(delta)) else ""
         fitted = null
         invalidate()

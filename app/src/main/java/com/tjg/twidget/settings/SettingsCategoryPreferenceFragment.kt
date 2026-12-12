@@ -342,12 +342,20 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(InsetPreferenceCategory(context))
         screen.addPreference(Preference(context).apply {
             key = "clear_cached_stats"
-            title = SpannableString(getString(R.string.clear_cache)).apply {
+            val account = settings.username.trimStart('@')
+            isEnabled = account.isNotBlank()
+            title = SpannableString(getString(R.string.delete_history_for, account)).apply {
                 setSpan(ForegroundColorSpan(context.getColor(R.color.metric_red)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             setOnPreferenceClickListener {
-                TwidgetStore.clearCachedStats(context)
-                TwidgetWidget.updateAll(context)
+                AlertDialog.Builder(context)
+                    .setTitle(title)
+                    .setMessage(getString(R.string.delete_history_detail, account))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.delete) { _, _ ->
+                        TwidgetStore.clearCachedStats(context, account)
+                        TwidgetWidget.updateAll(context)
+                    }.show()
                 true
             }
         })

@@ -2,6 +2,14 @@ package com.tjg.twidget.settings
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.tjg.twidget.brief.BriefAiCoordinator
+import com.tjg.twidget.brief.BriefLocalStatus
+import com.tjg.twidget.brief.GeminiNanoBriefProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
@@ -23,6 +31,42 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
     override fun onResume() {
         super.onResume()
         if (canUpdatePreferenceView()) buildScreen()
+    }
+
+    private var modelJob: Job? = null
+    private var modelSummary: String? = null
+    private var canDownload = false
+
+    private fun updateModelRow(summary: String, enabled: Boolean = false) {
+        modelSummary = summary
+        canDownload = enabled
+        findPreference<Preference>("nano_download")?.let {
+            it.summary = summary
+            it.isEnabled = enabled
+            it.title = getString(if (enabled) R.string.nano_download else R.string.brief_prepare_local)
+        }
+    }
+
+    private fun checkModel(download: Boolean = false) {
+        if (modelJob?.isActive == true) return
+        val app = requireContext().applicationContext
+        modelJob = lifecycleScope.launch {
+            if (download) {
+                updateModelRow(getString(R.string.brief_provider_note_nano_downloading))
+                val done = BriefAiCoordinator.downloadLocalModel(app) { progress ->
+                    launch(Dispatchers.Main) { if (isAdded) updateModelRow(progress) }
+                }
+                if (isAdded) updateModelRow(getString(if (done) R.string.nano_ready else R.string.brief_download_failed), !done)
+                return@launch
+            }
+            val status = withContext(Dispatchers.IO) { GeminiNanoBriefProvider.probe(app).status }
+            if (isAdded) updateModelRow(getString(when (status) {
+                BriefLocalStatus.AVAILABLE -> R.string.nano_ready
+                BriefLocalStatus.DOWNLOADING -> R.string.brief_provider_note_nano_downloading
+                BriefLocalStatus.DOWNLOADABLE -> R.string.brief_provider_note_nano_downloadable
+                BriefLocalStatus.UNAVAILABLE -> R.string.brief_provider_note_nano_unavailable
+            }), status == BriefLocalStatus.DOWNLOADABLE)
+        }
     }
 
     private fun buildScreen() {
@@ -115,6 +159,14 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
             }
         })
 
+        screen.addPreference(Preference(context).apply {
+            key = "nano_download"
+            title = getString(if (canDownload) R.string.nano_download else R.string.brief_prepare_local)
+            summary = modelSummary
+            isEnabled = canDownload
+            setOnPreferenceClickListener { checkModel(download = true); true }
+        })
+
         if (TwidgetStore.debugMenuUnlocked(context)) {
             screen.addPreference(spacerCategory())
             screen.addPreference(Preference(context).apply {
@@ -131,15 +183,19 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
 
         screen.addBottomInset()
         preferenceScreen = screen
+        checkModel()
     }
 
-    private fun providerLabel(provider: BriefProviderMode): String = getString(
-        when (provider) {
-            BriefProviderMode.AUTO -> R.string.brief_provider_auto
-            BriefProviderMode.LOCAL -> R.string.brief_provider_local
-            BriefProviderMode.CLOUD -> R.string.brief_provider_cloud
-        },
-    )
+    private fun providerLabel(provider: BriefProviderMode): String {
+        val context = requireContext()
+        val service = if (BriefSettingsStore.cloudConfigured(context)) BriefSettingsStore.cloudLabel(context)
+            else getString(R.string.review_cloud_generic)
+        return when (provider) {
+            BriefProviderMode.AUTO -> getString(R.string.review_auto, service)
+            BriefProviderMode.LOCAL -> getString(R.string.brief_provider_local_summary)
+            BriefProviderMode.CLOUD -> getString(R.string.review_cloud, service)
+        }
+    }
 
     private fun spacerCategory() = PreferenceCategory(requireContext()).apply {
         isIconSpaceReserved = false

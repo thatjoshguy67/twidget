@@ -16,7 +16,7 @@ internal data class BriefReviewEvidence(val post: PostSummary, val peers: List<P
     private val isRanked get() = rankingPool.any { rankKey(it) == rankKey(post) }
     val viewsRankTotal: Int get() = if (isRanked) rankingPool.size else 0
     val viewsRank: Int? get() = if (isRanked) 1 + rankingPool.count { it.views > post.views } else null
-    val interactions: Long get() = interactions(post)
+    val interactions: Long? get() = interactions(post)
     val medianPeerViews: Long? get() = peers.takeIf { it.size >= 3 }?.map(PostSummary::views)?.sorted()?.let {
         if (it.size % 2 == 1) it[it.size / 2] else it[it.size / 2 - 1] + (it[it.size / 2] - it[it.size / 2 - 1]) / 2
     }
@@ -29,18 +29,19 @@ internal data class BriefReviewEvidence(val post: PostSummary, val peers: List<P
 
     fun json(): JSONObject = JSONObject().put("availablePanelIds", JSONArray(panelIds.toList()))
         .put("observedAt", observedAt).put("views", if (post.viewsKnown) post.views else JSONObject.NULL)
-        .put("publicInteractions", interactions).put("likes", post.likes).put("replies", post.replies)
-        .put("retweets", post.reposts).put("quoteTweets", post.quotes)
+        .put("publicInteractions", interactions ?: JSONObject.NULL).put("likes", if (post.likesKnown) post.likes else JSONObject.NULL).put("replies", if (post.repliesKnown) post.replies else JSONObject.NULL)
+        .put("retweets", if (post.repostsKnown) post.reposts else JSONObject.NULL).put("quoteTweets", if (post.quotesKnown) post.quotes else JSONObject.NULL)
         .put("sameKindSameFormatAgePeerCount", peers.size).put("peerMedianViews", medianPeerViews ?: JSONObject.NULL)
         .put("recordedTotalsLastSevenDays", JSONArray(observations.map {
             JSONObject().put("at", it.at).put("publicInteractions", it.interactions)
         })).put("trendCaveat", "Recorded cumulative totals at actual observation times, not daily gains. Missing days are unknown.")
 
     fun citations(strings: BriefStrings): List<BriefCoachCitation> = buildList {
+        fun measured(value: Long?) = value?.let { strings.number(it) } ?: strings.text(R.string.coach_ai_unknown)
         add(BriefCoachCitation("performance", strings.text(R.string.review_counts_evidence,
-            if (post.viewsKnown) strings.number(post.views) else strings.text(R.string.coach_ai_unknown), strings.number(interactions))))
+            if (post.viewsKnown) strings.number(post.views) else strings.text(R.string.coach_ai_unknown), measured(interactions))))
         add(BriefCoachCitation("interaction_breakdown", strings.text(R.string.review_breakdown_evidence,
-            strings.number(post.likes), strings.number(post.replies), strings.number(post.reposts), strings.number(post.quotes))))
+            measured(post.likes.takeIf { post.likesKnown }), measured(post.replies.takeIf { post.repliesKnown }), measured(post.reposts.takeIf { post.repostsKnown }), measured(post.quotes.takeIf { post.quotesKnown }))))
         medianPeerViews?.let { median -> add(BriefCoachCitation("history_comparison",
             strings.text(R.string.coach_peer_views, peers.size, strings.number(median)))) }
         if ("weekly_trend" in panelIds) add(BriefCoachCitation("weekly_trend",
@@ -57,7 +58,8 @@ internal data class BriefReviewEvidence(val post: PostSummary, val peers: List<P
                 it.timestamp in maxOf(1L, now - RANKING_WINDOW_MS)..now
         }.distinctBy(::rankKey).sortedByDescending { it.timestamp }.take(10)
 
-        fun interactions(post: PostSummary): Long = publicInteractions(post.likes, post.replies, post.reposts, post.quotes)
+        fun interactions(post: PostSummary): Long? = if (post.interactionsKnown)
+            publicInteractions(post.likes, post.replies, post.reposts, post.quotes) else null
         fun create(post: PostSummary, analytics: PostAnalytics, observations: List<PostObservation>, now: Long = System.currentTimeMillis()): BriefReviewEvidence {
             val ranking = recentRankingCandidates(post,
                 analytics.reviewPosts + analytics.recentPosts + analytics.recentReplies + analytics.historicalPosts, now)

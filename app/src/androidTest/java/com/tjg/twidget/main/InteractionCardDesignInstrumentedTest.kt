@@ -306,10 +306,26 @@ class InteractionCardDesignInstrumentedTest {
             stored.posts.any { it.isReply && reply.url.contains(it.id) }
         })
     }
-    @Test fun renderPopulatedAndMissingCardsAtCompactAndWideWidths() {
+    @Test fun renderPopulatedAndMissingCardsAtCompactAndWideWidths() = withChartHost {
+        val runner = InstrumentationRegistry.getInstrumentation()
+        val context = runner.targetContext
+        val previous = com.tjg.twidget.ui.AppAppearance.mode(context)
+        try {
+            for (dark in listOf(false, true)) {
+                val mode = if (dark) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                    else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                runner.runOnMainSync { com.tjg.twidget.ui.AppAppearance.setMode(context, mode) }
+                renderChartFixtures(if (dark) "-dark" else "")
+            }
+        } finally {
+            runner.runOnMainSync { com.tjg.twidget.ui.AppAppearance.setMode(context, previous) }
+        }
+    }
+
+    private fun renderChartFixtures(suffix: String) {
         val now = System.currentTimeMillis()
         val data = InteractionData(
-            daily = listOf(InteractionDay(LocalDate.now(ZoneOffset.UTC), InteractionCounts(likes=49,reposts=2,replies=8,quotes=1))),
+            daily = listOf(InteractionDay(LocalDate.now(ZoneOffset.UTC), InteractionCounts(likes=339,reposts=2,replies=44,quotes=0))),
             posts = (0 until 16).map { InteractionPost("fixture-$it", now, now, it >= 4, InteractionCounts()) },
         )
         val csvWithoutQuotes = InteractionData(
@@ -352,6 +368,15 @@ class InteractionCardDesignInstrumentedTest {
                             }
                             val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
                             card.draw(Canvas(bitmap))
+                            if (kind == "mix" && name == "populated") {
+                                fun hasText(view: View, text: String): Boolean = when (view) {
+                                    is TextView -> view.text.toString() == text
+                                    is ViewGroup -> (0 until view.childCount).any { hasText(view.getChildAt(it), text) }
+                                    else -> false
+                                }
+                                assertTrue(hasText(card, activity.getString(com.tjg.twidget.R.string.mix_tiny)))
+                                assertTrue(hasText(card, activity.getString(com.tjg.twidget.R.string.mix_daily, 7)))
+                            }
                             if (kind == "mix" && name == "csv_without_quotes") {
                                 val texts = mutableListOf<String>()
                                 var donut: InteractionDonutView? = null
@@ -362,7 +387,7 @@ class InteractionCardDesignInstrumentedTest {
                                 }
                                 inspect(card)
                                 assertTrue("CSV without quotes identifies its common post sample",
-                                    texts.contains(activity.getString(com.tjg.twidget.R.string.analytics_posts_replies_coverage, 1)))
+                                    texts.contains(activity.getString(com.tjg.twidget.R.string.mix_sample, 1, 7)))
                                 assertTrue("Missing CSV quotes do not disable a complete sampled mix",
                                     !texts.contains(activity.getString(com.tjg.twidget.R.string.interaction_mix_unavailable)))
                                 requireNotNull(donut).let { chart ->
@@ -378,7 +403,7 @@ class InteractionCardDesignInstrumentedTest {
                                     image.recycle()
                                 }
                             }
-                            File(activity.filesDir,"interaction-$kind-$name-$widthDp-$heightDp.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+                            File(activity.filesDir,"interaction-$kind-$name-$widthDp-$heightDp$suffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
                             bitmap.recycle()
                             check(card)
                         }

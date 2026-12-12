@@ -2,6 +2,7 @@ package com.tjg.twidget.analytics
 
 import com.tjg.twidget.main.donutSegments
 import com.tjg.twidget.main.originalFraction
+import com.tjg.twidget.main.engagementSegments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,6 +18,18 @@ class InteractionChartLogicTest {
         assertEquals(360f, donutSegments(listOf(0, 4)).single().sweep, 0.001f)
         assertTrue(donutSegments(listOf(0, 0)).isEmpty())
     }
+    @Test fun smallSharesKeepTheRoundedMinimumWithoutChangingTheCounts() {
+        val counts = listOf(339L, 2L, 44L, 0L)
+        val segments = engagementSegments(counts)
+        assertEquals(listOf(0, 1, 2), segments.map { it.index })
+        assertEquals(15.48f, segments[1].sweep, .02f)
+        assertTrue(segments[2].sweep > segments[1].sweep)
+        assertTrue(engagementSegments(listOf(100000, 1, 1, 1)).all { it.sweep > 13f })
+        assertEquals(360f, engagementSegments(listOf(0, 4)).single().sweep, .001f)
+        assertTrue(engagementSegments(listOf(0, 0)).isEmpty())
+        assertEquals(385L, counts.sum())
+    }
+
     @Test fun splitHandlesEmptyAndAsymmetricCounts() {
         assertNull(originalFraction(0, 0))
         assertNull(originalFraction(-1, 3))

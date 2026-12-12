@@ -2,7 +2,7 @@
     <string name="interactions_title">Interactions</string>
     <string name="interaction_stats_title">Statistiques des posts</string>
     <string name="interaction_mix_title">Répartition des interactions</string>
-    <string name="interaction_split_title">Posts originaux et réponses</string>
+    <string name="interaction_split_title">Vos posts</string>
     <string name="interaction_likes">J’aime</string>
     <string name="interaction_reposts">Reposts</string>
     <string name="interaction_replies">Réponses</string>

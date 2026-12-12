@@ -2,12 +2,12 @@
     <string name="interactions_title">Interaccions</string>
     <string name="interaction_stats_title">Estadístiques de publicacions</string>
     <string name="interaction_mix_title">Distribució de les interaccions</string>
-    <string name="interaction_split_title">Originals i respostes</string>
+    <string name="interaction_split_title">Publicacions</string>
     <string name="interaction_likes">M’agrada</string>
     <string name="interaction_reposts">Republicacions</string>
     <string name="interaction_replies">Respostes</string>
     <string name="interaction_shares">Comparticions</string>
-    <string name="interaction_quotes">Cites</string>
+    <string name="interaction_quotes">Citacions</string>
     <string name="interaction_bookmarks">Desats</string>
     <string name="interaction_views">Visualitzacions</string>
     <string name="interaction_original">Originals</string>

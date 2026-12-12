@@ -44,7 +44,7 @@
     <string name="engagement_rate">Tỷ lệ tương tác</string>
     <string name="avg_views">Lượt xem TB</string>
     <string name="total_views">Tổng lượt xem</string>
-    <string name="avg_engagements">Tương tác TB</string>
+    <string name="avg_engagements">Tương tác / bài</string>
     <string name="median_engagements">Tương tác trung vị</string>
     <string name="x_impressions">Hiển thị X</string>
     <string name="x_engagements">Tương tác X</string>
@@ -97,7 +97,7 @@
     <string name="milestone_progress">Tiến độ cột mốc</string>
     <string name="momentum">Đà tăng</string>
     <string name="audience_balance">Cân bằng khán giả</string>
-    <string name="account_health">Sức khỏe tài khoản</string>
+    <string name="account_health">Trạng thái hồ sơ</string>
     <string name="insight_growth">Tăng trưởng</string>
     <string name="insight_best_day">Ngày tốt nhất</string>
     <string name="insight_balance">Cân bằng</string>
@@ -349,7 +349,7 @@
     <string name="widget_tint_dark">Tối</string>
     <string name="widget_tint_system">Theo hệ thống</string>
     <string name="widget_logo_style">Kiểu logo</string>
-    <string name="widget_show_delta">Hiện biến động người theo dõi</string>
+    <string name="widget_show_delta">Hiện thay đổi hôm nay</string>
     <string name="widget_font">Phông chữ</string>
     <string name="widget_font_system">Mặc định hệ thống</string>
     <string name="clear_cache">Xóa dữ liệu bộ nhớ đệm</string>
@@ -778,7 +778,7 @@
     <string name="brief_enabled_summary">Tạo bản hướng dẫn riêng tư hằng ngày, bao gồm xếp hạng
         người theo dõi qua cầu nối khi bật lịch sử dùng chung</string>
     <string name="brief_provider">Nhà cung cấp AI</string>
-    <string name="brief_provider_auto">Tự động (cục bộ, rồi đám mây)</string>
+    <string name="brief_provider_auto">Tự động (phân tích trên đám mây)</string>
     <string name="brief_provider_local">Cục bộ</string>
     <string name="brief_provider_cloud">Đám mây</string>
     <string name="brief_provider_auto_summary">Ưu tiên AI trên thiết bị; chuyển sang nhà cung cấp

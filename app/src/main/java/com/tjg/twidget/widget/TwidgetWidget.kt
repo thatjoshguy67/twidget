@@ -87,7 +87,7 @@ open class TwidgetWidget : AppWidgetProvider() {
             val account = widgetSettings.accountUsername.ifBlank { TwidgetStore.settings(context).username }
             val snapshot = TwidgetStore.accountSnapshot(context, account)
             val stats = snapshot.stats
-            val delta = snapshot.todayDelta({ it.followersKnown }) { it.followers }
+            val delta = snapshot.todayDeltaOrNull({ it.followersKnown }) { it.followers }
 
             val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !TwidgetFonts.hasSystemOneUiSans) {
                 val responsiveViews = linkedMapOf<SizeF, RemoteViews>()
@@ -175,7 +175,7 @@ open class TwidgetWidget : AppWidgetProvider() {
             widgetSettings: TwidgetWidgetSettings,
             account: String,
             stats: ProfileStats,
-            delta: Long,
+            delta: Long?,
             drawArtworkBackground: Boolean,
         ): RemoteViews {
             // Launchers can replace RemoteViews font families—even Samsung's

@@ -40,11 +40,11 @@
     <string name="chart_range_locked">Je hebt minstens %1$d dagen aan geschiedenis nodig om %2$s te bekijken.</string>
     <string name="follower_ratio">Volgerratio</string>
     <string name="post_rate">Berichten / dag</string>
-    <string name="likes_per_post">Likes / bericht</string>
+    <string name="likes_per_post">Likes per bericht</string>
     <string name="engagement_rate">Betrokkenheidspercentage</string>
     <string name="avg_views">Gem. weergaven</string>
     <string name="total_views">Totaal weergaven</string>
-    <string name="avg_engagements">Gem. interacties</string>
+    <string name="avg_engagements">Interacties per bericht</string>
     <string name="median_engagements">Mediaan interacties</string>
     <string name="x_impressions">X-weergaven</string>
     <string name="x_engagements">X-interacties</string>
@@ -96,7 +96,7 @@
     <string name="milestone_progress">Mijlpaalvoortgang</string>
     <string name="momentum">Momentum</string>
     <string name="audience_balance">Publieksbalans</string>
-    <string name="account_health">Accountgezondheid</string>
+    <string name="account_health">Profielstatus</string>
     <string name="insight_growth">Groei</string>
     <string name="insight_best_day">Beste dag</string>
     <string name="insight_balance">Balans</string>
@@ -298,7 +298,7 @@
     <string name="widget_tint_dark">Donker</string>
     <string name="widget_tint_system">Systeem volgen</string>
     <string name="widget_logo_style">Logostijl</string>
-    <string name="widget_show_delta">Volgerverschil tonen</string>
+    <string name="widget_show_delta">Wijziging van vandaag tonen</string>
     <string name="widget_font">Lettertype</string>
     <string name="widget_font_system">Systeemstandaard</string>
     <string name="clear_cache">Cachegegevens wissen</string>
@@ -637,7 +637,7 @@
     <string name="brief_enabled">Dagelijks overzicht inschakelen</string>
     <string name="brief_enabled_summary">Bouw een persoonlijke dagelijkse gids, inclusief bridge-volgersranglijsten wanneer gedeelde geschiedenis is ingeschakeld</string>
     <string name="brief_provider">AI-provider</string>
-    <string name="brief_provider_auto">Auto (lokaal, dan cloud)</string>
+    <string name="brief_provider_auto">Auto (analyses in de cloud)</string>
     <string name="brief_provider_local">Lokaal</string>
     <string name="brief_provider_cloud">Cloud</string>
     <string name="brief_provider_auto_summary">Gebruik bij voorkeur AI op het apparaat en val zo nodig terug op je ingestelde cloudprovider</string>

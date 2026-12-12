@@ -67,6 +67,15 @@ class InteractionAggregationTest {
         assertEquals(100, mix.slices.sumOf { it.percent ?: 0 })
         assertEquals(374L, InteractionAggregation.series(data, InteractionMetric.LIKES, 1, today).single().value)
     }
+    @Test fun mixDistinguishesDaysFromCountersOnPosts() {
+        val day = InteractionDay(today, InteractionCounts(likes = 339, reposts = 2, replies = 44, quotes = 0))
+        val older = post("1", today.minusDays(1), 5)
+        fun source(data: InteractionData) = InteractionAggregation.mixSummary(data, 7, today).source
+        assertEquals(MixSource.DAILY, source(InteractionData(daily = listOf(day))))
+        assertEquals(MixSource.POSTS, source(InteractionData(posts = listOf(older))))
+        assertEquals(MixSource.MIXED, source(InteractionData(listOf(day), listOf(older))))
+    }
+
     @Test fun completeDailyMixKeepsItsCsvCounts() {
         val data = InteractionData(
             daily = listOf(InteractionDay(today, InteractionCounts(likes = 374, reposts = 5, replies = 63, quotes = 2))),

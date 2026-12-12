@@ -39,11 +39,11 @@
     <string name="chart_range_locked">Du benötigst mindestens %1$d Tage Verlauf, um %2$s anzuzeigen.</string>
     <string name="follower_ratio">Follower-Quote</string>
     <string name="post_rate">Posts / Tag</string>
-    <string name="likes_per_post">Likes / Post</string>
+    <string name="likes_per_post">Erhaltene Likes / Beitrag</string>
     <string name="engagement_rate">Engagement-Rate</string>
     <string name="avg_views">Ø Aufrufe</string>
     <string name="total_views">Gesamte Aufrufe</string>
-    <string name="avg_engagements">Ø Engagements</string>
+    <string name="avg_engagements">Interaktionen / Beitrag</string>
     <string name="median_engagements">Median-Interakt.</string>
     <string name="x_impressions">X Aufrufe</string>
     <string name="x_engagements">X-Engagements</string>
@@ -95,7 +95,7 @@
     <string name="milestone_progress">Fortschritt deiner Ziele</string>
     <string name="momentum">Momentum</string>
     <string name="audience_balance">Zielgruppen-Balance</string>
-    <string name="account_health">Account-Status</string>
+    <string name="account_health">Profilstatus</string>
     <string name="insight_growth">Wachstum</string>
     <string name="insight_best_day">Bester Tag</string>
     <string name="insight_balance">Balance</string>
@@ -296,7 +296,7 @@
     <string name="widget_tint_dark">Dunkel</string>
     <string name="widget_tint_system">System folgen</string>
     <string name="widget_logo_style">Logo-Style</string>
-    <string name="widget_show_delta">Follower-Delta zeigen</string>
+    <string name="widget_show_delta">Heutige Änderung zeigen</string>
     <string name="widget_font">Schriftart</string>
     <string name="widget_font_system">Systemstandard</string>
     <string name="clear_cache">Zwischengespeicherte Daten löschen</string>
@@ -645,7 +645,7 @@
     <string name="brief_enabled">Tägliches Briefing aktivieren</string>
     <string name="brief_enabled_summary">Erstelle einen privaten täglichen Leitfaden, einschließlich Follower-Rankings von der Bridge bei aktiviertem geteiltem Verlauf</string>
     <string name="brief_provider">AI-Provider</string>
-    <string name="brief_provider_auto">Automatisch (Lokal, dann Cloud)</string>
+    <string name="brief_provider_auto">Auto (Analysen in der Cloud)</string>
     <string name="brief_provider_local">Lokal</string>
     <string name="brief_provider_cloud">Cloud</string>
     <string name="brief_provider_auto_summary">Lokale KI bevorzugen; bei Bedarf deinen eingerichteten Cloud-Anbieter nutzen</string>

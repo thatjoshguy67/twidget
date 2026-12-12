@@ -19,10 +19,10 @@
     <string name="review_trend_note">Cumulative public interactions at the recorded times. Gaps are unknown; these are not daily gains or a complete seven-day history.</string>
     <string name="review_trend_evidence">%1$d actual observations within the past seven days, from %2$s to %3$s cumulative public interactions.</string>
     <string name="review_stat_info_title">About these measurements</string>
-    <string name="review_stat_info_body">Views are the provider’s observed view count, not unique people. Public interactions add likes, replies, retweets and quote tweets; they exclude unreported clicks, bookmarks and private actions. Totals are measured at the last analytics update, not forecast reach or gains during the past week. Comparisons use your own tweets of the same kind and media format at similar observed ages. They cannot explain X’s ranking or prove what caused the result.</string>
+    <string name="review_stat_info_body">Views are the provider’s observed view count, not unique people. Public interactions add likes, replies, reposts and quotes; they exclude unreported clicks, bookmarks and private actions. Totals are measured at the last analytics update, not forecast reach or gains during the past week. Comparisons use your own tweets of the same kind and media format at similar observed ages. They cannot explain X’s ranking or prove what caused the result.</string>
     <string name="review_add_key">Set up cloud provider</string>
     <string name="review_counts_evidence">%1$s views and %2$s public interactions at the analytics observation time.</string>
-    <string name="review_breakdown_evidence">%1$s likes · %2$s replies · %3$s retweets · %4$s quote tweets</string>
+    <string name="review_breakdown_evidence">%1$s likes · %2$s replies · %3$s reposts · %4$s quotes</string>
     <string name="review_generation_note">AI explanations are possibilities to test. The statistics below are recorded evidence.</string>
     <string name="review_observed_at">Observed %1$s</string>
     <string name="review_reply">Reply</string>

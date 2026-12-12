@@ -51,12 +51,12 @@ class TweetPerformanceExplainerTest {
         )
 
         assertTrue(explanation.body.contains("fewer likes"))
-        assertTrue(explanation.body.contains("fewer quote tweets"))
+        assertTrue(explanation.body.contains("fewer quotes"))
         assertFalse(explanation.body.contains("shares", ignoreCase = true))
     }
 
     @Test
-    fun quoteTweetsRankAheadOfRetweetsAndBothAreNamedClearly() {
+    fun quotesRankAheadOfRepostsAndBothAreNamedClearly() {
         val target = post(views = 300, likes = 100, replies = 100, reposts = 1, quotes = 1)
         val explanation = TweetPerformanceExplainer.explain(
             target,
@@ -69,10 +69,10 @@ class TweetPerformanceExplainerTest {
             strings,
         )
 
-        assertTrue(explanation.body.startsWith("It earned fewer quote tweets"))
-        assertTrue(explanation.body.contains("fewer retweets"))
+        assertTrue(explanation.body.startsWith("It earned fewer quotes"))
+        assertTrue(explanation.body.contains("fewer reposts"))
         assertFalse(explanation.body.contains("shares", ignoreCase = true))
-        assertFalse(explanation.body.contains("reposts", ignoreCase = true))
+        assertFalse(explanation.body.contains("retweets", ignoreCase = true))
     }
 
     @Test

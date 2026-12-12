@@ -85,7 +85,8 @@ class DashboardResponsivePolishInstrumentedTest {
                 val noun = com.tjg.twidget.core.AppLocales.wrap(context)
                     .resources.getQuantityString(R.plurals.widget_count_followers, 8074)
                 assertEquals("Footer must not share a count line", noun, footer.first())
-                assertEquals(if (delta == 0L) 1 else 2, footer.size)
+                assertEquals(2, footer.size)
+                if (delta == 0L) assertEquals(com.tjg.twidget.data.TwidgetStore.signedNumber(0), footer.last())
                 assertFalse(fitted.lines.dropLast(1).flatten().any { it.text == noun })
                 assertTrue(fitted.height <= card.height - card.paddingTop - card.paddingBottom)
                 assertTrue(fitted.bounds.all { it.width() <= card.width - card.paddingLeft - card.paddingRight })
@@ -93,8 +94,7 @@ class DashboardResponsivePolishInstrumentedTest {
         }
     }
 
-    @Test fun narrowRatioValuesKeepAVisibleGap() {
-        assumeTrue(com.tjg.twidget.data.TwidgetStore.isOnboarded(instrumentation.targetContext))
+    @Test fun narrowRatioValuesKeepAVisibleGap() = withChartHost {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val ratio = InteractionCards.comparison(activity, R.string.follower_ratio,
@@ -103,7 +103,8 @@ class DashboardResponsivePolishInstrumentedTest {
                     if (view is ViewGroup) (0 until view.childCount).flatMap { textViews(view.getChildAt(it)) } else emptyList()
                 for (width in listOf(136, 156, 190)) {
                     measure(ratio, width, 160)
-                    val numbers = textViews(ratio).filter { it.text.toString().any(Char::isDigit) }
+                    val numbers = textViews(ratio).filter { it.getTag(R.id.dashboard_card_span) != null }
+                    assertTrue(ratio.contentDescription.contains("∶1"))
                     assertEquals(2, numbers.size)
                     assertTrue("Values remain distinct at ${width}dp", numbers[1].left - numbers[0].right >= activity.dp(8))
                     numbers.forEach { assertTrue(it.paint.measureText(it.text.toString()) <= it.width + 1) }

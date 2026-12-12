@@ -9,7 +9,7 @@ import com.tjg.twidget.R
 internal object BriefChatGptLinkCard {
     const val TAG = "brief_chatgpt_link"
     internal fun eligible(connected: Boolean): Boolean = !connected
-    fun shouldShow(context: Context): Boolean = eligible(BriefOpenAi.signedIn(context))
+    fun shouldShow(context: Context): Boolean = eligible(BriefOpenAi.signedIn(context) || BriefSettingsStore.cloudConfigured(context))
     fun canRemainVisible(context: Context): Boolean = shouldShow(context)
     fun create(context: Context, preview: Boolean = false, onDismiss: () -> Unit = {}, onContinue: () -> Unit): View = BriefReviewViews.column(context).apply {
         tag = TAG

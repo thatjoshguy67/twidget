@@ -94,7 +94,7 @@ internal enum class DashboardCardType(val id: String, val labelRes: Int, val siz
     FOLLOWERS("followers", R.string.follower_graph, DashboardCardSize.CHART),
     FOLLOWING("following", R.string.following, DashboardCardSize.CHART),
     POSTS("posts", R.string.posts, DashboardCardSize.CHART),
-    LIKES("likes", R.string.likes, DashboardCardSize.CHART);
+    LIKES("likes", R.string.profile_likes, DashboardCardSize.CHART);
 
     val preferredHeightDp: Int get() = when (this) {
         ENGAGEMENT_MIX -> 160
@@ -361,14 +361,14 @@ internal class MainDashboardBinder(
         card in INTERACTION_CARDS -> InteractionCards.create(activity, card, account)
         card == DashboardCardType.FOLLOWERS -> createFollowerGraph(account, chartHistory, fullHistory)
         card == DashboardCardType.FOLLOWER_COUNT -> FollowerCountCard.create(activity, stats,
-            renderSnapshot?.todayDelta({ it.followersKnown }) { it.followers } ?: 0, span, reusableContent)
+            renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }, span, reusableContent)
         card == DashboardCardType.TOP_FOLLOWERS -> createTopFollowersCard(account)
         card in POST_CARD_TYPES -> activity.postAnalyticsBinder.createGridCard(card, account)
         card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory, fullHistory)
         card == DashboardCardType.MILESTONE -> createBriefCard(stats, account)
         card == DashboardCardType.DAILY_STREAK -> createStreakCard(stats)
         card == DashboardCardType.FOLLOWER_RATIO || card == DashboardCardType.AUDIENCE_BALANCE ->
-            InteractionCards.comparison(activity, if (card == DashboardCardType.FOLLOWER_RATIO) R.string.follower_ratio else R.string.insight_balance,
+            InteractionCards.comparison(activity, R.string.follower_ratio,
                 R.string.followers, R.string.following, stats.followersCount.takeIf { stats.followersKnown },
                 stats.followingsCount.takeIf { stats.followingKnown }, null, span == 2)
         else -> createInsightCard(card, stats, history)
@@ -782,12 +782,16 @@ internal class MainDashboardBinder(
                 text = if (stats.followersKnown) fullCount(stats.followersCount) else "--"
                 typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 700)
             }
-            val delta = renderSnapshot?.todayDelta({ it.followersKnown }) { it.followers } ?: 0
+            val delta = renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }
             findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_delta).apply {
-                text = if (stats.followersKnown) TwidgetStore.signedNumber(delta) else "--"
-                contentDescription = if (stats.followersKnown) activity.getString(R.string.followers_net_today, text) else "--"
-                configure(24f, 60)
-                setTextColor(activity.getColor(if (delta < 0) R.color.metric_red else R.color.dashboard_count_delta))
+                text = delta?.let { activity.getString(R.string.followers_net_today, TwidgetStore.signedNumber(it)) }
+                    ?: activity.getString(R.string.comparison_pending)
+                contentDescription = text
+                setTextColor(activity.getColor(when {
+                    delta == null || delta == 0L -> R.color.oneui_text_secondary
+                    delta < 0 -> R.color.metric_red
+                    else -> R.color.dashboard_count_delta
+                }))
             }
             contentDescription = listOf(activity.getString(R.string.followers),
                 findViewById<TextView>(R.id.followers_value).text, findViewById<TextView>(R.id.followers_delta).contentDescription).joinToString(". ")
@@ -795,7 +799,7 @@ internal class MainDashboardBinder(
                 com.tjg.twidget.bridge.FollowerLossStore.latest(activity, stats.userId)?.takeIf { it.lost > 0 }?.let { loss ->
                     val range = android.text.format.DateUtils.formatDateRange(activity, loss.from, loss.to,
                         android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
-                    val detail = activity.getString(R.string.followers_observed_losses, "~${fullCount(loss.lost)}", range)
+                    val detail = activity.getString(R.string.followers_observed_losses, "≈${fullCount(loss.lost)}", range)
                     setTag(R.id.dashboard_stat_detail_expanded, "${findViewById<TextView>(R.id.followers_delta).text}\n$detail")
                     contentDescription = "$contentDescription. $detail"
                 }
@@ -813,7 +817,7 @@ internal class MainDashboardBinder(
                     observed[date]?.takeIf { movements[date] == null }?.let { loss ->
                         val range = android.text.format.DateUtils.formatDateRange(activity, loss.from, loss.to,
                             android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
-                        activity.getString(R.string.followers_observed_losses, "~${fullCount(loss.lost)}", range)
+                        activity.getString(R.string.followers_observed_losses, "≈${fullCount(loss.lost)}", range)
                     }
                 })
                 setAverageSeries(AccountAverageSeries.values(history, week, { it.followers },
@@ -867,7 +871,7 @@ internal class MainDashboardBinder(
                 deltaId,
                 chartId,
                 value,
-                renderSnapshot?.todayDelta(known, selector) ?: 0,
+                renderSnapshot?.todayDeltaOrNull(known, selector),
                 chartHistory.filter(known),
                 fullHistory.filter(known),
                 selector,
@@ -1159,14 +1163,14 @@ internal class MainDashboardBinder(
         deltaId: Int,
         chartId: Int,
         value: String,
-        delta: Long,
+        delta: Long?,
         history: List<HistorySample>,
         fullHistory: List<HistorySample>,
         selector: (HistorySample) -> Long,
         allowSparseAverage: Boolean,
     ) {
         root.contentDescription = listOf(root.findViewById<TextView>(R.id.metric_label).text, value,
-            if (value == "--") "--" else TwidgetStore.signedNumber(delta)).joinToString(". ")
+            if (value == "--" || delta == null) "—" else TwidgetStore.signedNumber(delta)).joinToString(". ")
         root.findViewById<TextView>(valueId)?.apply {
             text = value
             // textStyle="bold" renders Samsung's lighter bold cut; force the
@@ -1175,8 +1179,8 @@ internal class MainDashboardBinder(
         }
         root.findViewById<TextView>(deltaId)?.apply {
             (this as? com.tjg.twidget.ui.CardValueTextView)?.configure(24f, 60)
-            text = if (value == "--") "--" else TwidgetStore.signedNumber(delta)
-            setTextColor(activity.getColor(if (delta < 0) R.color.metric_red else R.color.dashboard_count_delta))
+            text = if (value == "--" || delta == null) "—" else TwidgetStore.signedNumber(delta)
+            setTextColor(activity.getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_delta }))
             visibility = View.VISIBLE
         }
         root.findViewById<MetricChartView>(chartId)?.apply {
@@ -1189,23 +1193,8 @@ internal class MainDashboardBinder(
     private fun insightSpec(card: DashboardCardType, stats: ProfileStats, history: List<HistorySample>): InsightSpec {
         val followersDelta = rangeDelta(history) { it.followers }
         return when (card) {
-            DashboardCardType.FOLLOWER_RATIO -> {
-                val diff = stats.followersCount - stats.followingsCount
-                InsightSpec(
-                    label = activity.getString(R.string.follower_ratio),
-                    value = if (stats.followersKnown && stats.followingKnown) {
-                        decimal(stats.followersCount.toDouble() / stats.followingsCount.coerceAtLeast(1), "x")
-                    } else "--",
-                    detail = if (!stats.followersKnown || !stats.followingKnown) {
-                        activity.getString(R.string.unknown_profile_status)
-                    } else if (diff >= 0) {
-                        activity.getString(R.string.more_followers_than_following, TwidgetStore.compactNumber(diff))
-                    } else {
-                        activity.getString(R.string.fewer_followers_than_following, TwidgetStore.compactNumber(-diff))
-                    },
-                    accent = activity.getColor(R.color.oneui_accent),
-                )
-            }
+            DashboardCardType.FOLLOWER_RATIO, DashboardCardType.AUDIENCE_BALANCE ->
+                error("Comparison cards have their own layout")
             DashboardCardType.POST_RATE -> {
                 val points = DashboardDailyPosts.points(renderSnapshot?.history ?: TwidgetStore.fullHistory(activity, stats.userName), stats)
                 val observed = points.mapNotNull { it.net }
@@ -1218,15 +1207,17 @@ internal class MainDashboardBinder(
                         else activity.getString(R.string.unknown_profile_status),
                     accent = activity.getColor(R.color.metric_green))
             }
-            DashboardCardType.LIKES_PER_POST -> InsightSpec(
-                label = activity.getString(R.string.likes_per_post),
-                value = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)?.recentPosts
-                    ?.filter { it.likesKnown }?.takeIf { it.isNotEmpty() }?.map { it.likes }?.average()
-                    ?.let { decimal(it, "") } ?: "--",
-                detail = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)?.let(::analyticsCoverage)
-                    ?: activity.getString(R.string.analytics_syncing),
-                accent = activity.getColor(R.color.oneui_accent),
-            )
+            DashboardCardType.LIKES_PER_POST -> {
+                val sample = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)
+                    ?.recentPosts.orEmpty().filter { it.likesKnown }
+                InsightSpec(
+                    label = activity.getString(R.string.likes_per_post),
+                    value = if (sample.isEmpty()) "—" else decimal(sample.map { it.likes }.average(), ""),
+                    detail = if (sample.isEmpty()) activity.syncController.postStatus() else
+                        activity.getString(R.string.likes_sample, fullCount(sample.sumOf { it.likes }), fullCount(sample.size.toLong())),
+                    accent = activity.getColor(R.color.interaction_likes_color),
+                )
+            }
             DashboardCardType.MILESTONE -> {
                 val milestoneSettings = TwidgetStore.milestoneSettings(activity, stats.userName)
                 val spec = MilestonePolicy.resolveCardSpec(
@@ -1301,45 +1292,20 @@ internal class MainDashboardBinder(
                     accent = momentum.second,
                 )
             }
-            DashboardCardType.AUDIENCE_BALANCE -> {
-                val ratio = stats.followersCount.toDouble() / stats.followingsCount.coerceAtLeast(1)
-                val known = stats.followersKnown && stats.followingKnown
-                InsightSpec(
-                    label = activity.getString(R.string.insight_balance),
-                    value = if (!known) "--" else if (ratio >= 1.0) {
-                        String.format(AppLocales.applicationLocale(), "%.1f:1", ratio)
-                    } else {
-                        String.format(AppLocales.applicationLocale(), "1:%.1f", 1.0 / ratio.coerceAtLeast(0.01))
-                    },
-                    detail = if (known) "${TwidgetStore.compactNumber(stats.followersCount)} / ${TwidgetStore.compactNumber(stats.followingsCount)}" else "--",
-                    accent = activity.getColor(R.color.oneui_accent),
-                )
-            }
-            DashboardCardType.ACCOUNT_HEALTH -> {
-                // Never claim Public unless the API explicitly said so.
-                InsightSpec(
-                    label = activity.getString(R.string.insight_health),
-                    value = when {
-                        stats.isVerified == true -> activity.getString(R.string.verified)
-                        stats.isPrivate == true -> activity.getString(R.string.private_profile)
-                        stats.isPrivate == false -> activity.getString(R.string.public_profile)
-                        else -> "--"
-                    },
-                    detail = when {
-                        stats.isVerified == true && stats.isPrivate == true -> activity.getString(R.string.verified_private)
-                        stats.isVerified == true && stats.isPrivate == false -> activity.getString(R.string.verified_public)
-                        stats.isVerified == true -> activity.getString(R.string.verified)
-                        stats.isPrivate == true -> activity.getString(R.string.private_unverified)
-                        stats.isPrivate == false -> activity.getString(R.string.public_unverified)
-                        else -> activity.getString(R.string.unknown_profile_status)
-                    },
-                    accent = when {
-                        stats.isPrivate == true -> activity.getColor(R.color.metric_red)
-                        stats.isVerified == true || stats.isPrivate == false -> activity.getColor(R.color.metric_green)
-                        else -> activity.getColor(R.color.oneui_text_secondary)
-                    },
-                )
-            }
+            DashboardCardType.ACCOUNT_HEALTH -> InsightSpec(
+                label = activity.getString(R.string.account_health),
+                value = activity.getString(when (stats.isPrivate) {
+                    true -> R.string.private_profile
+                    false -> R.string.public_profile
+                    null -> R.string.interaction_missing
+                }),
+                detail = activity.getString(when (stats.isVerified) {
+                    true -> R.string.verified
+                    false -> R.string.not_verified
+                    null -> R.string.verification_unknown
+                }),
+                accent = activity.getColor(R.color.oneui_text_secondary),
+            )
             DashboardCardType.ENGAGEMENT_RATE -> blendedAnalyticsSpec(
                 activity.getString(R.string.engagement_rate),
                 activity.getColor(R.color.oneui_accent),
@@ -1429,7 +1395,7 @@ internal class MainDashboardBinder(
                 activity.analytics?.recentReplies?.isNotEmpty() == true -> activity.getString(
                     R.string.analytics_posts_replies_coverage, blend.livePosts)
                 activity.analytics != null -> analyticsCoverage(requireNotNull(activity.analytics))
-                else -> activity.getString(R.string.analytics_syncing)
+                else -> activity.syncController.postStatus()
             },
             accent = accent,
         )
@@ -1455,7 +1421,7 @@ internal class MainDashboardBinder(
         return InsightSpec(
             label = label,
             value = data?.let(value) ?: "--",
-            detail = data?.let(detail) ?: activity.getString(R.string.analytics_syncing),
+            detail = data?.let(detail) ?: activity.syncController.postStatus(),
             accent = accent,
         )
     }

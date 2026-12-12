@@ -17,6 +17,28 @@ class BriefReviewMeasurementsTest {
         BriefCoachFeedback(explanation, listOf(BriefCoachSuggestion("Name the feature.", reason, post.text, null, false,
             input().packet().citations.filter { it.id in ids })), null)
 
+    @Test fun unavailableQuotesAreNotAZeroOrACompleteRate() {
+        fun subject(known: Boolean): BriefCoachInput {
+            val partial = post.copy(quotes = 0, quotesKnown = known)
+            return input().copy(history = listOf(partial), reviewEvidence = BriefReviewEvidence(partial, emptyList(), emptyList(), now))
+        }
+        val partial = subject(false)
+        val facts = BriefReviewMeasurements.facts(partial)
+        for (prefix in listOf("performance", "p0")) {
+            assertFalse("$prefix:quotes" in facts)
+            assertFalse("$prefix:interactions" in facts)
+            assertFalse("$prefix:rate" in facts)
+            assertTrue("$prefix:likes" in facts)
+        }
+        val evidence = requireNotNull(partial.reviewEvidence).json()
+        assertTrue(evidence.isNull("quoteTweets"))
+        assertTrue(evidence.isNull("publicInteractions"))
+        val zero = BriefReviewMeasurements.facts(subject(true))
+        assertEquals(0L, zero.getValue("performance:quotes").value.toLong())
+        assertEquals(19L, zero.getValue("performance:interactions").value.toLong())
+        assertTrue("performance:rate" in zero)
+    }
+
     @Test fun allVisibleFieldsRejectUnverifiedMetricsAcrossLanguages() {
         val base = feedback("Explain the context.")
         for ((language, units) in mapOf(

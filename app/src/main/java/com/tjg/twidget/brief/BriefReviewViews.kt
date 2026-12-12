@@ -203,6 +203,10 @@ internal object BriefReviewTweetCard {
             })
         }
         result.addView(header)
+        if (actions.any { it.label == R.string.review_view }) {
+            result.addView(BriefReviewViews.text(context, BriefSettingsStore.reviewDestination(context), 12f, secondary = true),
+                BriefReviewViews.params(context, 6))
+        }
         if (post != null) {
             result.addView(BriefReviewViews.text(context, post.fullText ?: post.text, 13f).apply {
                 setTextIsSelectable(!compact && click == null)

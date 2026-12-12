@@ -145,7 +145,7 @@ internal object BriefPostCoach {
         if (reviewTargets(analytics, analytics.userName, now).none { it == post }) return null
         val age = analytics.cachedAt - post.timestamp
         val archived = age > analytics.windowDays * DAY
-        val evidence = mutableListOf(if (archived) {
+        val evidence = mutableListOf(if (!post.interactionsKnown) strings.text(R.string.review_partial) else if (archived) {
             strings.text(if (post.viewsKnown) R.string.coach_archived_counts else R.string.coach_archived_counts_without_views,
                 *if (post.viewsKnown) arrayOf(strings.number(post.views), decimal(interactions(post), strings))
                 else arrayOf(decimal(interactions(post), strings)))
@@ -163,7 +163,7 @@ internal object BriefPostCoach {
         if (age >= DAY && peers.size >= MIN_PEERS && post.viewsKnown) {
             val peerViews = median(peers.map { it.views.toDouble() })
             evidence += strings.text(R.string.coach_peer_views, peers.size, strings.number(peerViews.toLong()))
-            val ratePeers = peers.filter { it.views >= MIN_RATE_VIEWS }
+            val ratePeers = peers.filter { it.interactionsKnown && it.viewsKnown && it.views >= MIN_RATE_VIEWS }
             val rate = rate(post)
             val peerRate = ratePeers.takeIf { it.size >= MIN_PEERS }?.let { median(it.mapNotNull(::rate)) }
             if (rate != null && peerRate != null) {
@@ -260,7 +260,7 @@ internal object BriefPostCoach {
         .map { it.value.lowercase(Locale.ROOT) }.filterNot { it in stopWords }.toSet()
 
     private fun interactions(post: PostSummary): Double = post.likes.toDouble() + post.replies + post.reposts + post.quotes
-    private fun rate(post: PostSummary): Double? = post.views.takeIf { post.viewsKnown && it >= MIN_RATE_VIEWS }
+    private fun rate(post: PostSummary): Double? = post.views.takeIf { post.interactionsKnown && post.viewsKnown && it >= MIN_RATE_VIEWS }
         ?.let { interactions(post) * 100.0 / it }
     private fun median(values: List<Double>): Double {
         val sorted = values.sorted()

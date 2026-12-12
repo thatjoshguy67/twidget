@@ -30,6 +30,15 @@ internal fun donutSegments(counts: List<Long>, gapDegrees: Float = 3f): List<Don
     }
 }
 
+/** Preserve the dashboard’s rounded, full-width segments even for tiny categories.
+ * Only geometry uses the minimum. Labels, percentages and totals use the original counts. */
+internal fun engagementSegments(counts: List<Long>): List<DonutSegment> {
+    val sum = counts.sumOf { it.coerceAtLeast(0).toDouble() }
+    if (sum == 0.0) return emptyList()
+    val weights = counts.map { if (it <= 0) 0L else (maxOf(it / sum, .06) * 1_000_000).toLong() }
+    return donutSegments(weights, 5f)
+}
+
 internal fun originalFraction(originals: Int, replies: Int): Float? {
     if (originals < 0 || replies < 0 || originals.toLong() + replies == 0L) return null
     return (originals.toDouble() / (originals.toLong() + replies)).toFloat()
@@ -60,22 +69,13 @@ internal class InteractionDonutView(context: Context) : View(context) {
         val cx = width / 2f; val cy = height / 2f
         bounds.set(cx - radius, cy - radius, cx + radius, cy + radius)
         paint.strokeWidth = stroke
-        // Tiny categories need a visible rounded segment, as in the design.
-        // The legend and accessibility descriptions retain the exact counts.
-        val sum = values.sumOf { it.coerceAtLeast(0).toDouble() }
-        val visible = values.map { if (it <= 0 || sum == 0.0) 0L else (maxOf(it / sum, .06) * 1_000_000).toLong() }
-        val segments = donutSegments(visible, 5f)
+        val segments = engagementSegments(values)
         if (segments.isEmpty()) {
             paint.color = context.getColor(R.color.oneui_divider)
-            canvas.drawArc(bounds, 0f, 360f, false, paint)
+            canvas.drawCircle(cx, cy, radius, paint)
         }
         segments.forEach { segment ->
-            val gradients = listOf(
-                intArrayOf(0xFFD6544D.toInt(), 0xFFFF9791.toInt()),
-                intArrayOf(0xFF0FCF6E.toInt(), 0xFF8BE6B8.toInt()),
-                intArrayOf(0xFF0381FE.toInt(), 0xFFC7DBEF.toInt()),
-                intArrayOf(0xFFE65B17.toInt(), 0xFFF3A680.toInt()),
-            )
+            val color = context.getColor(colors[segment.index])
             // Fill a rounded annular wedge instead of shrinking the stroke.
             // Small slices retain the same radial thickness as the large slice.
             val start = segment.start + 180f
@@ -106,16 +106,28 @@ internal class InteractionDonutView(context: Context) : View(context) {
             wedge.computeBounds(gradientBounds, true)
             paint.shader = LinearGradient(0f, gradientBounds.top, 0f,
                 gradientBounds.bottom.coerceAtLeast(gradientBounds.top + 1f),
-                gradients[segment.index][0], gradients[segment.index][1], Shader.TileMode.CLAMP)
+                color, ColorUtils.blendARGB(color, android.graphics.Color.WHITE, .23f), Shader.TileMode.CLAMP)
             paint.style = Paint.Style.FILL
             canvas.drawPath(wedge, paint)
             paint.style = Paint.Style.STROKE
         }
         paint.shader = null
+        val locale = AppLocales.applicationLocale()
+        val amount = total?.let { NumberFormat.getIntegerInstance(locale).format(it) }
+            ?: context.getString(R.string.interaction_missing)
+        val title = context.getString(R.string.interactions_title)
+        fun fitted(text: String, font: Paint, scale: Float) {
+            font.textSize = size * scale
+            font.textSize *= minOf(1f, size * .53f / font.measureText(text).coerceAtLeast(1f))
+        }
+        fitted(amount, label, .16f)
+        fitted(title, caption, .084f)
+        canvas.drawText(amount, cx, cy - (label.ascent() + label.descent()) / 2 - size * .045f, label)
+        canvas.drawText(title, cx, cy + size * .105f, caption)
     }
 }
 
-internal class InteractionSplitView(context: Context) : View(context) {
+internal class InteractionSplitView(context: Context, private val postTypes: Boolean = false) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private var fraction: Float? = null
@@ -158,8 +170,15 @@ internal class InteractionSplitView(context: Context) : View(context) {
                 paint.shader = LinearGradient(start, 0f, end, 0f, from, to, Shader.TileMode.CLAMP)
                 canvas.drawPath(path, paint)
             }
-            segment(0f, left, true, 0xFF4C82F6.toInt(), 0xFF81A0E0.toInt())
-            segment(left + actualGap, w, false, 0xFF9CDEBD.toInt(), 0xFF0FCF6E.toInt())
+            if (postTypes) {
+                val originals = context.getColor(R.color.oneui_text_secondary)
+                val replies = context.getColor(R.color.interaction_replies_color)
+                segment(0f, left, true, originals, originals)
+                segment(left + actualGap, w, false, replies, ColorUtils.blendARGB(replies, android.graphics.Color.WHITE, .2f))
+            } else {
+                segment(0f, left, true, 0xFF4C82F6.toInt(), 0xFF81A0E0.toInt())
+                segment(left + actualGap, w, false, 0xFF9CDEBD.toInt(), 0xFF0FCF6E.toInt())
+            }
             paint.shader = null
         }
         canvas.restoreToCount(save)

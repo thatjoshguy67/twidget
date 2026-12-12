@@ -1,0 +1,33 @@
+<resources>
+    <string name="delete_history_for">Delete saved stats for @%1$s</string>
+    <string name="delete_history_detail">This removes the saved profile and follower history for @%1$s from this device. Other accounts and sign-in details are kept. This cannot be undone.</string>
+    <string name="follow_main_account">Follow main account</string>
+    <string name="pin_widget_account">Always show @%1$s</string>
+    <string name="comparison_pending">Awaiting comparison</string>
+    <string name="stats_failed">Sync failed · Pull down to retry</string>
+    <string name="stats_pending">Pull down to sync posts</string>
+    <string name="stats_empty">No post data available</string>
+    <string name="review_partial">Some interaction counts are unavailable.</string>
+    <string name="review_via">Reviews use %1$s</string>
+    <string name="review_auto">Auto · Brief tries this device first, then the cloud. Reviews use %1$s.</string>
+    <string name="review_cloud">Cloud · Brief and reviews use %1$s.</string>
+    <string name="review_provider_needed">Connect a cloud provider for reviews</string>
+    <string name="review_local_only">Reviews require cloud AI · Local only is on</string>
+    <string name="review_cloud_generic">your cloud provider</string>
+    <string name="nano_download">Download Gemini Nano</string>
+    <string name="nano_ready">Gemini Nano is ready</string>
+    <string name="mix_daily">Received · Last %1$d days</string>
+    <string name="mix_posts">On posts from the last %1$d days</string>
+    <string name="mix_mixed">Daily activity and post totals · %1$d days</string>
+    <string name="mix_sample">%1$d posts and replies · Last %2$d days</string>
+    <string name="mix_tiny">&lt;1%</string>
+    <string name="ratio_compact">%1$s · %2$s∶1</string>
+    <string name="comparison_title">%1$s · %2$s</string>
+    <string name="no_daily_losses">No daily loss data</string>
+    <string name="peak_losses">Peak %1$s/day</string>
+    <string name="likes_sample">%1$s likes on %2$s posts</string>
+    <string name="profile_likes">Profile likes</string>
+    <string name="verification_unknown">Verification unknown</string>
+    <string name="replies_written">Replies sent</string>
+    <string name="replies_received">Replies received</string>
+</resources>

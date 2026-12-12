@@ -149,15 +149,15 @@ internal object DashboardStatContext {
                 if (!hasPlot) { caption(range); row(string(R.string.dashboard_net_posts), net) }
             }
             DashboardCardType.ENGAGEMENT_RATE, DashboardCardType.AVG_ENGAGEMENTS, DashboardCardType.MEDIAN_ENGAGEMENTS -> {
-                caption(if (data == null) string(R.string.analytics_syncing) else string(R.string.dashboard_recent_posts))
+                caption(if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts))
                 if (posts.isNotEmpty()) {
-                    row(string(R.string.dashboard_likes), count(posts.sumOf { it.likes }))
-                    row(string(R.string.dashboard_replies), count(posts.sumOf { it.replies }))
-                    row(string(R.string.dashboard_reposts), count(posts.sumOf { it.reposts + it.quotes }))
+                    row(string(R.string.dashboard_likes), if (posts.all { it.likesKnown }) count(posts.sumOf { it.likes }) else "—")
+                    row(string(R.string.dashboard_replies), if (posts.all { it.repliesKnown }) count(posts.sumOf { it.replies }) else "—")
+                    row(string(R.string.dashboard_reposts), if (posts.all { it.repostsKnown && it.quotesKnown }) count(posts.sumOf { it.reposts + it.quotes }) else "—")
                 }
             }
             DashboardCardType.AVG_VIEWS -> {
-                val source = if (data == null) string(R.string.analytics_syncing) else string(R.string.dashboard_recent_posts)
+                val source = if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts)
                 descriptions += source
                 val hasPlot = bars(posts.takeLast(14).map { if (it.viewsKnown) it.views.toDouble() else null }, posts.takeLast(14).map { AppLocales.formatDate(it.timestamp, "MMMd") })
                 val observedViews = posts.filter { it.viewsKnown }.map { it.views }.sorted()
@@ -169,13 +169,16 @@ internal object DashboardStatContext {
                 else { caption(source); row(string(R.string.dashboard_median), value) }
             }
             DashboardCardType.TOTAL_VIEWS -> {
-                caption(if (data == null) string(R.string.analytics_syncing) else string(R.string.dashboard_recent_posts))
+                caption(if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts))
                 val top = posts.filter { it.viewsKnown }.sortedByDescending { it.views }.take(3)
                 top.forEachIndexed { i, post -> row(post.timestamp.takeIf { it > 0 }?.let { AppLocales.formatDate(it, "MMMd") } ?: activity.getString(R.string.dashboard_post_rank, i + 1), count(post.views)) }
             }
             DashboardCardType.LIKES_PER_POST -> {
-                row(string(R.string.dashboard_likes), if (stats.likesKnown) count(stats.likeCount) else "--")
-                row(string(R.string.posts), if (stats.postsKnown) count(stats.statusesCount) else "--")
+                val sample = posts.filter { it.likesKnown }
+                if (sample.isEmpty()) caption(activity.syncController.postStatus()) else {
+                    row(string(R.string.x_likes_received), count(sample.sumOf { it.likes }))
+                    row(string(R.string.posts), count(sample.size.toLong()))
+                }
             }
             DashboardCardType.X_IMPRESSIONS, DashboardCardType.X_ENGAGEMENTS,
             DashboardCardType.X_PROFILE_VISITS, DashboardCardType.X_LIKES_RECEIVED -> {

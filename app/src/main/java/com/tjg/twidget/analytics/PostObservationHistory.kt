@@ -25,7 +25,7 @@ internal object PostObservationHistory {
         val observedAt = analytics.cachedAt
         val validObservation = observedAt in 1..now
         val posts = (analytics.recentPosts + analytics.recentReplies)
-            .filter { PostAgeComparison.valid(it) && it.authorUserName.equals(analytics.userName, true) &&
+            .filter { it.interactionsKnown && PostAgeComparison.valid(it) && it.authorUserName.equals(analytics.userName, true) &&
                 it.timestamp in 1..observedAt }
             .distinctBy(PostSummary::url).sortedByDescending(PostSummary::timestamp).take(MAX_POSTS)
         if (validObservation) posts.forEach { post ->

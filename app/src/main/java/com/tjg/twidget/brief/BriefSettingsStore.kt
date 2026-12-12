@@ -1,6 +1,7 @@
 package com.tjg.twidget.brief
 
 import android.content.Context
+import com.tjg.twidget.R
 import com.tjg.twidget.data.SecureCredentialStore
 
 object BriefSettingsStore {
@@ -86,6 +87,19 @@ object BriefSettingsStore {
         it == BriefContentCategory.TWEET_REVIEWS || it.isRetired()
     }.joinToString(",") {
         "${it.storageId}:${contentEnabled(context, it)}"
+    }
+
+    fun cloudLabel(context: Context): String = context.getString(when (BriefOpenAi.method(context)) {
+        "gemini" -> R.string.brief_cloud_service_gemini
+        "chatgpt" -> R.string.brief_cloud_service_chatgpt
+        "key" -> R.string.brief_cloud_service_openai
+        else -> R.string.review_cloud_generic
+    })
+
+    fun reviewDestination(context: Context): String = when {
+        provider(context) == BriefProviderMode.LOCAL -> context.getString(R.string.review_local_only)
+        !cloudConfigured(context) -> context.getString(R.string.review_provider_needed)
+        else -> context.getString(R.string.review_via, cloudLabel(context))
     }
 
     fun cloudConfigured(context: Context): Boolean = when (BriefOpenAi.method(context)) {

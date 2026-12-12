@@ -35,6 +35,15 @@ class FollowerMetricsTest {
         assertEquals(-100L, FollowerMetrics.weeklyDelta(stats.copy(followersCount = 0), listOf(sample(7))))
     }
 
+    @Test fun missingBaselineIsDifferentFromAFlatDay() {
+        fun change(baseline: HistorySample?) =
+            TwidgetStore.AccountSnapshot(stats, emptyList(), baseline).todayDeltaOrNull({ it.followersKnown }) { it.followers }
+        assertNull(change(null))
+        assertNull(change(sample(1, 120).copy(followersKnown = false)))
+        assertEquals(0L, change(sample(1, 120)))
+        assertEquals(-4L, change(sample(1, 124)))
+    }
+
     @Test fun dailyDeltaRespectsAvailabilityForTheSameSnapshotUsedToRenderTheCount() {
         fun delta(profile: ProfileStats, baseline: HistorySample?) =
             TwidgetStore.AccountSnapshot(profile, emptyList(), baseline).todayDelta({ it.followersKnown }) { it.followers }

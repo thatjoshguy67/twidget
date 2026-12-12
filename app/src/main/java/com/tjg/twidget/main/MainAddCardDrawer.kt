@@ -36,9 +36,9 @@ internal enum class DashboardCardGroup(val title: Int, val icon: Int, val color:
 internal fun DashboardCardType.catalogueGroup(): DashboardCardGroup = when (this) {
     DashboardCardType.MILESTONE -> DashboardCardGroup.BRIEF
     DashboardCardType.FOLLOWERS, DashboardCardType.FOLLOWER_COUNT, DashboardCardType.FOLLOWING, DashboardCardType.FOLLOWER_RATIO,
-    DashboardCardType.AUDIENCE_BALANCE, DashboardCardType.TOP_FOLLOWERS -> DashboardCardGroup.METRICS
+    DashboardCardType.AUDIENCE_BALANCE, DashboardCardType.ACCOUNT_HEALTH, DashboardCardType.TOP_FOLLOWERS -> DashboardCardGroup.METRICS
     DashboardCardType.DAILY_STREAK, DashboardCardType.GROWTH_PACE, DashboardCardType.BEST_DAY,
-    DashboardCardType.MOMENTUM, DashboardCardType.ACCOUNT_HEALTH -> DashboardCardGroup.GROWTH
+    DashboardCardType.MOMENTUM -> DashboardCardGroup.GROWTH
     else -> DashboardCardGroup.POST_ANALYTICS
 }
 

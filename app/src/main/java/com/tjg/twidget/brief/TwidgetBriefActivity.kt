@@ -788,10 +788,12 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 setPadding(dp(20), 0, 0, 0)
             })
             val delta = previewHistory?.let { (it.lastOrNull()?.followers ?: 0) - (it.firstOrNull()?.followers ?: 0) }
-                ?: account.todayDelta({ it.followersKnown }) { it.followers }
-            if (delta != 0L) addView(primaryText(TwidgetStore.signedNumber(delta), 18f).apply {
+                ?: account.todayDeltaOrNull({ it.followersKnown }) { it.followers }
+            addView(primaryText(delta?.let { TwidgetStore.signedNumber(it) } ?: "—", 18f).apply {
+                contentDescription = delta?.let { getString(R.string.followers_net_today, TwidgetStore.signedNumber(it)) }
+                    ?: getString(R.string.comparison_pending)
                 setPadding(dp(6), 0, 0, 0)
-                setTextColor(getColor(if (delta < 0) R.color.metric_red else R.color.metric_green))
+                setTextColor(getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.metric_green }))
             })
         })
         val full = (previewHistory ?: account.history).filter { it.followersKnown }

@@ -6,7 +6,7 @@
     android:clipToOutline="true" android:paddingStart="10dp" android:paddingEnd="10dp"
     android:paddingTop="12dp" android:paddingBottom="12dp">
     <TextView android:id="@+id/dashboard_graph_heading" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="@string/likes" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"
+        android:text="@string/profile_likes" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"
         android:includeFontPadding="false" android:textColor="@color/oneui_text_secondary"
         android:layout_marginBottom="6dp" android:visibility="gone" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
@@ -21,7 +21,7 @@
             android:textColor="@color/oneui_text_primary" app:autoSizeTextType="uniform"
             app:autoSizeMinTextSize="18sp" app:autoSizeMaxTextSize="50sp" app:autoSizeStepGranularity="1sp" />
         <TextView android:id="@+id/metric_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/likes" android:textSize="18sp" android:maxLines="1"
+            android:text="@string/profile_likes" android:textSize="18sp" android:maxLines="1"
             android:includeFontPadding="false" android:textColor="@color/oneui_text_secondary" />
     </LinearLayout>
     <com.tjg.twidget.ui.MetricChartView android:id="@+id/likes_chart" android:layout_marginStart="10dp"

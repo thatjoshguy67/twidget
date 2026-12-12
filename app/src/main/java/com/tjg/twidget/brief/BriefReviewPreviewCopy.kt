@@ -20,12 +20,14 @@ internal object BriefReviewPreviewCopy {
         val body = if (evidence == null) strings.text(if (post.isReply) R.string.review_preview_invite_reply else R.string.review_preview_invite)
         else {
             val subject = strings.text(if (post.isReply) R.string.review_preview_subject_reply else R.string.review_preview_subject_tweet)
-            val counts = if (evidence.post.viewsKnown) strings.text(R.string.review_preview_counts,
+            val total = evidence.interactions
+            val counts = if (total == null) strings.text(R.string.review_partial)
+            else if (evidence.post.viewsKnown) strings.text(R.string.review_preview_counts,
                 subject, strings.quantityText(R.plurals.review_preview_view_count,
                     BriefStrings.quantity(evidence.post.views), strings.number(evidence.post.views)),
                 strings.quantityText(R.plurals.review_preview_interaction_count,
-                    BriefStrings.quantity(evidence.interactions), strings.number(evidence.interactions)))
-            else strings.text(R.string.review_preview_interactions, subject, strings.number(evidence.interactions))
+                    BriefStrings.quantity(total), strings.number(total)))
+            else strings.text(R.string.review_preview_interactions, subject, strings.number(total))
             listOf(counts, evidence.viewsRank?.let { strings.text(R.string.review_preview_rank, it, evidence.viewsRankTotal) }.orEmpty(), comparison(evidence, strings)).filter(String::isNotBlank).joinToString(" ")
         }
         return listOfNotNull(age, body).joinToString(" ")
@@ -68,7 +70,9 @@ internal object BriefReviewPreviewCopy {
         }
         fun direction(value: Double?): Int? = value?.let { when { it >= 1.5 -> 1; it <= 0.65 -> -1; else -> 0 } }
         val views = if (post.viewsKnown) direction(ratio(peers.filter { it.viewsKnown }.map { it.views }, post.views)) else null
-        val interactions = direction(ratio(peers.map { BriefReviewEvidence.interactions(it) }, evidence.interactions))
+        val interactions = evidence.interactions?.let { total ->
+            direction(ratio(peers.mapNotNull { BriefReviewEvidence.interactions(it) }, total))
+        }
         val label = when {
             views == 1 && interactions == 1 -> R.string.review_preview_both_higher
             views == -1 && interactions == -1 -> R.string.review_preview_both_lower

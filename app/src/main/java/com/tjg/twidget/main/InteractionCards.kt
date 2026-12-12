@@ -13,6 +13,7 @@ import android.widget.TextView
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.InteractionAggregation
 import com.tjg.twidget.analytics.InteractionData
+import com.tjg.twidget.analytics.MixSource
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.analytics.InteractionMetric
 import com.tjg.twidget.analytics.InteractionStore
@@ -107,30 +108,34 @@ internal object InteractionCards {
         val mix = InteractionAggregation.mixSummary(data, days)
         val slices = mix.slices
         val comparable = slices.all { it.percent != null }
+        val total = if (comparable) slices.mapNotNull { it.count }.sum() else null
         val content = row(activity)
         content.addView(InteractionDonutView(activity).apply {
             setData(if (comparable) slices.map { it.count ?: 0L } else emptyList(),
-                if (comparable) slices.mapNotNull { it.count }.sum() else null)
-        }, LinearLayout.LayoutParams(0, dp(activity, 150), .40f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(activity, 49) })
-        val legend = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(activity, 20)) }
+                total)
+        }, LinearLayout.LayoutParams(0, dp(activity, 150), .40f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(activity, 24) })
+        val legend = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(activity, 5)) }
         legend.addView(text(activity, activity.getString(R.string.interaction_mix_title), 14f, true, true).apply {
             TwidgetFonts.dashboardHeading(this)
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(activity, 18) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(activity, 8) })
         val icons = listOf(R.drawable.interaction_likes_icon,
             R.drawable.interaction_reposts_icon,
             R.drawable.interaction_replies_icon,
             R.drawable.interaction_quotes_icon)
         slices.forEachIndexed { index, slice ->
-            val name = activity.getString(metricLabel(slice.metric))
+            val name = activity.getString(if (slice.metric == InteractionMetric.REPLIES) R.string.replies_received else metricLabel(slice.metric))
             val amount = count(activity, slice.count)
-            val percent = percentage(activity, slice.percent)
+            val tiny = total != null && (slice.count ?: 0) > 0 && requireNotNull(slice.count) < total / 100.0
+            val percent = if (tiny) activity.getString(R.string.mix_tiny) else percentage(activity, slice.percent)
             val line = row(activity).apply {
                 addView(android.widget.ImageView(activity).apply {
                     setImageResource(icons[index])
+                    setColorFilter(activity.getColor(metricColor(slice.metric)))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24)).apply { marginEnd = dp(activity, 10) })
-                addWeighted(this, text(activity, name, 18f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                addWeighted(this, text(activity, name, 18f).apply { setAutoSizeTextTypeUniformWithConfiguration(12, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                if (tiny) addView(text(activity, percent, 12f, secondary = true))
                 addView(text(activity, amount, 18f, true).apply { maxLines = 1 },
                     LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(activity, 8) })
                 contentDescription = activity.getString(R.string.interaction_slice_description, name, amount, percent)
@@ -139,9 +144,14 @@ internal object InteractionCards {
         }
         content.addView(legend, LinearLayout.LayoutParams(0, -1, .60f))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        val caption = mix.sampledPosts?.let { activity.getString(R.string.analytics_posts_replies_coverage, it) }
-            ?: activity.getString(R.string.interaction_mix_unavailable).takeUnless { comparable }
-        caption?.let { root.addView(text(activity, it, 11f, secondary = true)) }
+        val caption = when {
+            !comparable -> activity.getString(R.string.interaction_mix_unavailable)
+            mix.sampledPosts != null -> activity.getString(R.string.mix_sample, mix.sampledPosts, days)
+            mix.source == MixSource.DAILY -> activity.getString(R.string.mix_daily, days)
+            mix.source == MixSource.MIXED -> activity.getString(R.string.mix_mixed, days)
+            else -> activity.getString(R.string.mix_posts, days)
+        }
+        root.addView(text(activity, caption, 12f, secondary = true).apply { gravity = Gravity.CENTER })
         fun proportional(view: View) {
             if (view is TextView) view.setTag(R.id.dashboard_design_proportional_text,
                 view.getTag(R.id.app_font_role) != TwidgetFonts.Role.DASHBOARD_HEADING)
@@ -155,8 +165,8 @@ internal object InteractionCards {
         val split = InteractionAggregation.split(data, days)
         val known = split.originals + split.replies > 0
         return comparison(activity, R.string.interaction_split_title, R.string.interaction_original,
-            R.string.interaction_replies, if (known) split.originals.toLong() else null,
-            if (known) split.replies.toLong() else null, activity.getString(rangeLabel(days)),
+            R.string.replies_written, if (known) split.originals.toLong() else null,
+            if (known) split.replies.toLong() else null, activity.getString(when (days) { 30 -> R.string.interaction_range_30; 90 -> R.string.interaction_range_90; else -> R.string.interaction_range_7 }),
             activity.editModeController.cardSpan(DashboardCardType.ORIGINAL_REPLIES) > 1)
     }
 
@@ -167,7 +177,18 @@ internal object InteractionCards {
             val inset = if (wide) 32 else 23
             setPadding(dp(activity, inset), dp(activity, 12), dp(activity, inset), dp(activity, 23))
         }
-        root.addView(text(activity, activity.getString(title), 14f, true, true).apply {
+        val heading = when {
+            range != null -> activity.getString(R.string.comparison_title, activity.getString(title), range)
+            left != null && right != null && right > 0 -> {
+                val ratio = NumberFormat.getNumberInstance(AppLocales.applicationLocale()).apply { maximumFractionDigits = 2 }
+                    .format(left.toDouble() / right)
+                activity.getString(R.string.ratio_compact, activity.getString(title), ratio)
+            }
+            else -> activity.getString(title)
+        }
+        root.addView(text(activity, heading, 14f, true, true).apply {
+            maxLines = 2
+            if (android.os.Build.VERSION.SDK_INT >= 29) breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
             TwidgetFonts.dashboardHeading(this)
             gravity = Gravity.CENTER
         })
@@ -182,18 +203,17 @@ internal object InteractionCards {
         values.addView(value(left), LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
             marginEnd = dp(activity, 8)
         })
-        if (wide && range != null) values.addView(text(activity, range, 16f, true, true).apply { gravity = Gravity.CENTER })
         values.addView(value(right).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
             marginStart = dp(activity, 8)
         })
         root.addView(values)
-        root.addView(InteractionSplitView(activity).apply { setValues(left, right) },
+        root.addView(InteractionSplitView(activity, postTypes = range != null).apply { setValues(left, right) },
             LinearLayout.LayoutParams(-1, dp(activity, 35)).apply { topMargin = dp(activity, 10) })
         val labels = row(activity)
         addWeighted(labels, text(activity, activity.getString(leftLabel), 16f).apply { maxLines = 1 })
         addWeighted(labels, text(activity, activity.getString(rightLabel), 16f).apply { gravity = Gravity.END; maxLines = 1 })
         root.addView(labels, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(activity, 10) })
-        root.contentDescription = listOfNotNull(activity.getString(title), range,
+        root.contentDescription = listOfNotNull(heading,
             activity.getString(leftLabel) + ": " + count(activity,left), activity.getString(rightLabel) + ": " + count(activity,right)).joinToString(". ")
         fun proportional(view: View) {
             if (view is TextView) view.setTag(R.id.dashboard_design_proportional_text,

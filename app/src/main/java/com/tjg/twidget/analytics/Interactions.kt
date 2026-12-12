@@ -37,7 +37,8 @@ data class InteractionPost(val id: String, val createdAt: Long, val capturedAt: 
 data class InteractionData(val daily: List<InteractionDay> = emptyList(), val posts: List<InteractionPost> = emptyList())
 data class InteractionPoint(val date: LocalDate, val value: Long?)
 data class InteractionSlice(val metric: InteractionMetric, val count: Long?, val percent: Int?)
-data class InteractionMix(val slices: List<InteractionSlice>, val sampledPosts: Int? = null)
+enum class MixSource { DAILY, POSTS, MIXED }
+data class InteractionMix(val slices: List<InteractionSlice>, val sampledPosts: Int? = null, val source: MixSource = MixSource.POSTS)
 data class InteractionSplit(val originals: Int, val replies: Int, val originalPercent: Int, val replyPercent: Int)
 
 object InteractionAggregation {
@@ -88,7 +89,14 @@ object InteractionAggregation {
                 return InteractionMix(metrics.indices.map { InteractionSlice(metrics[it], counts[it], percentages[it]) }, posts.size)
             }
         }
-        return InteractionMix(metrics.indices.map { InteractionSlice(metrics[it], values[it], shares?.get(it)) })
+        val dailyDates = data.daily.mapTo(mutableSetOf()) { it.date }
+        val covered = metricSeries.first().filter { it.value != null }
+        val source = when {
+            covered.none { it.date in dailyDates } -> MixSource.POSTS
+            covered.all { it.date in dailyDates } -> MixSource.DAILY
+            else -> MixSource.MIXED
+        }
+        return InteractionMix(metrics.indices.map { InteractionSlice(metrics[it], values[it], shares?.get(it)) }, source = source)
     }
     fun split(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): InteractionSplit {
         val first = today.minusDays((days - 1).toLong())

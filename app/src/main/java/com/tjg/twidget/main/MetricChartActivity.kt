@@ -169,7 +169,7 @@ class MetricChartActivity : FoldablePopOverActivity() {
         DashboardCardType.FOLLOWERS.id -> getString(R.string.followers)
         DashboardCardType.FOLLOWING.id -> getString(R.string.following)
         DashboardCardType.POSTS.id -> getString(R.string.posts)
-        DashboardCardType.LIKES.id -> getString(R.string.likes)
+        DashboardCardType.LIKES.id -> getString(R.string.profile_likes)
         else -> getString(R.string.chart_history_title)
     }
 

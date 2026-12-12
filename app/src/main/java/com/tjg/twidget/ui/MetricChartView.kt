@@ -113,11 +113,15 @@ class MetricChartView @JvmOverloads constructor(
     private var unfollowValues: List<Long?> = emptyList()
     private var unfollowDescriptions: List<String?> = emptyList()
 
+    private fun lossDescription(index: Int): String = unfollowDescriptions.getOrNull(index)
+        ?: unfollowValues.getOrNull(index)?.let { context.getString(R.string.chart_unfollows, numberFormat.format(it)) }
+        ?: context.getString(R.string.no_daily_losses)
+
     fun setUnfollowSeries(values: List<Long?>, descriptions: List<String?> = emptyList()) {
         unfollowValues = values.takeIf { it.size == this.values.size } ?: emptyList()
         unfollowDescriptions = descriptions.takeIf { it.size == this.values.size } ?: emptyList()
         contentDescription = labels.indices.joinToString(". ") { index ->
-            "${labels[index]}: ${numberFormat.format(this.values[index])}" + unfollowDescriptions.getOrNull(index)?.let { ". $it" }.orEmpty()
+            "${labels[index]}: ${numberFormat.format(this.values[index])}" + if (unfollowValues.any { it != null }) ". ${lossDescription(index)}" else ""
         }
         invalidate()
     }
@@ -244,7 +248,8 @@ class MetricChartView @JvmOverloads constructor(
         val top = if (compactCardInsets) 0f else 12f * density
         val bottomLabels = bottomLabelSpace(density)
         val chartBottom = height - bottomLabels
-        val hasUnfollows = unfollowValues.any { it != null && it > 0L }
+        val maxUnfollows = unfollowValues.filterNotNull().maxOrNull() ?: 0L
+        val hasUnfollows = maxUnfollows > 0L
         val upperBottom = if (hasUnfollows) top + (chartBottom - top) * .66f else chartBottom
         val (seriesTop, seriesBottom) = MetricChartScale.insetPlot(top, upperBottom, 4f * density)
         val chartHeight = seriesBottom - seriesTop
@@ -259,9 +264,9 @@ class MetricChartView @JvmOverloads constructor(
         val fullAxisLabels = MetricChartScale.axisLabels(scaleMin, scaleMax)
         val axisLabels = if (compactCardInsets && fullAxisLabels.distinct().size < fullAxisLabels.size)
             MetricChartScale.axisLabels(scaleMin, scaleMax, 3).distinct() else fullAxisLabels
-        val lossAxisLabel = if (hasUnfollows) unfollowValues.filterNotNull().maxOrNull()?.let {
-            context.getString(R.string.followers_lost_axis, numberFormat.format(it))
-        } else null
+        val lossAxisLabel = if (hasUnfollows)
+            context.getString(R.string.peak_losses, numberFormat.format(maxUnfollows))
+        else null
         // Reserve a real gutter after the widest formatted Y label. A fixed
         // plot origin collapses this gap as soon as values gain commas/digits.
         val axisWidth = maxOf(axisLabels.maxOf(axisLabelPaint::measureText), lossAxisLabel?.let(axisLabelPaint::measureText) ?: 0f)
@@ -389,13 +394,15 @@ class MetricChartView @JvmOverloads constructor(
             val baseline = upperBottom + 2f * density
             val lowerBottom = chartBottom - 4f * density
             val lowerHeight = (lowerBottom - baseline).coerceAtLeast(1f)
-            val maximum = (unfollowValues.filterNotNull().maxOrNull() ?: 0L).coerceAtLeast(1L)
+            val maximum = maxUnfollows
             labels.indices.forEach { index ->
                 val amount = unfollowValues.getOrNull(index)
                 val x = left + index * stride + (barSlot - barWidth) / 2f
-                if (amount == null) {
-                    canvas.drawText("–", x, baseline + lowerHeight / 2f, axisLabelPaint)
-                } else if (amount > 0) {
+                if (amount == null || amount == 0L) {
+                    val marker = if (amount == null) "–" else numberFormat.format(0)
+                    canvas.drawText(marker, x + (barWidth - axisLabelPaint.measureText(marker)) / 2f,
+                        baseline + lowerHeight / 2f - (axisLabelPaint.ascent() + axisLabelPaint.descent()) / 2, axisLabelPaint)
+                } else {
                     val end = baseline + lowerHeight * amount / maximum
                     barPaint.shader = LinearGradient(0f, baseline, 0f, end,
                         0xfff6bdbd.toInt(), 0xffff3838.toInt(), Shader.TileMode.CLAMP)
@@ -405,9 +412,11 @@ class MetricChartView @JvmOverloads constructor(
                         addRoundRect(barRect, floatArrayOf(corner,corner,corner,corner,
                             barWidth/2f,barWidth/2f,barWidth/2f,barWidth/2f), Path.Direction.CW)
                     }
+                    barPaint.alpha = if (unfollowDescriptions.getOrNull(index) != null) 170 else 255
                     canvas.drawPath(path, barPaint)
                 }
             }
+            barPaint.alpha = 255
             barPaint.shader = null
         }
         canvas.restoreToCount(plotCheckpoint)
@@ -458,8 +467,7 @@ class MetricChartView @JvmOverloads constructor(
             drawTooltip(
                 canvas = canvas,
                 label = "$label  ${if (estimated[activeIndex]) "~" else ""}${if (known.getOrElse(activeIndex) { true }) numberFormat.format(value) else "--"}" +
-                    if (hasUnfollows) " · " + (unfollowDescriptions.getOrNull(activeIndex) ?: context.getString(com.tjg.twidget.R.string.chart_unfollows,
-                        unfollowValues.getOrNull(activeIndex)?.let(numberFormat::format) ?: "–")) else "",
+                    if (unfollowValues.any { it != null }) " · " + lossDescription(activeIndex) else "",
                 anchorX = x + barWidth / 2f,
                 anchorY = yFor(value),
                 chartLeft = left,

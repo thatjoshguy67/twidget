@@ -41,11 +41,11 @@
     <string name="chart_range_locked">You need at least %1$d days of history to view %2$s.</string>
     <string name="follower_ratio">Follower ratio</string>
     <string name="post_rate">Posts / day</string>
-    <string name="likes_per_post">Likes / post</string>
+    <string name="likes_per_post">Likes received / post</string>
     <string name="engagement_rate">Engagement rate</string>
     <string name="avg_views">Avg views</string>
     <string name="total_views">Total views</string>
-    <string name="avg_engagements">Avg engagements</string>
+    <string name="avg_engagements">Engagements per post</string>
     <string name="median_engagements">Median engagements</string>
     <string name="x_impressions">X impressions</string>
     <string name="x_engagements">X engagements</string>
@@ -101,7 +101,7 @@
     <string name="milestone_progress">Milestone progress</string>
     <string name="momentum">Momentum</string>
     <string name="audience_balance">Audience balance</string>
-    <string name="account_health">Account health</string>
+    <string name="account_health">Profile status</string>
     <string name="insight_growth">Growth</string>
     <string name="insight_best_day">Best day</string>
     <string name="insight_balance">Balance</string>
@@ -309,7 +309,7 @@
     <string name="widget_logo_style">Logo style</string>
     <string name="widget_logo_x" translatable="false">X</string>
     <string name="widget_logo_twitter" translatable="false">Twitter</string>
-    <string name="widget_show_delta">Show follower delta</string>
+    <string name="widget_show_delta">Show today’s change</string>
     <string name="widget_font">Font</string>
     <string name="widget_font_system">System default</string>
     <string name="widget_font_one_ui" translatable="false">One UI Sans</string>
@@ -678,7 +678,7 @@
     <string name="brief_enabled">Enable daily brief</string>
     <string name="brief_enabled_summary">Build a private daily guide, including bridge follower rankings when shared history is enabled</string>
     <string name="brief_provider">AI provider</string>
-    <string name="brief_provider_auto">Auto (local, then cloud)</string>
+    <string name="brief_provider_auto">Auto (cloud for reviews)</string>
     <string name="brief_provider_local">Local</string>
     <string name="brief_provider_cloud">Cloud</string>
     <string name="brief_provider_auto_summary">Prefer on-device AI; fall back to your configured cloud provider</string>
@@ -733,8 +733,8 @@
     <string name="brief_preview_body">Your latest post is reaching more people. You’re on a roll.</string>
     <string name="brief_metric_engagements">Engagements</string>
     <string name="brief_metric_impressions">Impressions</string>
-    <string name="brief_metric_quote_tweets">Quote tweets</string>
-    <string name="brief_metric_retweets">Retweets</string>
+    <string name="brief_metric_quote_tweets">Quotes</string>
+    <string name="brief_metric_retweets">Reposts</string>
     <string name="brief_action_review_schedule">Review schedule</string>
     <string name="brief_action_draft_tweet">Draft a tweet</string>
     <string name="brief_action_open_tweet">Open tweet</string>
@@ -876,14 +876,14 @@
     <string name="tweet_performance_strong_engagements">It generated more engagements than your other recent tweets of similar age.</string>
     <string name="tweet_performance_strong_views">It recorded substantially more views than your other recent tweets of similar age.</string>
     <string name="tweet_performance_strong_likes">It drew more likes than your other recent tweets of similar age.</string>
-    <string name="tweet_performance_strong_quotes">It earned more quote tweets than your other recent tweets of similar age.</string>
-    <string name="tweet_performance_strong_retweets">It earned more retweets than your other recent tweets of similar age.</string>
+    <string name="tweet_performance_strong_quotes">It earned more quotes than your other recent tweets of similar age.</string>
+    <string name="tweet_performance_strong_retweets">It earned more reposts than your other recent tweets of similar age.</string>
     <string name="tweet_performance_strong_replies">It received more replies than your other recent tweets of similar age.</string>
     <string name="tweet_performance_quiet_engagements">It generated fewer engagements than your other recent tweets of similar age.</string>
     <string name="tweet_performance_quiet_views">It recorded fewer views than your other recent tweets of similar age.</string>
     <string name="tweet_performance_quiet_likes">It drew fewer likes than your other recent tweets of similar age.</string>
-    <string name="tweet_performance_quiet_quotes">It earned fewer quote tweets than your other recent tweets of similar age.</string>
-    <string name="tweet_performance_quiet_retweets">It earned fewer retweets than your other recent tweets of similar age.</string>
+    <string name="tweet_performance_quiet_quotes">It earned fewer quotes than your other recent tweets of similar age.</string>
+    <string name="tweet_performance_quiet_retweets">It earned fewer reposts than your other recent tweets of similar age.</string>
     <string name="tweet_performance_quiet_replies">It received fewer replies than your other recent tweets of similar age.</string>
     <string name="tweet_performance_insufficient_data">There isn’t enough comparable data in this snapshot for a fair comparison.</string>
     <string name="tweet_performance_strong_unexplained">These counts alone do not establish why this tweet performed as it did.</string>

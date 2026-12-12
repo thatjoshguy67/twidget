@@ -379,20 +379,22 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             .ifEmpty { listOf(defaultAccount) }
             .filter { it.isNotBlank() }
             .distinctBy { it.lowercase() }
-        accounts.forEachIndexed { index, username ->
-            if (index > 0) group.addView(divider())
-            group.addView(accountRow(username, defaultAccount))
+        group.addView(accountRow(defaultAccount, followMain = true))
+        accounts.forEach { username ->
+            group.addView(divider())
+            group.addView(accountRow(username, followMain = false))
         }
         updateAccountChecks()
     }
 
-    private fun accountRow(username: String, defaultAccount: String): View {
+    private fun accountRow(username: String, followMain: Boolean): View {
         val stats = TwidgetStore.currentStats(this, username)
         val radio = RadioButton(this).apply {
             isClickable = false
             isFocusable = false
         }
-        accountRadios.add(username to radio)
+        val selection = if (followMain) "" else username
+        accountRadios.add(selection to radio)
 
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -405,7 +407,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             isFocusable = true
             setBackgroundResource(resolveSelectableItemBackground())
             setOnClickListener {
-                accountUsername = if (username.equals(defaultAccount, ignoreCase = true)) "" else username
+                accountUsername = selection
                 updateAccountChecks()
                 render()
             }
@@ -423,7 +425,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(TextView(context).apply {
-                    text = VerifiedBadge.decorate(context, stats.fullName.ifBlank { username }, stats.isVerified, stats.isPrivate, dp(17))
+                    text = if (followMain) context.getString(R.string.follow_main_account) else VerifiedBadge.decorate(context, stats.fullName.ifBlank { username }, stats.isVerified, stats.isPrivate, dp(17))
                     setTextColor(context.getColor(R.color.oneui_text_primary))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                     typeface = Typeface.create("sec", Typeface.NORMAL)
@@ -432,7 +434,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                     com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.LABEL)
                 })
                 addView(TextView(context).apply {
-                    text = context.getString(R.string.account_handle, username.trimStart('@'))
+                    text = context.getString(if (followMain) R.string.account_handle else R.string.pin_widget_account, username.trimStart('@'))
                     setTextColor(context.getColor(R.color.oneui_text_secondary))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                     typeface = Typeface.create("sec", Typeface.NORMAL)
@@ -447,7 +449,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
     }
 
     private fun updateAccountChecks() {
-        val selected = accountUsername.ifBlank { TwidgetStore.settings(this).username }
+        val selected = accountUsername
         accountRadios.forEach { (username, radio) ->
             radio.isChecked = username.equals(selected, ignoreCase = true)
         }
@@ -608,7 +610,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                     settings = previewSettings,
                     mode = previewSpec.mode,
                     dark = darkPreview,
-                    delta = snapshot.todayDelta({ it.followersKnown }) { it.followers },
+                    delta = snapshot.todayDeltaOrNull({ it.followersKnown }) { it.followers },
                 )
             )
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

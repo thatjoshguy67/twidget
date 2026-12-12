@@ -1,0 +1,33 @@
+<resources>
+    <string name="delete_history_for">Eliminar estadísticas guardadas de @%1$s</string>
+    <string name="delete_history_detail">Se eliminarán el perfil y el historial de seguidores de @%1$s de este dispositivo. Se conservarán las demás cuentas y los datos de inicio de sesión. No se puede deshacer.</string>
+    <string name="follow_main_account">Usar la cuenta principal</string>
+    <string name="pin_widget_account">Mostrar siempre @%1$s</string>
+    <string name="comparison_pending">Sin comparación aún</string>
+    <string name="stats_failed">Error al sincronizar · Desliza hacia abajo para reintentar</string>
+    <string name="stats_pending">Desliza hacia abajo para sincronizar</string>
+    <string name="stats_empty">Sin datos de publicaciones</string>
+    <string name="review_partial">Faltan algunas cifras de interacción.</string>
+    <string name="review_via">Los análisis usan %1$s</string>
+    <string name="review_auto">Auto · El resumen usa primero el dispositivo y después la nube. Los análisis usan %1$s.</string>
+    <string name="review_cloud">Nube · El resumen y los análisis usan %1$s.</string>
+    <string name="review_provider_needed">Conecta un proveedor en la nube para los análisis</string>
+    <string name="review_local_only">Los análisis requieren IA en la nube · Modo local</string>
+    <string name="review_cloud_generic">tu proveedor en la nube</string>
+    <string name="nano_download">Descargar Gemini Nano</string>
+    <string name="nano_ready">Gemini Nano está listo</string>
+    <string name="mix_daily">Recibidas · Últimos %1$d días</string>
+    <string name="mix_posts">En publicaciones de los últimos %1$d días</string>
+    <string name="mix_mixed">Actividad diaria y totales por publicación · %1$d días</string>
+    <string name="mix_sample">%1$d publicaciones y respuestas · Últimos %2$d días</string>
+    <string name="mix_tiny">&lt;1%</string>
+    <string name="ratio_compact">%1$s · %2$s∶1</string>
+    <string name="comparison_title">%1$s · %2$s</string>
+    <string name="no_daily_losses">Sin datos de bajas diarias</string>
+    <string name="peak_losses">Máx. %1$s/día</string>
+    <string name="likes_sample">%1$s Me gusta en %2$s publicaciones</string>
+    <string name="profile_likes">Me gusta del perfil</string>
+    <string name="verification_unknown">Verificación desconocida</string>
+    <string name="replies_written">Enviadas</string>
+    <string name="replies_received">Respuestas recibidas</string>
+</resources>

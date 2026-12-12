@@ -69,8 +69,8 @@ internal data class BriefCoachInput(
             val excerpt = full.take(if (compact) 250 else 500)
             val age = observedAt?.let { (it - post.timestamp) / 3_600_000L }
             val counts = "views=${if (post.viewsKnown) post.views.toString() else "unknown"}; " +
-                "likes=${post.likes}; replies=${post.replies}; retweets=${post.reposts}; " +
-                "quote tweets=${post.quotes}; observed age hours=$age"
+                "likes=${if (post.likesKnown) post.likes.toString() else "unknown"}; replies=${if (post.repliesKnown) post.replies.toString() else "unknown"}; retweets=${if (post.repostsKnown) post.reposts.toString() else "unknown"}; " +
+                "quote tweets=${if (post.quotesKnown) post.quotes.toString() else "unknown"}; observed age hours=$age"
             citations += BriefCoachCitation("p$index", "$excerpt\n$counts", post)
             posts.put(JSONObject().put("id", "p$index").put("text", excerpt)
                 .put("textComplete", post.fullText != null && full.length == excerpt.length)

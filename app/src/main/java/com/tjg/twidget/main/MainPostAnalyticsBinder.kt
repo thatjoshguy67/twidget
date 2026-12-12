@@ -308,14 +308,20 @@ internal class MainPostAnalyticsBinder(
         LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addMetric(OneUiIconR.drawable.ic_oui_equalizer_2, post.views, R.string.post_metric_views)
-            addMetric(OneUiIconR.drawable.ic_oui_message_outline, post.replies, R.string.post_metric_replies)
-            addMetric(OneUiIconR.drawable.ic_oui_repeat, post.reposts, R.string.post_metric_reposts)
-            addMetric(OneUiIconR.drawable.ic_oui_heart_outline, post.likes, R.string.post_metric_likes)
+            addMetric(OneUiIconR.drawable.ic_oui_equalizer_2, post.views.takeIf { post.viewsKnown }, R.string.post_metric_views)
+            addMetric(OneUiIconR.drawable.ic_oui_message_outline, post.replies.takeIf { post.repliesKnown }, R.string.post_metric_replies)
+            addMetric(OneUiIconR.drawable.ic_oui_repeat, post.reposts.takeIf { post.repostsKnown }, R.string.post_metric_reposts)
+            addMetric(OneUiIconR.drawable.ic_oui_heart_outline, post.likes.takeIf { post.likesKnown }, R.string.post_metric_likes)
         }
 
-    private fun LinearLayout.addMetric(iconRes: Int, value: Long, labelRes: Int) {
-        val formattedValue = TwidgetStore.compactNumber(value)
+    private fun LinearLayout.addMetric(iconRes: Int, value: Long?, labelRes: Int) {
+        val formattedValue = value?.let { TwidgetStore.compactNumber(it) } ?: "—"
+        val tint = when (labelRes) {
+            R.string.post_metric_likes -> R.color.interaction_likes_color
+            R.string.post_metric_replies -> R.color.interaction_replies_color
+            R.string.post_metric_reposts -> R.color.interaction_reposts_color
+            else -> R.color.oneui_text_primary
+        }
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -323,7 +329,7 @@ internal class MainPostAnalyticsBinder(
             addView(ImageView(activity).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setImageDrawable(AppCompatResources.getDrawable(activity, iconRes))
-                imageTintList = ColorStateList.valueOf(activity.getColor(R.color.oneui_text_primary))
+                imageTintList = ColorStateList.valueOf(activity.getColor(tint))
             }, LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)))
             addView(TextView(activity).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

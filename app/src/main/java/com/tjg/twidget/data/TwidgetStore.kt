@@ -810,10 +810,13 @@ object TwidgetStore {
     // anchors, plus bridge-estimated reconstruction samples (est flag). Demo
     // samples are merged in only before onboarding and never persisted.
     data class AccountSnapshot(val stats: ProfileStats, val history: List<HistorySample>, val deltaBaseline: HistorySample?) {
-        fun todayDelta(known: (HistorySample) -> Boolean, selector: (HistorySample) -> Long): Long {
-            val baseline = deltaBaseline ?: return 0
+        fun todayDelta(known: (HistorySample) -> Boolean, selector: (HistorySample) -> Long): Long =
+            todayDeltaOrNull(known, selector) ?: 0L
+
+        fun todayDeltaOrNull(known: (HistorySample) -> Boolean, selector: (HistorySample) -> Long): Long? {
+            val baseline = deltaBaseline ?: return null
             val current = sampleFor(stats)
-            return if (known(current) && known(baseline)) selector(current) - selector(baseline) else 0
+            return if (known(current) && known(baseline)) selector(current) - selector(baseline) else null
         }
     }
 

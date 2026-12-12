@@ -447,6 +447,7 @@
     <string name="trigger_fake_update">Fake-Update erzwingen</string>
     <string name="trigger_fake_update_summary">Update-Verfügbarkeit simulieren um die Benutzeroberfäche zu testen</string>
     <string name="bridge_log">Bridge-Log</string>
+    <string name="debug_use_staging_bridge">Staging-Bridge verwenden</string>
     <string name="bridge_log_summary">Zur Bridge gesendete und erhaltene Daten</string>
     <string name="bridge_log_empty">Noch kein Bridge-Austausch aufgezeichnet</string>
     <string name="bridge_log_request">Anfordern:</string>

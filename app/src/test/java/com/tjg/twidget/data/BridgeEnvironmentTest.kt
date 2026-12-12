@@ -25,6 +25,16 @@ class BridgeEnvironmentTest {
         }
     }
 
+    @Test fun staleStagingPreferenceCannotSelectStagingOutsideDebug() {
+        val settings = selfHosted("").copy(useStagingBridge = true)
+        val expected = if (BuildConfig.BUILD_TYPE == "debug") {
+            "https://twidget-bridge-staging.up.railway.app"
+        } else TwidgetStore.DEFAULT_BRIDGE_URL
+        assertEquals(BridgeEndpoint(expected, ""), TwidgetStore.bridgeEndpoint(settings))
+        assertEquals(BridgeEndpoint(TwidgetStore.DEFAULT_BRIDGE_URL, ""),
+            TwidgetStore.bridgeEndpoint(settings.copy(useStagingBridge = false)))
+    }
+
     @Test fun unrelatedSelfHostedBridgeKeepsItsOwnToken() {
         val url = "https://example.org/twidget-bridge-staging.up.railway.app"
         assertEquals(BridgeEndpoint(url, "private-token"), TwidgetStore.bridgeEndpoint(selfHosted(url)))

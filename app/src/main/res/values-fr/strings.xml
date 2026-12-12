@@ -449,6 +449,7 @@
     <string name="trigger_fake_update">Déclencher une fausse mise à jour</string>
     <string name="trigger_fake_update_summary">Simuler une mise à jour disponible pour tester l\'interface</string>
     <string name="bridge_log">Journal du bridge</string>
+    <string name="debug_use_staging_bridge">Utiliser le bridge de préproduction</string>
     <string name="bridge_log_summary">Données envoyées au bridge et reçues de celui-ci</string>
     <string name="bridge_log_empty">Aucun échange avec le bridge enregistré pour l\'instant</string>
     <string name="bridge_log_request">Corps de la requête :</string>

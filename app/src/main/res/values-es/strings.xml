@@ -444,6 +444,7 @@
     <string name="trigger_fake_update">Simular actualización</string>
     <string name="trigger_fake_update_summary">Simular que hay una actualización disponible para probar el estado de la interfaz</string>
     <string name="bridge_log">Registro del puente</string>
+    <string name="debug_use_staging_bridge">Usar puente de pruebas</string>
     <string name="bridge_log_summary">Datos enviados y recibidos del puente</string>
     <string name="bridge_log_empty">Aún no se ha registrado tráfico en el puente</string>
     <string name="bridge_log_request">Cuerpo de la solicitud:</string>

@@ -450,6 +450,7 @@
     <string name="trigger_fake_update">Nepupdate activeren</string>
     <string name="trigger_fake_update_summary">Doe alsof er een update beschikbaar is om de UI-status te testen</string>
     <string name="bridge_log">Bridge-logboek</string>
+    <string name="debug_use_staging_bridge">Staging-bridge gebruiken</string>
     <string name="bridge_log_summary">Gegevens verzonden naar en ontvangen van de bridge</string>
     <string name="bridge_log_empty">Nog geen bridge-verkeer vastgelegd</string>
     <string name="bridge_log_request">Aanvraagbody:</string>

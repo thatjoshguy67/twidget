@@ -87,9 +87,10 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(category(R.string.source_default))
         screen.addPreference(EditTextPreference(context).apply {
             key = "self_hosted_url_pref"
+            isPersistent = false
             title = getString(R.string.self_hosted_rettiwt)
             text = settings.bridgeUrl
-            summary = settings.bridgeUrl.ifBlank { TwidgetStore.DEFAULT_BRIDGE_URL }
+            summary = settings.bridgeUrl.ifBlank { TwidgetStore.sharedBridgeUrl(context) }
             setOnBindEditTextListener {
                 it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 it.setSelectAllOnFocus(true)
@@ -101,7 +102,7 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
                     return@setOnPreferenceChangeListener false
                 }
                 save(settings.copy(bridgeUrl = url))
-                preference.summary = url.ifBlank { TwidgetStore.DEFAULT_BRIDGE_URL }
+                preference.summary = url.ifBlank { TwidgetStore.sharedBridgeUrl(context) }
                 true
             }
         })

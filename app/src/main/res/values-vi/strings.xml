@@ -532,6 +532,7 @@
     <string name="trigger_fake_update_summary">Giả lập đang có bản cập nhật mới để kiểm tra trạng
         thái giao diện</string>
     <string name="bridge_log">Nhật ký cầu nối</string>
+    <string name="debug_use_staging_bridge">Dùng cầu nối staging</string>
     <string name="bridge_log_summary">Dữ liệu gửi tới và nhận về từ cầu nối</string>
     <string name="bridge_log_empty">Chưa ghi nhận lưu lượng cầu nối nào</string>
     <string name="bridge_log_request">Nội dung yêu cầu:</string>

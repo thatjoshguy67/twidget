@@ -479,6 +479,7 @@
     <string name="trigger_fake_update">Trigger fake update</string>
     <string name="trigger_fake_update_summary">Pretend an update is available, to test the UI state</string>
     <string name="bridge_log">Bridge log</string>
+    <string name="debug_use_staging_bridge">Use staging bridge</string>
     <string name="bridge_log_summary">Data sent to and received from the bridge</string>
     <string name="bridge_log_empty">No bridge traffic recorded yet</string>
     <string name="bridge_log_request">Request body:</string>

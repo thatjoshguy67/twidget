@@ -98,6 +98,7 @@ data class TwidgetSettings(
     val widgetTapAction: String,
     val dataSource: String,
     val shareHistory: Boolean,
+    val useStagingBridge: Boolean = false,
 )
 
 // Resolved bridge target for the current settings: the shared Twidget bridge
@@ -171,6 +172,7 @@ object TwidgetStore {
     private const val KEY_DASHBOARD_BRIEF_FIRST_MIGRATED = "dashboard_brief_first_migrated_v1"
     private const val KEY_HISTORY_MIGRATION_VERSION = "history_migration_version"
     private const val KEY_DEBUG_MENU = "debug_menu_unlocked"
+    private const val KEY_USE_STAGING_BRIDGE = "debug_use_staging_bridge"
     private const val KEY_FAKE_UPDATE = "debug_fake_update"
     private const val KEY_SPOOFED_APP_VERSION = "debug_spoofed_app_version"
     private const val KEY_SPOOFED_APP_VERSION_ENABLED = "debug_spoofed_app_version_enabled"
@@ -180,6 +182,7 @@ object TwidgetStore {
     private const val KEY_UPDATE_SUGGESTION_DISMISSED = "update_suggestion_dismissed"
     private const val STAGING_BRIDGE_HOST = "twidget-bridge-staging.up.railway.app"
     const val DEFAULT_BRIDGE_URL = "https://twidget-bridge-production.up.railway.app"
+    private const val STAGING_BRIDGE_URL = "https://$STAGING_BRIDGE_HOST"
     private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_HISTORY_DAYS = 400
     // v5 persists per-metric provenance while retaining v4's removal of
@@ -231,6 +234,7 @@ object TwidgetStore {
             widgetTapAction = prefs.getString(KEY_TAP_ACTION, TAP_APP) ?: TAP_APP,
             dataSource = prefs.getString(KEY_DATA_SOURCE, DATA_SOURCE_FXTWITTER) ?: DATA_SOURCE_FXTWITTER,
             shareHistory = prefs.getBoolean(KEY_SHARE_HISTORY, false),
+            useStagingBridge = useStagingBridge(context),
         )
     }
 
@@ -278,14 +282,25 @@ object TwidgetStore {
     // stored value as "not customised".
     private fun selfHostedUrl(prefs: SharedPreferences): String =
         (prefs.getString(KEY_BRIDGE_URL, "") ?: "").trim().trimEnd('/')
-            .takeUnless { isRestrictedBridgeUrl(it) || it == DEFAULT_BRIDGE_URL }.orEmpty()
+            .takeUnless { isRestrictedBridgeUrl(it) || it == DEFAULT_BRIDGE_URL || it == STAGING_BRIDGE_URL }.orEmpty()
+
+    fun useStagingBridge(context: Context): Boolean =
+        BuildConfig.DEBUG && prefs(context).getBoolean(KEY_USE_STAGING_BRIDGE, true)
+
+    fun setUseStagingBridge(context: Context, enabled: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        prefs(context).edit().putBoolean(KEY_USE_STAGING_BRIDGE, enabled).apply()
+    }
+
+    fun sharedBridgeUrl(context: Context): String =
+        if (useStagingBridge(context)) STAGING_BRIDGE_URL else DEFAULT_BRIDGE_URL
 
     fun bridgeEndpoint(settings: TwidgetSettings): BridgeEndpoint {
         val custom = settings.bridgeUrl.trim().trimEnd('/').takeUnless(::isRestrictedBridgeUrl).orEmpty()
         return if (settings.dataSource == DATA_SOURCE_SELF_HOSTED && custom.isNotBlank()) {
             BridgeEndpoint(custom, settings.apiKey)
         } else {
-            BridgeEndpoint(DEFAULT_BRIDGE_URL, "")
+            BridgeEndpoint(if (BuildConfig.DEBUG && settings.useStagingBridge) STAGING_BRIDGE_URL else DEFAULT_BRIDGE_URL, "")
         }
     }
 
@@ -303,6 +318,7 @@ object TwidgetStore {
                 remove(KEY_FAKE_UPDATE)
                 remove(KEY_SPOOFED_APP_VERSION)
                 remove(KEY_SPOOFED_APP_VERSION_ENABLED)
+                remove(KEY_USE_STAGING_BRIDGE)
                 remove(com.tjg.twidget.main.MilestoneCelebration.DEBUG_FORCE_KEY)
             }
         }.apply()

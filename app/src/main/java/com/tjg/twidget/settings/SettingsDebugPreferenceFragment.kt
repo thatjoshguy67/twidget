@@ -10,6 +10,7 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
+import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.bridge.DebugBridgeLogActivity
 import com.tjg.twidget.data.HistorySample
@@ -87,6 +88,22 @@ class SettingsDebugPreferenceFragment : InsetPreferenceFragment() {
                 true
             }
         })
+        if (BuildConfig.DEBUG) {
+            screen.addPreference(SwitchPreferenceCompat(context).apply {
+                key = "debug_use_staging_bridge"
+                isPersistent = false
+                title = getString(R.string.debug_use_staging_bridge)
+                isChecked = TwidgetStore.useStagingBridge(context)
+                summary = TwidgetStore.sharedBridgeUrl(context)
+                setOnPreferenceChangeListener { pref, value ->
+                    val enabled = value as Boolean
+                    TwidgetStore.setUseStagingBridge(context, enabled)
+                    pref.summary = TwidgetStore.sharedBridgeUrl(context)
+                    com.tjg.twidget.bridge.PrimaryProfileReporter.enqueue(context, force = true)
+                    true
+                }
+            })
+        }
         screen.addPreference(category(0))
         screen.addPreference(Preference(context).apply {
             key = "debug_haptics"

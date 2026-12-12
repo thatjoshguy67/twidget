@@ -445,6 +445,7 @@
     <string name="trigger_fake_update">Simular actualització</string>
     <string name="trigger_fake_update_summary">Simular que hi ha una actualització disponible per provar l\'estat de la interfície</string>
     <string name="bridge_log">Registre del pont</string>
+    <string name="debug_use_staging_bridge">Utilitzar el pont de proves</string>
     <string name="bridge_log_summary">Dades enviades i rebudes del pont</string>
     <string name="bridge_log_empty">Encara no s\'ha registrat trànsit al pont</string>
     <string name="bridge_log_request">Cos de la sol·licitud:</string>

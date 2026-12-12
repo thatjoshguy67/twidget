@@ -4,6 +4,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import com.tjg.twidget.ui.TwidgetHaptics
 
 /** A stationary hold opens actions; moving after the hold picks up the same live card. */
 internal class DashboardCardGesture(
@@ -20,9 +21,10 @@ internal class DashboardCardGesture(
     private var pending = false
     private var held = false
     private var consume = false
+    private var cancelRamp: (() -> Unit)? = null
     private val hold = Runnable {
         if (!pending || !owner.isAttachedToWindow) return@Runnable
-        pending = false
+        finishPendingHold()
         held = true
         consume = true
         cancelPress(owner)
@@ -41,14 +43,17 @@ internal class DashboardCardGesture(
                 consume = false
                 downX = event.rawX; downY = event.rawY
                 pending = canStart(event)
-                if (pending) owner.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                if (pending) {
+                    val timeout = ViewConfiguration.getLongPressTimeout().toLong()
+                    cancelRamp = TwidgetHaptics.startHoldRamp(owner, timeout, expressiveOnly = true)
+                    owner.postDelayed(hold, timeout)
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
                 if (dx * dx + dy * dy > slop * slop) {
-                    owner.removeCallbacks(hold)
-                    pending = false
+                    finishPendingHold()
                     if (held) {
                         held = false
                         onCancel() // The menu never follows a moving card.
@@ -58,8 +63,7 @@ internal class DashboardCardGesture(
                 }
             }
             MotionEvent.ACTION_UP -> {
-                owner.removeCallbacks(hold)
-                pending = false
+                finishPendingHold()
                 if (held) {
                     held = false
                     owner.parent?.requestDisallowInterceptTouchEvent(false)
@@ -89,9 +93,15 @@ internal class DashboardCardGesture(
         owner.parent?.requestDisallowInterceptTouchEvent(false)
         return onDrag()
     }
-    fun cancel() {
+    private fun finishPendingHold() {
         owner.removeCallbacks(hold)
         pending = false
+        cancelRamp?.invoke()
+        cancelRamp = null
+    }
+
+    fun cancel() {
+        finishPendingHold()
         if (held) {
             held = false
             owner.parent?.requestDisallowInterceptTouchEvent(false)

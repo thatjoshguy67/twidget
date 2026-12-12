@@ -4,17 +4,24 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.ListPreference
+import androidx.preference.SeekBarPreference
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.env.BuildVars
 import com.tjg.twidget.ui.AppAppearance
+import com.tjg.twidget.ui.HapticFeedbackLevel
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.TwidgetHaptics
 import com.tjg.twidget.brief.BriefSettingsStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.widget.WidgetStyle
@@ -322,13 +329,17 @@ class SettingsNavigationInstrumentedTest {
             }
             assertEquals("settings_theme", ordered[0].key)
             assertEquals("settings_theme_system", ordered[1].key)
-            assertTrue(ordered[2] is dev.oneuiproject.oneui.preference.InsetPreferenceCategory)
-            assertEquals("settings_app_font", ordered[3].key)
-            assertEquals(listOf("settings_app_icon", "settings_app_logo"), ordered.drop(4).mapNotNull { it.key }.take(2))
+            assertEquals(context.getString(R.string.settings_app_icon), ordered[2].title)
+            assertEquals("settings_app_icon", ordered[3].key)
+            assertTrue(ordered[4] is dev.oneuiproject.oneui.preference.InsetPreferenceCategory)
+            assertEquals(listOf("settings_app_font", "settings_app_logo", "settings_haptics_level"),
+                ordered.subList(5, 8).map { it.key })
+            assertTrue(ordered[8] is dev.oneuiproject.oneui.preference.InsetPreferenceCategory)
+            assertEquals("settings_outline_effects", ordered[9].key)
             assertNull(screen.findPreference<Preference>("settings_widget_style"))
             assertNull(screen.findPreference<Preference>("settings_widget_opacity"))
             val showsFontTip = BuildVars.DISTRIBUTION.isGithub() && TwidgetFonts.hasSystemOneUiSans
-            assertEquals(showsFontTip, ordered[3].widgetLayoutResource == R.layout.preference_font_tip)
+            assertEquals(showsFontTip, ordered[5].widgetLayoutResource == R.layout.preference_font_tip)
             assertNull(screen.findPreference<Preference>("settings_app_font_tip"))
         }
         val widgets = launch(SettingsCategoryActivity.intent(context, SettingsPage.WIDGETS))
@@ -336,6 +347,109 @@ class SettingsNavigationInstrumentedTest {
             val screen = fragment(widgets)
             for (kind in com.tjg.twidget.widget.WidgetKind.entries) {
                 assertNotNull(screen.findPreference<LayoutPreference>("widget_card_${kind.name.lowercase()}"))
+            }
+        }
+    }
+
+    @Test fun expressiveActionsReplacePlatformFeedbackButKeepSingleSelectionTicks() {
+        val activity = launch(SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE))
+        onMain {
+            val view = object : android.view.View(activity) {
+                var calls = 0
+                override fun performHapticFeedback(feedbackConstant: Int): Boolean {
+                    calls++
+                    return true
+                }
+            }
+            for (level in HapticFeedbackLevel.entries) {
+                TwidgetHaptics.setFeedbackLevel(context, level)
+                view.calls = 0
+                TwidgetHaptics.confirm(view)
+                TwidgetHaptics.refresh(view)
+                TwidgetHaptics.reject(view)
+                assertEquals(when (level) {
+                    HapticFeedbackLevel.OFF, HapticFeedbackLevel.EXPRESSIVE -> 0
+                    HapticFeedbackLevel.MINIMAL -> 1
+                    HapticFeedbackLevel.SYSTEM -> 3
+                }, view.calls)
+                view.calls = 0
+                TwidgetHaptics.segmentTick(view)
+                assertEquals(if (level.value >= HapticFeedbackLevel.SYSTEM.value) 1 else 0, view.calls)
+            }
+        }
+    }
+
+    @Test fun hapticsSliderUsesSavedLevelAndUpdatesEachStep() {
+        TwidgetHaptics.setFeedbackLevel(context, HapticFeedbackLevel.OFF)
+        ActivityScenario.launch<SettingsCategoryActivity>(
+            SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE)
+        ).use { scenario ->
+            fun withSlider(check: (SeekBarPreference) -> Unit) {
+                scenario.onActivity { fragment(it).scrollToPreference("settings_haptics_level") }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { check(fragment(it).findPreference<SeekBarPreference>("settings_haptics_level")!!) }
+            }
+            withSlider { preference ->
+                val slider = requireNotNull(preference.seekBar)
+                val icon = slider.rootView.findViewById<android.widget.ImageView>(R.id.haptics_intensity_icon)
+                assertTrue(icon.isShown)
+                assertNotNull(icon.drawable)
+                val iconPosition = IntArray(2).also(icon::getLocationInWindow)
+                val sliderPosition = IntArray(2).also(slider::getLocationInWindow)
+                assertEquals(iconPosition[1] + icon.height / 2, sliderPosition[1] + slider.height / 2)
+                if (slider.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) {
+                    assertTrue(sliderPosition[0] + slider.width <= iconPosition[0])
+                } else {
+                    assertTrue(iconPosition[0] + icon.width <= sliderPosition[0])
+                }
+                assertTrue(slider.height >= (48 * slider.resources.displayMetrics.density).toInt())
+                assertNull(preference.summary)
+                assertFalse(preference.showSeekBarValue)
+                assertFalse(slider.isHapticFeedbackEnabled)
+                assertEquals(context.getString(R.string.settings_haptics_off), ViewCompat.getStateDescription(slider))
+                assertEquals(0, slider.progress)
+                assertEquals(3, slider.max)
+            }
+            val steps = listOf(
+                HapticFeedbackLevel.MINIMAL to R.string.settings_haptics_minimal,
+                HapticFeedbackLevel.SYSTEM to R.string.settings_haptics_system,
+                HapticFeedbackLevel.SYSTEM to R.string.settings_haptics_system, // replay the current stop
+                HapticFeedbackLevel.EXPRESSIVE to R.string.settings_haptics_expressive,
+            )
+            steps.forEach { (level, label) ->
+                withSlider { preference ->
+                    val slider = requireNotNull(preference.seekBar)
+                    val position = if (slider.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
+                        slider.max - level.ordinal else level.ordinal
+                    val x = slider.paddingLeft + (slider.width - slider.paddingLeft - slider.paddingRight) *
+                        position.toFloat() / slider.max
+                    val now = SystemClock.uptimeMillis()
+                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                        val event = MotionEvent.obtain(now, now, action, x, slider.height / 2f, 0)
+                        try { assertTrue(slider.dispatchTouchEvent(event)) } finally { event.recycle() }
+                    }
+                    assertEquals(level, TwidgetHaptics.feedbackLevel(context))
+                    assertEquals(level.ordinal, preference.value)
+                    assertFalse("Only the selected preview should play", slider.isHapticFeedbackEnabled)
+                    assertEquals(context.getString(label), ViewCompat.getStateDescription(slider))
+                }
+                // Give each sample time to finish before the next tap, even on a slow virtual motor.
+                SystemClock.sleep(if (level == HapticFeedbackLevel.EXPRESSIVE) 550 else 350)
+            }
+            scenario.recreate()
+            withSlider { preference ->
+                val slider = requireNotNull(preference.seekBar)
+                assertEquals(3, slider.progress)
+                assertNull(preference.summary)
+                assertEquals(context.getString(R.string.settings_haptics_expressive),
+                    ViewCompat.getStateDescription(slider))
+                val key = if (slider.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
+                    KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                for (level in listOf(HapticFeedbackLevel.SYSTEM, HapticFeedbackLevel.MINIMAL, HapticFeedbackLevel.OFF)) {
+                    assertTrue(slider.onKeyDown(key, KeyEvent(KeyEvent.ACTION_DOWN, key)))
+                    assertEquals(level, TwidgetHaptics.feedbackLevel(context))
+                }
+                assertFalse(slider.isHapticFeedbackEnabled)
             }
         }
     }

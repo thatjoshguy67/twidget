@@ -904,11 +904,10 @@
         <item quantity="other">%d targetes disponibles</item>
     </plurals>
     <string name="debug_haptics_title">Vibració</string>
-    <string name="settings_haptics_level">Resposta hàptica millorada</string>
-    <string name="settings_haptics_level_summary">%1$s · Efectes addicionals a Twidget</string>
+    <string name="settings_haptics_level">Intensitat de la resposta hàptica</string>
     <string name="settings_haptics_off">Desactivada</string>
     <string name="settings_haptics_minimal">Mínima</string>
-    <string name="settings_haptics_default">Per defecte</string>
+    <string name="settings_haptics_system">Sistema</string>
     <string name="settings_haptics_expressive">Expressiva</string>
     <string name="debug_haptics_actions">Efectes de l\'app</string>
     <string name="debug_haptics_unsupported">No compatible en aquest dispositiu</string>

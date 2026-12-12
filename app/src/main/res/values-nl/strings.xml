@@ -863,11 +863,10 @@
         <item quantity="other">%d kaarten beschikbaar</item>
     </plurals>
     <string name="debug_haptics_title">Haptiek</string>
-    <string name="settings_haptics_level">Uitgebreide haptische feedback</string>
-    <string name="settings_haptics_level_summary">%1$s · Extra effecten in Twidget</string>
+    <string name="settings_haptics_level">Sterkte van haptische feedback</string>
     <string name="settings_haptics_off">Uit</string>
     <string name="settings_haptics_minimal">Minimaal</string>
-    <string name="settings_haptics_default">Standaard</string>
+    <string name="settings_haptics_system">Systeem</string>
     <string name="settings_haptics_expressive">Expressief</string>
     <string name="debug_haptics_actions">App-effecten</string>
     <string name="debug_haptics_unsupported">Niet ondersteund op dit apparaat</string>

@@ -6,8 +6,10 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.ExpressiveHaptics
 import com.tjg.twidget.ui.FoldablePopOverActivity
 import com.tjg.twidget.ui.HapticEngine
+import com.tjg.twidget.ui.HapticFeedbackLevel
 import com.tjg.twidget.ui.HapticInteraction
 import com.tjg.twidget.ui.HapticPatternRepository
 import com.tjg.twidget.ui.InsetPreferenceFragment
@@ -112,17 +114,23 @@ class HapticsDebugPreferenceFragment : InsetPreferenceFragment() {
                 TwidgetHaptics.editModePop(target, entering = true)
             }.also { target.postDelayed(it, 350L) }
         }
-        action("haptics_enter", R.string.debug_haptics_enter, summaryText = HapticPatternRepository.patternSummary(HapticInteraction.EDIT_ENTER)) {
+        val level = TwidgetHaptics.feedbackLevel(context)
+        val expressive = level == HapticFeedbackLevel.EXPRESSIVE
+        action("haptics_enter", R.string.debug_haptics_enter, summaryText =
+            if (expressive) HapticPatternRepository.patternSummary(ExpressiveHaptics.lift, level)
+            else HapticPatternRepository.patternSummary(HapticInteraction.EDIT_ENTER)) {
             TwidgetHaptics.editModePop(it, entering = true)
         }
-        action("haptics_exit", R.string.debug_haptics_exit, summaryText = HapticPatternRepository.patternSummary(HapticInteraction.EDIT_EXIT)) {
+        action("haptics_exit", R.string.debug_haptics_exit, summaryText =
+            if (expressive) HapticPatternRepository.patternSummary(ExpressiveHaptics.settle, level)
+            else HapticPatternRepository.patternSummary(HapticInteraction.EDIT_EXIT)) {
             TwidgetHaptics.editModePop(it, entering = false)
         }
         action("haptics_drag_hold", R.string.debug_haptics_drag_hold, summaryText = HapticPatternRepository.patternSummary(HapticInteraction.DRAG_CONTINUOUS)) {
             TwidgetHaptics.playToken(it, HapticInteraction.DRAG_CONTINUOUS, ignoreFeedbackLevel = true)
         }
 
-        screen.addPreference(PreferenceCategory(context).apply { setTitle(R.string.debug_haptics_platform) })
+        if (!expressive) screen.addPreference(PreferenceCategory(context).apply { setTitle(R.string.debug_haptics_platform) })
         action("haptics_long_press", R.string.debug_haptics_long_press) {
             TwidgetHaptics.longPress(it)
         }
@@ -175,14 +183,14 @@ class HapticsDebugPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(PreferenceCategory(context).apply { title = getString(R.string.debug_haptics_primitives) })
         // Numeric IDs allow older platforms to display the complete list without accessing newer APIs.
         listOf(
-            8 to R.string.debug_haptics_low_tick,
-            7 to R.string.debug_haptics_tick,
-            1 to R.string.debug_haptics_click,
-            4 to R.string.debug_haptics_slow_rise,
-            5 to R.string.debug_haptics_quick_rise,
-            6 to R.string.debug_haptics_quick_fall,
-            2 to R.string.debug_haptics_thud,
-            3 to R.string.debug_haptics_spin,
+            HapticPatternRepository.PRIMITIVE_LOW_TICK to R.string.debug_haptics_low_tick,
+            HapticPatternRepository.PRIMITIVE_TICK to R.string.debug_haptics_tick,
+            HapticPatternRepository.PRIMITIVE_CLICK to R.string.debug_haptics_click,
+            HapticPatternRepository.PRIMITIVE_SLOW_RISE to R.string.debug_haptics_slow_rise,
+            HapticPatternRepository.PRIMITIVE_QUICK_RISE to R.string.debug_haptics_quick_rise,
+            HapticPatternRepository.PRIMITIVE_QUICK_FALL to R.string.debug_haptics_quick_fall,
+            HapticPatternRepository.PRIMITIVE_THUD to R.string.debug_haptics_thud,
+            HapticPatternRepository.PRIMITIVE_SPIN to R.string.debug_haptics_spin,
         ).forEach { (primitive, title) ->
             val target = requireActivity().findViewById<View>(R.id.preference_fragment_container)
             val supported = TwidgetHaptics.canPreviewPrimitive(target, primitive)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.AppCompatImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/haptics_intensity_icon"
+    android:layout_width="28dp"
+    android:layout_height="48dp"
+    android:importantForAccessibility="no"
+    android:scaleType="fitCenter"
+    app:srcCompat="@drawable/ic_oui_sound_vibrate_outline"
+    app:tint="@color/oneui_accent" />

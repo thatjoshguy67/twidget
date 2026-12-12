@@ -1070,11 +1070,10 @@
         <item quantity="other">Có %d thẻ khả dụng</item>
     </plurals>
     <string name="debug_haptics_title">Phản hồi xúc giác</string>
-    <string name="settings_haptics_level">Phản hồi xúc giác nâng cao</string>
-    <string name="settings_haptics_level_summary">%1$s · Hiệu ứng bổ sung trong Twidget</string>
+    <string name="settings_haptics_level">Cường độ phản hồi xúc giác</string>
     <string name="settings_haptics_off">Tắt</string>
     <string name="settings_haptics_minimal">Tối thiểu</string>
-    <string name="settings_haptics_default">Mặc định</string>
+    <string name="settings_haptics_system">Hệ thống</string>
     <string name="settings_haptics_expressive">Sống động</string>
     <string name="debug_haptics_actions">Hiệu ứng ứng dụng</string>
     <string name="debug_haptics_unsupported">Không được hỗ trợ trên thiết bị này</string>

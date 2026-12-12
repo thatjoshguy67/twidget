@@ -903,11 +903,10 @@
         <item quantity="other">%d tarjetas disponibles</item>
     </plurals>
     <string name="debug_haptics_title">Vibración</string>
-    <string name="settings_haptics_level">Respuesta háptica mejorada</string>
-    <string name="settings_haptics_level_summary">%1$s · Efectos adicionales en Twidget</string>
+    <string name="settings_haptics_level">Intensidad de la respuesta háptica</string>
     <string name="settings_haptics_off">Desactivada</string>
     <string name="settings_haptics_minimal">Mínima</string>
-    <string name="settings_haptics_default">Predeterminada</string>
+    <string name="settings_haptics_system">Sistema</string>
     <string name="settings_haptics_expressive">Expresiva</string>
     <string name="debug_haptics_actions">Efectos de la app</string>
     <string name="debug_haptics_unsupported">No compatible en este dispositivo</string>

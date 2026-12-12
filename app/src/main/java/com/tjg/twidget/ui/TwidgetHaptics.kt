@@ -31,6 +31,9 @@ internal object TwidgetHaptics {
         HapticEngine.setFeedbackLevel(context, level)
     }
 
+    fun previewIntensity(context: Context, level: HapticFeedbackLevel): () -> Unit =
+        HapticEngine.previewIntensity(context, level, forceWaveforms(context))
+
     fun activeTierLabel(context: Context): String =
         HapticEngine.activeTierLabel(context, forceWaveforms(context))
 
@@ -54,20 +57,26 @@ internal object TwidgetHaptics {
     fun animationRise(view: View, durationMs: Long): () -> Unit {
         val context = view.context
         if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
-        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
+        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.SYSTEM.value) return {}
         if (!HapticEngine.hasVibrator(context)) return {}
         val ramp = AnimationHapticRamp.create(durationMs, HapticEngine.hasAmplitudeControl(context))
         HapticEngine.vibrateEffect(context, VibrationEffect.createWaveform(ramp.timings, ramp.amplitudes, -1))
         return { HapticEngine.cancel(context) }
     }
 
-    /** A single accent during the visible Brief title transition. */
+    /** Keep the complete accent inside the visible Brief title transition. */
     fun briefReveal(view: View, availableMs: Long): () -> Unit {
         val context = view.context
         if (availableMs < 64 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
         val level = HapticEngine.feedbackLevel(context)
-        if (level.value < HapticFeedbackLevel.DEFAULT.value) return {}
+        if (level.value < HapticFeedbackLevel.SYSTEM.value) return {}
         val expressive = level == HapticFeedbackLevel.EXPRESSIVE
+        if (expressive && ExpressiveHaptics.reveal.waveformFits(availableMs)) {
+            return HapticEngine.playPattern(
+                context, ExpressiveHaptics.reveal, forceWaveforms(context), view.isHapticFeedbackEnabled,
+                availableMs = availableMs.coerceAtMost(450),
+            )
+        }
         if (!forceWaveforms(context) && Build.VERSION.SDK_INT >= 31) {
             val supported = HapticEngine.supportedPrimitives(context)
             if (PRIMITIVE_QUICK_RISE in supported && PRIMITIVE_QUICK_FALL in supported) {
@@ -129,12 +138,14 @@ internal object TwidgetHaptics {
         return "$scaleLabel · $tier"
     }
 
-    /** Give scrolling 90 ms to cancel before feedback begins; keep the original hold deadline. */
-    fun startHoldRamp(view: View, durationMs: Long): () -> Unit {
-        val delayMs = minOf(90L, durationMs.coerceAtLeast(0))
+    /** Leave taps and scrolling time to cancel without changing the long-press deadline. */
+    fun startHoldRamp(view: View, durationMs: Long, expressiveOnly: Boolean = false): () -> Unit {
+        val delayMs = minOf(if (expressiveOnly) 150L else 90L, durationMs.coerceAtLeast(0))
         var cancelActiveRamp: (() -> Unit)? = null
         val start = Runnable {
-            if (view.isAttachedToWindow) cancelActiveRamp = playHoldRamp(view, durationMs - delayMs)
+            if (!view.isAttachedToWindow) return@Runnable
+            if (expressiveOnly && feedbackLevel(view.context) != HapticFeedbackLevel.EXPRESSIVE) return@Runnable
+            cancelActiveRamp = playHoldRamp(view, durationMs - delayMs)
         }
         view.postDelayed(start, delayMs)
         return {
@@ -148,7 +159,14 @@ internal object TwidgetHaptics {
     private fun playHoldRamp(view: View, durationMs: Long): () -> Unit {
         val context = view.context
         if (durationMs <= 0 || !HapticEngine.isTouchFeedbackPermitted(context, view.isHapticFeedbackEnabled)) return {}
-        if (HapticEngine.feedbackLevel(context).value < HapticFeedbackLevel.DEFAULT.value) return {}
+        val level = HapticEngine.feedbackLevel(context)
+        if (level.value < HapticFeedbackLevel.SYSTEM.value) return {}
+        if (level == HapticFeedbackLevel.EXPRESSIVE && durationMs >= 100) {
+            return HapticEngine.playPattern(
+                context, ExpressiveHaptics.hold(durationMs), forceWaveforms(context), view.isHapticFeedbackEnabled,
+                availableMs = durationMs,
+            )
+        }
         val vib = HapticEngine.vibrator(context)?.takeIf { it.hasVibrator() } ?: return {}
         if (!forceWaveforms(context) && Build.VERSION.SDK_INT >= 30) {
             val supported = HapticEngine.supportedPrimitives(context)
@@ -173,8 +191,7 @@ internal object TwidgetHaptics {
                         if (index == 0) 0 else (interval - primitiveDuration).coerceAtLeast(0),
                     )
                 }
-                HapticEngine.vibrateEffect(context, composition.compose())
-                return { HapticEngine.cancel(context) }
+                return HapticEngine.vibrateCancellable(context, composition.compose())
             }
         }
         val steps = 12
@@ -195,26 +212,27 @@ internal object TwidgetHaptics {
         } else {
             VibrationEffect.createWaveform(spec.onOffTimings(), -1)
         }
-        HapticEngine.vibrateEffect(context, effect)
-        return { HapticEngine.cancel(context) }
+        return HapticEngine.vibrateCancellable(context, effect)
+    }
+
+    private fun playExpressive(view: View, pattern: HapticPattern) {
+        HapticEngine.playPattern(view.context, pattern, forceWaveforms(view.context), view.isHapticFeedbackEnabled)
     }
 
     fun editModePop(view: View, entering: Boolean) {
-        HapticEngine.play(
-            context = view.context,
-            interaction = if (entering) HapticInteraction.EDIT_ENTER else HapticInteraction.EDIT_EXIT,
-            forceFallback = forceWaveforms(view.context),
-            pauseDynamicFeedback = true,
-            viewEnabled = view.isHapticFeedbackEnabled,
-        )
+        if (feedbackLevel(view.context) == HapticFeedbackLevel.EXPRESSIVE) {
+            playExpressive(view, if (entering) ExpressiveHaptics.lift else ExpressiveHaptics.settle)
+        } else {
+            playToken(view, if (entering) HapticInteraction.EDIT_ENTER else HapticInteraction.EDIT_EXIT)
+        }
     }
 
     fun longPress(view: View) {
-        platformCue(view, HapticFeedbackConstantsCompat.LONG_PRESS)
+        platformCue(view, HapticFeedbackConstantsCompat.LONG_PRESS, HapticFeedbackLevel.MINIMAL)
     }
 
     fun dragPickup(view: View) {
-        platformCue(view, HapticFeedbackConstantsCompat.DRAG_START)
+        platformCue(view, HapticFeedbackConstantsCompat.DRAG_START, HapticFeedbackLevel.MINIMAL, ExpressiveHaptics.lift)
     }
 
     fun dynamicTexture(view: View, scale: Float, preview: Boolean = false, shortPulse: Boolean = false) {
@@ -237,18 +255,33 @@ internal object TwidgetHaptics {
     }
 
     fun confirm(view: View) {
-        platformCue(view, HapticFeedbackConstantsCompat.CONFIRM)
+        platformCue(view, HapticFeedbackConstantsCompat.CONFIRM, expressive = ExpressiveHaptics.confirm)
     }
 
     fun reject(view: View) {
-        platformCue(view, HapticFeedbackConstantsCompat.REJECT)
+        platformCue(view, HapticFeedbackConstantsCompat.REJECT, HapticFeedbackLevel.MINIMAL, ExpressiveHaptics.reject)
     }
 
     fun refresh(view: View) {
-        platformCue(view, HapticFeedbackConstantsCompat.VIRTUAL_KEY)
+        platformCue(view, HapticFeedbackConstantsCompat.VIRTUAL_KEY, expressive = ExpressiveHaptics.refresh)
     }
 
-    private fun platformCue(view: View, constant: Int) {
+    fun clockTick(view: View) {
+        platformCue(view, HapticFeedbackConstantsCompat.CLOCK_TICK)
+    }
+
+    private fun platformCue(
+        view: View,
+        constant: Int,
+        minimum: HapticFeedbackLevel = HapticFeedbackLevel.SYSTEM,
+        expressive: HapticPattern? = null,
+    ) {
+        val level = feedbackLevel(view.context)
+        if (level.value < minimum.value) return
+        if (level == HapticFeedbackLevel.EXPRESSIVE && expressive != null) {
+            return playExpressive(view, expressive)
+        }
+        // Leave repeated ticks and System feedback to the device.
         if (ViewCompat.performHapticFeedback(view, constant)) HapticEngine.pauseDynamicFeedback()
     }
 }

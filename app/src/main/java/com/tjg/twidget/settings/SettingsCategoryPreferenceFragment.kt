@@ -580,6 +580,8 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         followSystem.order = Preference.DEFAULT_ORDER
         screen.addPreference(picker)
         screen.addPreference(followSystem)
+        screen.addPreference(category(R.string.settings_app_icon))
+        screen.addPreference(AppIconSettings.preference(context))
         screen.addPreference(InsetPreferenceCategory(context))
         screen.addPreference(object : SettingsListPreference(context) {
             override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -608,9 +610,6 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 true
             }
         })
-        screen.addPreference(category(R.string.settings_app_icon))
-        screen.addPreference(AppIconSettings.preference(context))
-        screen.addPreference(InsetPreferenceCategory(context))
         val logoValues = arrayOf(TwidgetStore.LOGO_X, TwidgetStore.LOGO_TWITTER)
         val logoLabels = arrayOf(getString(R.string.widget_logo_x), getString(R.string.widget_logo_twitter))
         val logoRow = CardItemView(context).apply { title = getString(R.string.settings_app_logo_style) }
@@ -643,6 +642,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         logoRow.setOnLongClickListener { openLogoPicker(); true }
         logoPreference.setOnPreferenceClickListener { openLogoPicker(); true }
         screen.addPreference(logoPreference)
+        screen.addPreference(HapticsIntensityPreference(context))
         screen.addPreference(InsetPreferenceCategory(context))
         screen.addDescribedPreference(SwitchPreferenceCompat(context).apply {
             key = "settings_outline_effects"
@@ -652,30 +652,6 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             isChecked = AppAppearance.outlineEffects(context)
             setOnPreferenceChangeListener { _, value ->
                 AppAppearance.setOutlineEffects(context, value as Boolean)
-                true
-            }
-        })
-        screen.addPreference(InsetPreferenceCategory(context))
-        screen.addPreference(SettingsListPreference(context).apply {
-            key = "settings_haptics_level"
-            isPersistent = false
-            setTitle(R.string.settings_haptics_level)
-            setDialogTitle(R.string.settings_haptics_level)
-            entries = arrayOf(
-                getString(R.string.settings_haptics_off),
-                getString(R.string.settings_haptics_minimal),
-                getString(R.string.settings_haptics_default),
-                getString(R.string.settings_haptics_expressive),
-            )
-            entryValues = com.tjg.twidget.ui.HapticFeedbackLevel.entries.map { it.stored }.toTypedArray()
-            value = com.tjg.twidget.ui.TwidgetHaptics.feedbackLevel(context).stored
-            summaryProvider = Preference.SummaryProvider<SettingsListPreference> { preference ->
-                getString(R.string.settings_haptics_level_summary, preference.entry)
-            }
-            setOnPreferenceChangeListener { _, value ->
-                val level = com.tjg.twidget.ui.HapticFeedbackLevel.fromStored(value as String)
-                com.tjg.twidget.ui.TwidgetHaptics.setFeedbackLevel(context, level)
-                view?.let { com.tjg.twidget.ui.TwidgetHaptics.confirm(it) }
                 true
             }
         })

@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.util.TypedValue
-import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -30,6 +29,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetHaptics
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.env.BuildVars
@@ -312,7 +312,7 @@ class AboutActivity : FoldablePopOverActivity() {
             setOnTouchListener { icon, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        icon.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        TwidgetHaptics.clockTick(icon)
                         icon.animate().cancel()
                         icon.animate()
                             .scaleX(0.86f)

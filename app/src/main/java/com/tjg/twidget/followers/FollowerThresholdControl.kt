@@ -67,7 +67,7 @@ internal class FollowerThresholdControl(
                 val snapped = scale.snappedPosition(seekBar.progress, segments.snapTolerance())
                 if (snapped != seekBar.progress) {
                     seekBar.progress = snapped
-                    seekBar.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    TwidgetHaptics.clockTick(seekBar)
                 }
                 sliderHaptics.reset(seekBar.progress.toFloat() / seekBar.max.coerceAtLeast(1))
             }

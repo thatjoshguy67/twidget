@@ -26,35 +26,35 @@ import kotlin.math.roundToInt
 internal enum class HapticFeedbackLevel(val value: Int, val stored: String) {
     OFF(0, "off"),
     MINIMAL(1, "minimal"),
-    DEFAULT(2, "default"),
+    SYSTEM(2, "system"),
     EXPRESSIVE(3, "expressive");
 
     companion object {
         fun fromStored(value: String?): HapticFeedbackLevel =
-            entries.firstOrNull { it.stored == value } ?: DEFAULT
+            entries.firstOrNull { it.stored == value } ?: SYSTEM
     }
 }
 
 /** Semantic interaction tokens modelled after AOSP MSDL. */
 internal enum class HapticInteraction(val minimumLevel: HapticFeedbackLevel) {
     TAP_LOW(HapticFeedbackLevel.EXPRESSIVE),
-    TAP(HapticFeedbackLevel.DEFAULT),
-    TAP_HIGH(HapticFeedbackLevel.DEFAULT),
+    TAP(HapticFeedbackLevel.SYSTEM),
+    TAP_HIGH(HapticFeedbackLevel.SYSTEM),
     LONG_PRESS(HapticFeedbackLevel.MINIMAL),
-    DOUBLE_TAP(HapticFeedbackLevel.DEFAULT),
-    TOGGLE_ON(HapticFeedbackLevel.DEFAULT),
-    TOGGLE_OFF(HapticFeedbackLevel.DEFAULT),
-    EDIT_ENTER(HapticFeedbackLevel.DEFAULT),
-    EDIT_EXIT(HapticFeedbackLevel.DEFAULT),
-    CONFIRM(HapticFeedbackLevel.DEFAULT),
+    DOUBLE_TAP(HapticFeedbackLevel.SYSTEM),
+    TOGGLE_ON(HapticFeedbackLevel.SYSTEM),
+    TOGGLE_OFF(HapticFeedbackLevel.SYSTEM),
+    EDIT_ENTER(HapticFeedbackLevel.SYSTEM),
+    EDIT_EXIT(HapticFeedbackLevel.SYSTEM),
+    CONFIRM(HapticFeedbackLevel.SYSTEM),
     REJECT(HapticFeedbackLevel.MINIMAL),
     FAILURE_HIGH(HapticFeedbackLevel.MINIMAL),
     ALERT_LOW(HapticFeedbackLevel.EXPRESSIVE),
-    ALERT(HapticFeedbackLevel.DEFAULT),
+    ALERT(HapticFeedbackLevel.SYSTEM),
     ALERT_HIGH(HapticFeedbackLevel.MINIMAL),
-    DRAG_THRESHOLD(HapticFeedbackLevel.DEFAULT),
-    DRAG_DISCRETE(HapticFeedbackLevel.DEFAULT),
-    DRAG_CONTINUOUS(HapticFeedbackLevel.DEFAULT),
+    DRAG_THRESHOLD(HapticFeedbackLevel.SYSTEM),
+    DRAG_DISCRETE(HapticFeedbackLevel.SYSTEM),
+    DRAG_CONTINUOUS(HapticFeedbackLevel.SYSTEM),
     QUICK_RISE(HapticFeedbackLevel.EXPRESSIVE),
     NAVIGATION_TICK(HapticFeedbackLevel.EXPRESSIVE),
 }
@@ -108,6 +108,13 @@ internal data class HapticPattern(
 ) {
     val primitiveIds: IntArray get() = steps.map { it.primitiveId }.distinct().toIntArray()
 
+    fun compositionFits(durationsMs: IntArray, availableMs: Long): Boolean =
+        durationsMs.size == steps.size && durationsMs.all { it > 0 } &&
+            durationsMs.sum() + steps.sumOf { it.delayMs } <= availableMs
+
+    fun waveformFits(availableMs: Long): Boolean =
+        waveformFallback != null && waveformFallback.timings.sum() <= availableMs
+
     fun withScaleOverride(scale: Float): HapticPattern {
         val clamped = scale.coerceIn(0f, 1f)
         return copy(steps = steps.map { it.copy(scale = clamped) })
@@ -119,8 +126,8 @@ internal object HapticPatternRepository {
     const val PRIMITIVE_CLICK = 1
     const val PRIMITIVE_THUD = 2
     const val PRIMITIVE_SPIN = 3
-    const val PRIMITIVE_SLOW_RISE = 4
-    const val PRIMITIVE_QUICK_RISE = 5
+    const val PRIMITIVE_QUICK_RISE = 4
+    const val PRIMITIVE_SLOW_RISE = 5
     const val PRIMITIVE_QUICK_FALL = 6
     const val PRIMITIVE_TICK = 7
     const val PRIMITIVE_LOW_TICK = 8
@@ -260,6 +267,14 @@ internal object HapticPatternRepository {
         ),
     )
 
+    /** Representative samples. Minimal still needs a preview even though it filters ordinary taps. */
+    fun intensityPreview(level: HapticFeedbackLevel): HapticPattern? = when (level) {
+        HapticFeedbackLevel.OFF -> null
+        HapticFeedbackLevel.MINIMAL -> primitivePattern(PRIMITIVE_TICK)
+        HapticFeedbackLevel.SYSTEM -> primitivePattern(PRIMITIVE_CLICK)
+        HapticFeedbackLevel.EXPRESSIVE -> ExpressiveHaptics.confirm
+    }
+
     /** MSDL-calibrated standalone preview pattern for each Android VibrationEffect primitive ID (1..8). */
     fun primitivePattern(primitiveId: Int, scaleOverride: Float? = null): HapticPattern {
         val base = when (primitiveId) {
@@ -332,14 +347,16 @@ internal object HapticPatternRepository {
     fun primitiveDefaultScale(primitiveId: Int): Float =
         primitivePattern(primitiveId).steps.first().scale
 
-    fun patternSummary(interaction: HapticInteraction): String {
-        val pattern = patterns[interaction] ?: return ""
+    fun patternSummary(interaction: HapticInteraction): String =
+        patternSummary(patterns.getValue(interaction), interaction.minimumLevel)
+
+    fun patternSummary(pattern: HapticPattern, level: HapticFeedbackLevel): String {
         val stepsText = pattern.steps.joinToString(" → ") { step ->
             val name = primitiveName(step.primitiveId)
             val delay = if (step.delayMs > 0) "+${step.delayMs}ms " else ""
             "$delay$name ${String.format(java.util.Locale.US, "%.2f", step.scale)}"
         }
-        return "$stepsText · ${interaction.minimumLevel.stored.replaceFirstChar { it.uppercase() }}"
+        return "$stepsText · ${level.stored.replaceFirstChar { it.uppercase() }}"
     }
 
     private fun primitiveName(id: Int): String = when (id) {
@@ -524,6 +541,24 @@ internal object HapticEngine {
         vibrateAsync(vib, effect, pauseNanos)
     }
 
+    fun previewIntensity(context: Context, level: HapticFeedbackLevel, forceFallback: Boolean): () -> Unit {
+        val pattern = HapticPatternRepository.intensityPreview(level) ?: return {}
+        return playPattern(context, pattern, forceFallback)
+    }
+
+    /** Custom rhythms must survive even when the platform provides a single semantic token. */
+    fun playPattern(
+        context: Context,
+        pattern: HapticPattern,
+        forceFallback: Boolean,
+        viewEnabled: Boolean = true,
+        availableMs: Long? = null,
+    ): () -> Unit {
+        if (!isTouchFeedbackPermitted(context, viewEnabled) || !hasVibrator(context)) return {}
+        val effect = resolveEffect(context, pattern, forceFallback, availableMs) ?: return {}
+        return vibrateCancellable(context, effect)
+    }
+
     fun playPrimitivePreview(
         context: Context,
         primitiveId: Int,
@@ -635,13 +670,24 @@ internal object HapticEngine {
         }
     }
 
-    private fun resolveEffect(context: Context, pattern: HapticPattern, forceFallback: Boolean): VibrationEffect? {
+    private fun resolveEffect(
+        context: Context,
+        pattern: HapticPattern,
+        forceFallback: Boolean,
+        availableMs: Long? = null,
+    ): VibrationEffect? {
         if (!forceFallback && Build.VERSION.SDK_INT >= 30 && supportsRichHaptics(context)) {
             val supported = supportedPrimitives(context)
             if (pattern.primitiveIds.all { it in supported }) {
-                return buildComposition(pattern)
+                if (availableMs == null) return buildComposition(pattern)
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val ids = pattern.steps.map { it.primitiveId }.toIntArray()
+                    val durations = runCatching { vibrator(context)?.getPrimitiveDurations(*ids) }.getOrNull()
+                    if (durations != null && pattern.compositionFits(durations, availableMs)) return buildComposition(pattern)
+                }
             }
         }
+        if (availableMs != null && !pattern.waveformFits(availableMs)) return null
         return buildFallback(context, pattern, preferWaveform = forceFallback)
     }
 

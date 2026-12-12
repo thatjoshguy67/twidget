@@ -18,6 +18,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.DashboardRecyclerView
+import com.tjg.twidget.ui.HapticFeedbackLevel
+import com.tjg.twidget.ui.TwidgetHaptics
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +36,7 @@ class DashboardRecyclerInteractionInstrumentedTest {
     private fun withDashboard(columns: Int, rtl: Boolean = false, editing: Boolean = true, block: (ActivityScenario<MainActivity>) -> Unit) {
         val context = instrumentation.targetContext
         val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
-        fun owned(key: String) = key.startsWith("dashboard_") || key == "refresh_on_launch" || key == "username"
+        fun owned(key: String) = key.startsWith("dashboard_") || key == "refresh_on_launch" || key == "username" || key == "haptics_feedback_level"
         val saved = prefs.all.filterKeys(::owned)
         var resources: Resources? = null
         var original: Configuration? = null
@@ -1095,6 +1097,7 @@ class DashboardRecyclerInteractionInstrumentedTest {
     }
 
     @Test fun holdFromNormalModeOpensActionsWithoutPickingUpTheCard() = withDashboard(4, editing = false) { scenario ->
+        TwidgetHaptics.setFeedbackLevel(instrumentation.targetContext, HapticFeedbackLevel.EXPRESSIVE)
         lateinit var pointer: Pointer
         scenario.onActivity { activity ->
             assertFalse(activity.editModeController.editMode)
@@ -1120,6 +1123,7 @@ class DashboardRecyclerInteractionInstrumentedTest {
     }
 
     @Test fun movementBeforeTheHoldDoesNotOpenActions() = withDashboard(4, editing = false) { scenario ->
+        TwidgetHaptics.setFeedbackLevel(instrumentation.targetContext, HapticFeedbackLevel.EXPRESSIVE)
         lateinit var pointer: Pointer
         scenario.onActivity { activity ->
             pointer = pointer(activity, "post_rate")

@@ -894,11 +894,10 @@
         <item quantity="other">%d Karten verfügbar</item>
     </plurals>
     <string name="debug_haptics_title">Haptik</string>
-    <string name="settings_haptics_level">Erweiterte Haptik</string>
-    <string name="settings_haptics_level_summary">%1$s · Zusätzliche Effekte in Twidget</string>
+    <string name="settings_haptics_level">Haptikintensität</string>
     <string name="settings_haptics_off">Aus</string>
     <string name="settings_haptics_minimal">Minimal</string>
-    <string name="settings_haptics_default">Standard</string>
+    <string name="settings_haptics_system">System</string>
     <string name="settings_haptics_expressive">Ausdrucksstark</string>
     <string name="debug_haptics_actions">App-Effekte</string>
     <string name="debug_haptics_unsupported">Auf diesem Gerät nicht unterstützt</string>

@@ -46,8 +46,12 @@ public final class MinifiedSmokeRunner extends Instrumentation {
             if (info.services != null) for (ServiceInfo item : info.services) loader.loadClass(item.name);
             if (info.providers != null) for (ProviderInfo item : info.providers) loader.loadClass(item.name);
             Class<?> parameters = loader.loadClass("androidx.work.WorkerParameters");
-            String[] workers = {"widget.RefreshWorker", "update.UpdateCheckWorker", "banger.BangerScanWorker",
-                "schedule.BufferPublishCheckWorker", "followers.TopFollowersScanWorker", "followers.TopFollowersBridgeSyncWorker"};
+            String[] workers = {
+                "analytics.HistoricalAnalyticsWorker", "banger.BangerScanWorker",
+                "bridge.BridgeHandleMigrationWorker", "bridge.PrimaryProfileSyncWorker",
+                "followers.TopFollowersScanWorker", "followers.TopFollowersBridgeSyncWorker",
+                "update.UpdateCheckWorker", "widget.RefreshWorker"
+            };
             for (String name : workers) loader.loadClass("com.tjg.twidget." + name).getConstructor(Context.class, parameters);
             Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (launch == null) throw new AssertionError("Launcher alias must resolve");

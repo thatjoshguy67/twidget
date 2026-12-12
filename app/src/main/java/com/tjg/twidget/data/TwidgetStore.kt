@@ -3,6 +3,7 @@ package com.tjg.twidget.data
 import com.tjg.twidget.core.UiMessages
 import android.content.Context
 import android.content.SharedPreferences
+import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.XAnalyticsImportPolicy
 import com.tjg.twidget.banger.BangerClient
@@ -15,6 +16,7 @@ import com.tjg.twidget.core.json
 import com.tjg.twidget.main.MilestonePolicy
 import com.tjg.twidget.main.MilestoneSettings
 import com.tjg.twidget.update.AppVersion
+import java.net.URI
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -176,6 +178,7 @@ object TwidgetStore {
     private const val KEY_UPDATE_VERSION = "update_version"
     private const val KEY_ESTIMATE_TIP_DISMISSED = "estimate_tip_dismissed"
     private const val KEY_UPDATE_SUGGESTION_DISMISSED = "update_suggestion_dismissed"
+    private const val STAGING_BRIDGE_HOST = "twidget-bridge-staging.up.railway.app"
     const val DEFAULT_BRIDGE_URL = "https://twidget-bridge-production.up.railway.app"
     private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_HISTORY_DAYS = 400
@@ -263,15 +266,22 @@ object TwidgetStore {
         }
     }
 
+    // Check the host so a saved port, path or trailing DNS dot cannot bypass the build restriction.
+    internal fun isRestrictedBridgeUrl(value: String): Boolean {
+        if (BuildConfig.DEBUG || value.isBlank()) return false
+        val host = runCatching { URI(value).host }.getOrNull() ?: return false
+        return host.trimEnd('.').equals(STAGING_BRIDGE_HOST, ignoreCase = true)
+    }
+
     // `bridgeUrl` holds only a user-entered self-hosted URL. Older builds
     // persisted the shared bridge URL as if the user had typed it; treat that
     // stored value as "not customised".
     private fun selfHostedUrl(prefs: SharedPreferences): String =
         (prefs.getString(KEY_BRIDGE_URL, "") ?: "").trim().trimEnd('/')
-            .takeUnless { it == DEFAULT_BRIDGE_URL }.orEmpty()
+            .takeUnless { isRestrictedBridgeUrl(it) || it == DEFAULT_BRIDGE_URL }.orEmpty()
 
     fun bridgeEndpoint(settings: TwidgetSettings): BridgeEndpoint {
-        val custom = settings.bridgeUrl.trim().trimEnd('/')
+        val custom = settings.bridgeUrl.trim().trimEnd('/').takeUnless(::isRestrictedBridgeUrl).orEmpty()
         return if (settings.dataSource == DATA_SOURCE_SELF_HOSTED && custom.isNotBlank()) {
             BridgeEndpoint(custom, settings.apiKey)
         } else {

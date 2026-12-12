@@ -21,10 +21,19 @@ android {
         }
     }
 
-    // Original font is a test-only comparison fixture; it is never packaged in the app.
-    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("design-assets"))
-
     testBuildType = providers.gradleProperty("auditTestBuildType").orElse("debug").get()
+
+    if (testBuildType == "audit") {
+        // Only src/androidTestAudit supplies the platform smoke runner. The regular
+        // device suites depend on AndroidX and activities present only in debug.
+        sourceSets.matching { it.name in setOf("androidTest", "androidTestGithub", "androidTestPlay") }
+            .configureEach {
+                java.directories.clear()
+                kotlin.directories.clear()
+            }
+    } else {
+        sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("design-assets").absolutePath)
+    }
 
     defaultConfig {
         applicationId = "com.tjg.twidget"
@@ -120,6 +129,8 @@ dependencies {
     implementation(libs.bundles.sesl9)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.runner)
+    if (android.testBuildType != "audit") {
+        androidTestImplementation(libs.androidx.test.ext.junit)
+        androidTestImplementation(libs.androidx.test.runner)
+    }
 }

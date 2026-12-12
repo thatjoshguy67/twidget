@@ -393,6 +393,13 @@ class InteractionCardDesignInstrumentedTest {
                                 requireNotNull(donut).let { chart ->
                                     val image = Bitmap.createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
                                     chart.draw(Canvas(image))
+                                    val centreIsClear = (image.height * 3 / 8 until image.height * 5 / 8).all { y ->
+                                        (image.width * 3 / 8 until image.width * 5 / 8).all { x ->
+                                            android.graphics.Color.alpha(image.getPixel(x, y)) == 0
+                                        }
+                                    }
+                                    assertTrue("The ring centre should stay empty", centreIsClear)
+                                    assertTrue(chart.contentDescription.isNullOrEmpty())
                                     val colored = (0 until image.height).sumOf { y -> (0 until image.width).count { x ->
                                         val pixel = image.getPixel(x, y)
                                         android.graphics.Color.alpha(pixel) > 0 &&

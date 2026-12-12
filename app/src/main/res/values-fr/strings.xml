@@ -191,6 +191,7 @@
     <string name="status_unexpected_response">Réponse inattendue</string>
     <string name="status_x_client_forbidden">L\'accès à l\'API X n\'est pas actif pour ce projet. L\'accès gratuit n\'inclut plus ce point de terminaison v2.</string>
     <string name="self_hosted_rettiwt">URL du bridge</string>
+    <string name="bridge_url_restricted">Ce bridge est indisponible dans cette version.</string>
     <string name="x_api_token">Jeton Bearer (facultatif)</string>
     <string name="x_api_token_short">Jeton de l\'API X</string>
     <string name="configure">Configurer</string>

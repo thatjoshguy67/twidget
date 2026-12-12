@@ -187,6 +187,7 @@
     <string name="status_unexpected_response">Respuesta inesperada</string>
     <string name="status_x_client_forbidden">El acceso a la API de X no está activo para este proyecto. El acceso gratuito ya no incluye este endpoint v2.</string>
     <string name="self_hosted_rettiwt">URL del puente</string>
+    <string name="bridge_url_restricted">Este puente no está disponible en esta versión.</string>
     <string name="x_api_token">Token Bearer (opcional)</string>
     <string name="x_api_token_short">Token de la API de X</string>
     <string name="configure">Configurar</string>

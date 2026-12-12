@@ -188,6 +188,7 @@
     <string name="status_unexpected_response">Resposta inesperada</string>
     <string name="status_x_client_forbidden">L\'accés a l\'API d\'X no està actiu per a aquest projecte. L\'accés gratuït ja no inclou aquest punt d\'accés v2.</string>
     <string name="self_hosted_rettiwt">URL del pont</string>
+    <string name="bridge_url_restricted">Aquest pont no està disponible en aquesta versió.</string>
     <string name="x_api_token">Token Bearer (opcional)</string>
     <string name="x_api_token_short">Token de l\'API d\'X</string>
     <string name="configure">Configurar</string>

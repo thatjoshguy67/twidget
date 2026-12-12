@@ -10,9 +10,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import com.tjg.twidget.R
-import com.tjg.twidget.core.AppLocales
-import com.tjg.twidget.ui.TwidgetFonts
-import java.text.NumberFormat
 
 internal data class DonutSegment(val index: Int, val start: Float, val sweep: Float)
 
@@ -31,7 +28,7 @@ internal fun donutSegments(counts: List<Long>, gapDegrees: Float = 3f): List<Don
 }
 
 /** Preserve the dashboard’s rounded, full-width segments even for tiny categories.
- * Only geometry uses the minimum. Labels, percentages and totals use the original counts. */
+ * Only geometry uses the minimum. Legend counts and percentages use the original values. */
 internal fun engagementSegments(counts: List<Long>): List<DonutSegment> {
     val sum = counts.sumOf { it.coerceAtLeast(0).toDouble() }
     if (sum == 0.0) return emptyList()
@@ -46,17 +43,13 @@ internal fun originalFraction(originals: Int, replies: Int): Float? {
 
 internal class InteractionDonutView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.oneui_text_primary); textAlign = Paint.Align.CENTER; typeface = TwidgetFonts.forApp(context, 700) }
-    private val caption = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.oneui_text_secondary); textAlign = Paint.Align.CENTER; typeface = TwidgetFonts.forApp(context, 400) }
     private val bounds = RectF()
     private var values = emptyList<Long>()
-    private var total: Long? = null
     private val colors = listOf(R.color.interaction_likes_color, R.color.interaction_reposts_color, R.color.interaction_replies_color, R.color.interaction_quotes_color)
-    fun setData(counts: List<Long>, total: Long?) {
+    fun setData(counts: List<Long>) {
         values = counts
-        this.total = total
-        val amount = total?.let { NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(it) } ?: context.getString(R.string.interaction_missing)
-        contentDescription = context.getString(R.string.interaction_value_description, context.getString(R.string.interaction_total), amount)
+        // The adjacent legend exposes each category, count and share to TalkBack.
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         invalidate()
     }
     override fun onDraw(canvas: Canvas) {
@@ -112,18 +105,6 @@ internal class InteractionDonutView(context: Context) : View(context) {
             paint.style = Paint.Style.STROKE
         }
         paint.shader = null
-        val locale = AppLocales.applicationLocale()
-        val amount = total?.let { NumberFormat.getIntegerInstance(locale).format(it) }
-            ?: context.getString(R.string.interaction_missing)
-        val title = context.getString(R.string.interactions_title)
-        fun fitted(text: String, font: Paint, scale: Float) {
-            font.textSize = size * scale
-            font.textSize *= minOf(1f, size * .53f / font.measureText(text).coerceAtLeast(1f))
-        }
-        fitted(amount, label, .16f)
-        fitted(title, caption, .084f)
-        canvas.drawText(amount, cx, cy - (label.ascent() + label.descent()) / 2 - size * .045f, label)
-        canvas.drawText(title, cx, cy + size * .105f, caption)
     }
 }
 

@@ -200,6 +200,7 @@
     <string name="status_unexpected_response">Unexpected response</string>
     <string name="status_x_client_forbidden">X API access is not active for this project. Free access no longer includes this v2 endpoint.</string>
     <string name="self_hosted_rettiwt">Bridge URL</string>
+    <string name="bridge_url_restricted">This bridge is unavailable in this build.</string>
     <string name="x_api_token">Bearer token (optional)</string>
     <string name="x_api_token_short">X API token</string>
     <string name="configure">Configure</string>

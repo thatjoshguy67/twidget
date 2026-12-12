@@ -111,8 +111,7 @@ internal object InteractionCards {
         val total = if (comparable) slices.mapNotNull { it.count }.sum() else null
         val content = row(activity)
         content.addView(InteractionDonutView(activity).apply {
-            setData(if (comparable) slices.map { it.count ?: 0L } else emptyList(),
-                total)
+            setData(if (comparable) slices.map { it.count ?: 0L } else emptyList())
         }, LinearLayout.LayoutParams(0, dp(activity, 150), .40f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(activity, 24) })
         val legend = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(activity, 5)) }
         legend.addView(text(activity, activity.getString(R.string.interaction_mix_title), 14f, true, true).apply {

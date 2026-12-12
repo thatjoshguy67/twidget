@@ -217,6 +217,7 @@
     <string name="status_x_client_forbidden">Quyền truy cập X API chưa được kích hoạt cho dự án này.
         Gói miễn phí không còn bao gồm điểm cuối v2 này.</string>
     <string name="self_hosted_rettiwt">URL cầu nối</string>
+    <string name="bridge_url_restricted">Cầu nối này không khả dụng trong bản dựng này.</string>
     <string name="x_api_token">Bearer token (tùy chọn)</string>
     <string name="x_api_token_short">Mã X API</string>
     <string name="configure">Cấu hình</string>

@@ -96,6 +96,10 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
             }
             setOnPreferenceChangeListener { preference, value ->
                 val url = (value as String).trim().trimEnd('/')
+                if (TwidgetStore.isRestrictedBridgeUrl(url)) {
+                    android.widget.Toast.makeText(context, R.string.bridge_url_restricted, android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnPreferenceChangeListener false
+                }
                 save(settings.copy(bridgeUrl = url))
                 preference.summary = url.ifBlank { TwidgetStore.DEFAULT_BRIDGE_URL }
                 true

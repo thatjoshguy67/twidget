@@ -6,27 +6,43 @@ All notable changes to Twidget are documented here.
 
 ## [1.4.0-beta.2]
 
-### Dashboard and widgets
+Beta 2 makes your stats easier to read, gives you more control over widgets and haptics, and brings Twidget to Vietnamese speakers.
 
-- Likes now use purple, keeping red for losses. Small engagement categories keep a rounded segment, with a <1% label when needed. The chart leaves the centre empty and shows the counts beside each category.
-- Improved feedback when dragging cards, resizing the dashboard and switching layouts. Fixed cases where an interrupted animation or an open card drawer could get in the way of editing.
-- Widget previews follow the launcher's corner radius more closely. Improved sizing when the launcher hasn't reported the widget dimensions yet.
+### Dashboard and charts
+
+- Likes are now purple in Engagement Mix, leaving red for unfollows. Even a single repost gets a rounded segment. Shares below 1% are labelled **<1%**, with exact counts beside the chart and no total in the centre.
+- The Followers card separates today’s net change from estimated losses and shows the dates those losses cover.
+- New labels distinguish replies you sent from replies you received. The likes per post card also shows how many posts went into the average.
+- Fixed cards jumping when you switched layouts mid-animation and the card drawer getting in the way of editing.
+
+### Haptics and widgets
+
+- Beta 2 lays a new foundation for haptics in Twidget. We’ll keep refining it in future updates. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics)!
+- The new **Haptics intensity** slider in **Settings → Appearance** has four levels. **System** is the default. Slide down to **Minimal** or **Off**, or up to **Expressive**. Tap any active level to replay its preview.
+- **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it. The refresh button and the title animation in Your Brief each have their own rhythm, too.
+- Widget settings show only the selected account. Tap it to choose **Follow main account** or pin the widget to a specific profile, including your current main one.
+- Widget previews better match the rounded corners on your home screen. Widgets also size themselves more reliably when first added.
 
 ### Your Brief and Tweet Reviews
 
-- Made it clearer which AI provider handles each request. Reviews distinguish missing measurements from observed zeroes and stay with the right account when you switch profiles.
-- Restored the progressive reveal when opening a saved Brief and reduced interruptions during refreshes.
+- The blue sweep and gradual reveal are back when you open a saved Brief. Your Brief keeps your place as it refreshes, even when unfolding your phone moves cards into a different column.
+- AI settings explain when Your Brief runs on your device. Saved Tweet Reviews show which cloud provider wrote them, even after you switch providers.
+- Reviews distinguish missing counts from zero. If the quote count is missing, you’ll still see likes, replies and reposts without a misleading total.
+- Fixed an issue that could save a review to the wrong account when you switched profiles during a refresh.
+- ChatGPT sign-in now tells you when it times out. You can retry a failed Gemini Nano download from Settings.
 
 ### Accounts and analytics
 
-- Fixed cases where setup could say a valid account didn't exist. Adding a second account now has its own confirmation.
-- Improved handling of renamed accounts, late refreshes after account removal and incomplete responses from data providers.
-- X Analytics imports show where your data will go before you confirm. Twidget checks the account again before saving and keeps observed zeroes in the imported history.
-- Improved recovery from interrupted update downloads. Beta and release builds use the production bridge even if an older install had staging enabled.
+- Fixed a setup issue that could tell you a valid account didn’t exist. Adding another account now has its own confirmation.
+- Before deleting saved stats, you’ll see which account you’re clearing and what stays on your device.
+- Fixed cases where removed accounts reappeared after a refresh or removing an old username cleared the renamed account.
+- X Analytics imports show the account, date range and whether your data will stay on your device or be shared. Twidget checks the account again before saving and preserves days with zero follows or unfollows.
 
-### Languages and design
+### Languages and other improvements
 
-- Added Vietnamese translations with thanks to @hoanghuysoft. Thanks to @aaronthetechie1 for the updated follower filters and font tip.
+- Twidget and its widgets are now available in Vietnamese. Thank you, @hoanghuysoft!
+- Refreshed the follower list filters and the font tip. Thanks, @aaronthetechie1!
+- GitHub updates now catch incomplete downloads before installation. Cancelling a download is also more reliable.
 
 ## [1.4.0-beta.1]
 

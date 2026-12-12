@@ -15,6 +15,7 @@ keystore.properties
 # Build output
 .gradle/
 .kotlin/
+__pycache__/
 build/
 node_modules/
 bridge/data/

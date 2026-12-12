@@ -25,13 +25,6 @@ internal class HapticsIntensityPreference(context: Context) : SeekBarPreference(
         value = TwidgetHaptics.feedbackLevel(context).ordinal
         showSeekBarValue = false
 
-        setOnPreferenceChangeListener { _, next ->
-            val level = HapticFeedbackLevel.entries[next as Int]
-            TwidgetHaptics.setFeedbackLevel(context, level)
-            describe(level)
-            preview(level)
-            true
-        }
         setOnSeekBarPreferenceChangeListener(object : OnSeekBarPreferenceChangeListener {
             private var changed = false
 
@@ -48,6 +41,17 @@ internal class HapticsIntensityPreference(context: Context) : SeekBarPreference(
                 if (!changed) preview(HapticFeedbackLevel.entries[value])
             }
         })
+    }
+
+    // The One UI lint detector crashes on the inherited listener setter in this subclass.
+    // Use SeekBarPreference's pre-change hook so touch and keyboard changes follow the same path.
+    override fun callChangeListener(newValue: Any?): Boolean {
+        val level = (newValue as? Int)?.let { HapticFeedbackLevel.entries.getOrNull(it) } ?: return false
+        if (!super.callChangeListener(newValue)) return false
+        TwidgetHaptics.setFeedbackLevel(context, level)
+        describe(level)
+        preview(level)
+        return true
     }
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {

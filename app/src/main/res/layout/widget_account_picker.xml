@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_account_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:paddingHorizontal="10dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
+
+    <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+        android:id="@+id/widget_account_choices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:colorBackground"
+        android:orientation="vertical" />
+</androidx.core.widget.NestedScrollView>

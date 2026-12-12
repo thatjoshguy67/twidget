@@ -151,6 +151,12 @@
             android:windowSoftInputMode="adjustNothing" />
 
         <activity
+            android:name=".widget.WidgetAccountPickerActivity"
+            android:exported="false"
+            android:label="@string/widget_account"
+            android:theme="@style/Theme.Twidget.Settings" />
+
+        <activity
             android:name=".widget.WidgetConfigActivity"
             android:theme="@style/Theme.Twidget.WidgetConfig"
             android:exported="true">

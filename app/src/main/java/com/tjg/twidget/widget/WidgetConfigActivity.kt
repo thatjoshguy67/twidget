@@ -1,5 +1,6 @@
 package com.tjg.twidget.widget
 
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.viewpager.widget.ViewPager
 import androidx.viewpager.widget.PagerAdapter
 import android.appwidget.AppWidgetManager
@@ -17,9 +18,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ListPopupWindow
-import android.widget.RadioButton
 import android.widget.TextView
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import com.tjg.twidget.R
@@ -27,8 +26,6 @@ import com.tjg.twidget.brief.BriefStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
 import com.tjg.twidget.ui.EdgeToEdgeActivity
-import com.tjg.twidget.ui.ProfileImageLoader
-import com.tjg.twidget.ui.VerifiedBadge
 import dev.oneuiproject.oneui.design.R as OneUiR
 import dev.oneuiproject.oneui.widget.CardItemView
 import dev.oneuiproject.oneui.widget.RadioItemViewGroup
@@ -57,7 +54,14 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
     private var widgetKind = WidgetKind.FOLLOWERS
     private var editingDefaults = false
     private val previewPages = mutableListOf<FrameLayout>()
-    private val accountRadios = mutableListOf<Pair<String, RadioButton>>()
+    private val accountPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            accountUsername = result.data?.getStringExtra(WidgetAccountPickerActivity.EXTRA_ACCOUNT)
+                ?: return@registerForActivityResult
+            findViewById<View>(R.id.widget_account_selection).bindWidgetAccount(accountUsername)
+            render()
+        }
+    }
     private val previewClock = android.os.Handler(android.os.Looper.getMainLooper())
     private var previewTheme: com.tjg.twidget.brief.BriefBlueTheme? = null
     private val previewClockTick = object : Runnable {
@@ -175,7 +179,15 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         }
         installStylePager()
         bindControls()
-        if (!isBriefWidget) buildAccountRows()
+        if (!isBriefWidget) {
+            findViewById<View>(R.id.widget_account_selection).apply {
+                bindWidgetAccount(accountUsername)
+                setOnClickListener {
+                    accountPicker.launch(Intent(context, WidgetAccountPickerActivity::class.java)
+                        .putExtra(WidgetAccountPickerActivity.EXTRA_ACCOUNT, accountUsername))
+                }
+            }
+        }
         render()
     }
 
@@ -372,100 +384,6 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         TwidgetStore.TAP_APP -> R.id.tap_app_row
         else -> R.id.tap_refresh_row
     }
-
-    private fun buildAccountRows() {
-        val group = findViewById<LinearLayout>(R.id.account_group)
-        group.removeAllViews()
-        accountRadios.clear()
-        val defaultAccount = TwidgetStore.settings(this).username
-        val accounts = TwidgetStore.accounts(this)
-            .ifEmpty { listOf(defaultAccount) }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-        group.addView(accountRow(defaultAccount, followMain = true))
-        accounts.forEach { username ->
-            group.addView(divider())
-            group.addView(accountRow(username, followMain = false))
-        }
-        updateAccountChecks()
-    }
-
-    private fun accountRow(username: String, followMain: Boolean): View {
-        val stats = TwidgetStore.currentStats(this, username)
-        val radio = RadioButton(this).apply {
-            isClickable = false
-            isFocusable = false
-        }
-        val selection = if (followMain) "" else username
-        accountRadios.add(selection to radio)
-
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = resources.getDimensionPixelSize(R.dimen.settings_account_min_height)
-            val horizontalPadding = resources.getDimensionPixelSize(R.dimen.widget_settings_content_inset)
-            val verticalPadding = resources.getDimensionPixelSize(OneUiR.dimen.oui_des_widget_item_vertical_padding)
-            setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
-            isClickable = true
-            isFocusable = true
-            setBackgroundResource(resolveSelectableItemBackground())
-            setOnClickListener {
-                accountUsername = selection
-                updateAccountChecks()
-                render()
-            }
-
-            addView(radio, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(16)
-            })
-
-            addView(ImageView(context).apply {
-                setBackgroundResource(R.drawable.avatar_twidget)
-                ProfileImageLoader.loadInto(context, this, stats.profileImage)
-            }, LinearLayout.LayoutParams(dp(34), dp(34)))
-
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(TextView(context).apply {
-                    text = if (followMain) context.getString(R.string.follow_main_account) else VerifiedBadge.decorate(context, stats.fullName.ifBlank { username }, stats.isVerified, stats.isPrivate, dp(17))
-                    setTextColor(context.getColor(R.color.oneui_text_primary))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                    typeface = Typeface.create("sec", Typeface.NORMAL)
-                    includeFontPadding = false
-                    maxLines = 1
-                    com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.LABEL)
-                })
-                addView(TextView(context).apply {
-                    text = context.getString(if (followMain) R.string.account_handle else R.string.pin_widget_account, username.trimStart('@'))
-                    setTextColor(context.getColor(R.color.oneui_text_secondary))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                    typeface = Typeface.create("sec", Typeface.NORMAL)
-                    includeFontPadding = false
-                    maxLines = 1
-                    com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.SUMMARY)
-                })
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(10)
-            })
-        }
-    }
-
-    private fun updateAccountChecks() {
-        val selected = accountUsername
-        accountRadios.forEach { (username, radio) ->
-            radio.isChecked = username.equals(selected, ignoreCase = true)
-        }
-    }
-
-    private fun divider(): View =
-        View(this).apply {
-            setBackgroundColor(getColor(R.color.oneui_divider))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1).apply {
-                marginStart = dp(20)
-                marginEnd = dp(20)
-            }
-        }
 
     private fun styleLabel(style: WidgetStyle) = getString(
         if (style == WidgetStyle.MATERIAL) R.string.widget_style_material else R.string.widget_style_one_ui,
@@ -734,12 +652,6 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             LockScreenFollowerServiceBoxReceiver.refresh(this)
         }
         finish()
-    }
-
-    private fun resolveSelectableItemBackground(): Int {
-        val typed = TypedValue()
-        theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)
-        return typed.resourceId
     }
 
     private fun isDarkPreview(): Boolean = widgetUsesDarkTheme(colorMode)

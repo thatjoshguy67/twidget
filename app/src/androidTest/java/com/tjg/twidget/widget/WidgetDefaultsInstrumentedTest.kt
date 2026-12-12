@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -80,6 +81,80 @@ class WidgetDefaultsInstrumentedTest {
         TwidgetStore.saveWidgetSettings(context, 987654,
             TwidgetStore.widgetSettings(context).copy(tapAction = TwidgetStore.TAP_REFRESH))
         assertEquals(TwidgetStore.TAP_REFRESH, TwidgetStore.widgetSettings(context, 987654).tapAction)
+    }
+
+    @Test fun accountPickerKeepsTheSelectionInTheEditorUntilSave() {
+        preferences.edit().putString("username", "river")
+            .putString("accounts", """["river","sky","RIVER"]""")
+            .putString("profile_river", """{"fullName":"River Miles","userName":"river","followersCount":128}""")
+            .putString("profile_sky", """{"fullName":"Sky Lee","userName":"sky","followersCount":4302,"isVerified":true,"statusFieldsKnown":true}""")
+            .commit()
+        val initial = TwidgetStore.widgetSettings(context).copy(accountUsername = "")
+        TwidgetStore.saveWidgetSettings(context, 0, initial)
+        val intent = Intent(context, WidgetConfigActivity::class.java)
+            .putExtra(WidgetConfigActivity.EXTRA_DEFAULT_KIND, WidgetKind.FOLLOWERS.name)
+
+        fun checkSelection(activity: WidgetConfigActivity, name: String, handle: String) {
+            val group = activity.findViewById<ViewGroup>(R.id.account_group)
+            assertEquals(1, group.childCount)
+            assertEquals(name, group.findViewById<TextView>(R.id.widget_account_name).text.toString().trim())
+            assertEquals(handle, group.findViewById<TextView>(R.id.widget_account_handle).text.toString())
+            assertEquals(View.GONE, group.findViewById<View>(R.id.widget_account_radio).visibility)
+            assertTrue(group.findViewById<View>(R.id.widget_account_arrow).isShown)
+        }
+
+        fun ActivityScenario<WidgetConfigActivity>.pick(checked: Int, choice: Int?) {
+            val monitor = instrumentation.addMonitor(WidgetAccountPickerActivity::class.java.name, null, false)
+            try {
+                onActivity { it.findViewById<View>(R.id.widget_account_selection).performClick() }
+                val picker = instrumentation.waitForMonitorWithTimeout(monitor, 5000) as WidgetAccountPickerActivity
+                instrumentation.waitForIdleSync()
+                if (choice == null) {
+                    SystemClock.sleep(500)
+                    capture("widget-account-picker")
+                }
+                instrumentation.runOnMainSync {
+                    val group = picker.findViewById<ViewGroup>(R.id.widget_account_choices)
+                    val rows = (0 until group.childCount).map(group::getChildAt).filter { it.isClickable }
+                    assertEquals(listOf("@river", "@river", "@sky"), rows.map {
+                        it.findViewById<TextView>(R.id.widget_account_handle).text.toString()
+                    })
+                    assertEquals(rows[checked], rows.single { it.findViewById<RadioButton>(R.id.widget_account_radio).isChecked })
+                    if (choice == null) picker.onBackPressedDispatcher.onBackPressed()
+                    else rows[choice].performClick()
+                }
+                instrumentation.waitForIdleSync()
+                moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
+        }
+
+        val follow = context.getString(R.string.follow_main_account)
+        ActivityScenario.launch<WidgetConfigActivity>(intent).use { scenario ->
+            scenario.onActivity { checkSelection(it, follow, "@river") }
+            scenario.pick(0, 2)
+            scenario.onActivity { checkSelection(it, "Sky Lee", "@sky") }
+            SystemClock.sleep(500)
+            capture("widget-account-selection")
+            scenario.recreate()
+            scenario.pick(2, null)
+            scenario.onActivity {
+                checkSelection(it, "Sky Lee", "@sky")
+                it.findViewById<View>(R.id.btn_cancel).performClick()
+            }
+        }
+        assertEquals(initial, TwidgetStore.widgetSettings(context))
+        ActivityScenario.launch<WidgetConfigActivity>(intent).use { scenario ->
+            scenario.pick(0, 1)
+            scenario.onActivity { checkSelection(it, "River Miles", "@river") }
+            scenario.pick(1, 0)
+            scenario.onActivity { checkSelection(it, follow, "@river") }
+            scenario.pick(0, 2)
+            assertEquals(initial, TwidgetStore.widgetSettings(context))
+            scenario.onActivity { it.findViewById<View>(R.id.btn_save).performClick() }
+        }
+        assertEquals("sky", TwidgetStore.widgetSettings(context).accountUsername)
     }
 
     @Test fun horizontalSwipeChangesControlsAndCancelDoesNotSave() {

@@ -2,7 +2,6 @@
     <string name="delete_history_for">Delete saved stats for @%1$s</string>
     <string name="delete_history_detail">This removes the saved profile and follower history for @%1$s from this device. Other accounts and sign-in details are kept. This cannot be undone.</string>
     <string name="follow_main_account">Follow main account</string>
-    <string name="pin_widget_account">Always show @%1$s</string>
     <string name="comparison_pending">Awaiting comparison</string>
     <string name="stats_failed">Sync failed · Pull down to retry</string>
     <string name="stats_pending">Pull down to sync posts</string>

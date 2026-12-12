@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/settings_account_min_height"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/widget_settings_content_inset"
+    android:paddingVertical="@dimen/oui_des_widget_item_vertical_padding"
+    android:background="?android:attr/selectableItemBackground"
+    android:focusable="true"
+    android:clickable="true">
+
+    <RadioButton
+        android:id="@+id/widget_account_radio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:importantForAccessibility="no"
+        android:focusable="false"
+        android:clickable="false"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_account_avatar"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/avatar_twidget"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_account_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sec"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/oneui_text_primary"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/widget_account_handle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sec"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/oneui_text_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/widget_account_arrow"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_oui_keyboard_arrow_right"
+        app:tint="@color/oneui_text_secondary" />
+</LinearLayout>

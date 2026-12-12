@@ -2,7 +2,6 @@
     <string name="delete_history_for">Supprimer les statistiques de @%1$s</string>
     <string name="delete_history_detail">Le profil et l’historique des abonnés de @%1$s seront supprimés de cet appareil. Les autres comptes et les identifiants seront conservés. Cette action est irréversible.</string>
     <string name="follow_main_account">Suivre le compte principal</string>
-    <string name="pin_widget_account">Toujours afficher @%1$s</string>
     <string name="comparison_pending">Comparaison en attente</string>
     <string name="stats_failed">Échec de la synchronisation · Tirez pour réessayer</string>
     <string name="stats_pending">Tirez pour synchroniser les publications</string>

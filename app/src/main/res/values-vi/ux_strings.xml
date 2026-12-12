@@ -2,7 +2,6 @@
     <string name="delete_history_for">Xoá số liệu đã lưu của @%1$s</string>
     <string name="delete_history_detail">Hồ sơ và lịch sử người theo dõi của @%1$s sẽ bị xoá khỏi thiết bị này. Các tài khoản khác và thông tin đăng nhập sẽ được giữ lại. Bạn không thể hoàn tác thao tác này.</string>
     <string name="follow_main_account">Dùng tài khoản chính</string>
-    <string name="pin_widget_account">Luôn hiển thị @%1$s</string>
     <string name="comparison_pending">Chưa có dữ liệu so sánh</string>
     <string name="stats_failed">Đồng bộ thất bại · Kéo xuống để thử lại</string>
     <string name="stats_pending">Kéo xuống để đồng bộ bài đăng</string>

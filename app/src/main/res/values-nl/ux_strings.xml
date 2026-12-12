@@ -2,7 +2,6 @@
     <string name="delete_history_for">Opgeslagen statistieken voor @%1$s verwijderen</string>
     <string name="delete_history_detail">Het profiel en de volgersgeschiedenis van @%1$s worden van dit apparaat verwijderd. Andere accounts en inloggegevens blijven behouden. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="follow_main_account">Hoofdaccount volgen</string>
-    <string name="pin_widget_account">Altijd @%1$s tonen</string>
     <string name="comparison_pending">Nog geen vergelijking</string>
     <string name="stats_failed">Synchronisatie mislukt · Trek omlaag om opnieuw te proberen</string>
     <string name="stats_pending">Trek omlaag om te synchroniseren</string>

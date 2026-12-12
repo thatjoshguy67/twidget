@@ -45,7 +45,6 @@ import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.followers.TopFollowersBridgeCache
 import com.tjg.twidget.followers.TopFollowersStore
-import com.tjg.twidget.providers.FxTwitterClient
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.widget.LockScreenFollowerViews
@@ -230,6 +229,11 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (step == STEP_PROFILE && isStarting) {
+                        // An older request must never confirm or reject the edited handle.
+                        asyncGeneration++
+                        isStarting = false
+                    }
                     hideUsernameError()
                     updateButtons()
                 }
@@ -371,6 +375,12 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             STEP_WIDGETS -> OnboardingMaterialDrawable.Stage.WIDGET
             else -> OnboardingMaterialDrawable.Stage.DONE
         }, animate)
+        val glow = step == STEP_OVERVIEW || step == STEP_AI || step == STEP_DONE
+        findViewById<AppCompatButton>(R.id.primary_button).apply {
+            setBackgroundResource(if (glow) R.drawable.dashboard_report_chip else R.drawable.import_primary_button_bg)
+            backgroundTintList = null
+            setTextColor(getColor(if (glow) R.color.oneui_text_primary else android.R.color.white))
+        }
         updateButtons()
         val imm = getSystemService(InputMethodManager::class.java)
         val input = findViewById<EditText>(R.id.username_input)
@@ -622,6 +632,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     }
 
     private fun submitProfile() {
+        if (isStarting || step != STEP_PROFILE) return
         val username = cleanUsername()
         if (!username.isValidUsername()) {
             showUsernameError(R.string.onboarding_username_error)
@@ -639,11 +650,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             }
         }) {
             val result = runCatching {
-                FxTwitterClient.fetchProfile(username, TwidgetStore.currentStats(this, username).userId).also { profile ->
-                    if (!OnboardingHandleInput.sameAccount(profile.userName, username)) {
-                        throw HttpTransport.HttpException(404, "FxTwitter returned a different account")
-                    }
-                }
+                OnboardingProfileLookup.resolve(username, TwidgetStore.currentStats(this, username).userId)
             }
             postUiIfCurrent(generation) {
                 isStarting = false
@@ -655,11 +662,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                         goToStep(STEP_CONFIRM)
                     }
                     onboardingAccountIsMissing(error) -> showUsernameError(R.string.onboarding_account_not_found)
-                    else -> Toast.makeText(
-                        this,
-                        R.string.onboarding_account_check_failed,
-                        Toast.LENGTH_LONG,
-                    ).show()
+                    else -> showUsernameError(R.string.onboarding_account_check_failed)
                 }
             }
         }
@@ -671,7 +674,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             button.backgroundTintList = null
             button.setTextColor(getColor(R.color.oneui_text_primary))
         }
-        reviewMaterial(findViewById(R.id.primary_button))
         reviewMaterial(findViewById(R.id.ai_setup_provider))
         listOf(R.id.ai_brief_name, R.id.ai_review_name).forEach {
             com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(findViewById(it), weight = 700)

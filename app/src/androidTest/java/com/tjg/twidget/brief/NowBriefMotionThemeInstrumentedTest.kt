@@ -32,6 +32,49 @@ class NowBriefMotionThemeInstrumentedTest {
 
     @Test fun titleSettlesIntoThemedTextColorBeforeAnimationEnds() = checkThemes(title = true)
 
+    @Test fun titleRevealsProgressivelyBeforeTheColourSweepSettles() {
+        assumeTrue(ValueAnimator.areAnimatorsEnabled())
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val view = NowBriefSubtitleMotionView(instrumentation.targetContext).apply {
+                text = "Your goal is still in view."
+                setTextColor(Color.WHITE)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 54f)
+                measure(View.MeasureSpec.makeMeasureSpec(1100, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(128, View.MeasureSpec.EXACTLY))
+                layout(0, 0, measuredWidth, measuredHeight)
+            }
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            view.prepareNowBriefTitleMotion()
+            view.startNowBriefTitleMotion(0)
+            val animator = animation(view)
+            fun inkAt(ms: Long): Int {
+                animator.currentPlayTime = ms
+                bitmap.eraseColor(Color.TRANSPARENT)
+                view.draw(Canvas(bitmap))
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                return pixels.count { Color.alpha(it) > 128 }
+            }
+            try {
+                val cutoff = view.layout.getPrimaryHorizontal(10)
+                val first = inkAt(300)
+                assertTrue("Only the opening letters should appear first", first > 100 &&
+                    pixels.indices.none { it % bitmap.width > cutoff && Color.alpha(pixels[it]) > 128 })
+                val middle = inkAt(780)
+                val complete = inkAt(1900)
+                assertTrue("The title should reveal in order", first < middle && middle < complete)
+                assertTrue("The blue sweep should still be visible after the letters arrive",
+                    pixels.any { Color.alpha(it) > 220 && Color.blue(it) > Color.red(it) + 30 })
+                animator.end()
+                assertTextColor(view, Color.WHITE, "Settled heading")
+            } finally {
+                animator.cancel()
+                bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun highlightKeepsTheHeadingReadableAndPreservesJoinedText() {
         assumeTrue(ValueAnimator.areAnimatorsEnabled())
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -57,7 +100,6 @@ class NowBriefMotionThemeInstrumentedTest {
                 view.startNowBriefTitleMotion(0)
                 val animator = animation(view)
                 try {
-                    assertTrue(animator.duration <= 900L)
                     for (fraction in listOf(.4f, .5f, .65f, .85f)) {
                         animator.setCurrentFraction(fraction)
                         assertSame(layout, view.layout)

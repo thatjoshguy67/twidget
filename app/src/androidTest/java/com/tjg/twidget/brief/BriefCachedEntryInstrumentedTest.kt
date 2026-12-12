@@ -113,9 +113,28 @@ class BriefCachedEntryInstrumentedTest {
             val animator = TwidgetBriefActivity::class.java.getDeclaredField("backgroundUnlockAnimator").apply { isAccessible = true }
             val lifecycle = ActivityLifecycleMonitorRegistry.getInstance()
             // Hold the reveal before a slow first layout can consume its entire duration.
+            val motion = NowBriefSubtitleMotionView::class.java.getDeclaredField("animator").apply { isAccessible = true }
+            val firstFrame = java.util.concurrent.CountDownLatch(1)
+            var titleDuration = 0L
+            var subtitleDelay = 0L
+            var cardsHidden = false
             val pauseReveal = ActivityLifecycleCallback { activity, stage ->
                 if (activity is TwidgetBriefActivity && stage == Stage.RESUMED) {
                     (animator.get(activity) as? android.animation.ValueAnimator)?.pause()
+                    val root = activity.window.decorView
+                    root.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+                        override fun onDraw() {
+                            if (firstFrame.count == 0L) return
+                            val title = motion.get(root.findViewById<View>(R.id.brief_summary_title)) as? android.animation.ValueAnimator ?: return
+                            val body = motion.get(root.findViewById<View>(R.id.brief_summary_body)) as? android.animation.ValueAnimator ?: return
+                            titleDuration = title.duration
+                            subtitleDelay = body.startDelay
+                            val cards = root.findViewById<ViewGroup>(R.id.brief_cards)
+                            cardsHidden = cards.walk().any { it.alpha == 0f && it.translationY > 0f }
+                            firstFrame.countDown()
+                            root.post { root.viewTreeObserver.removeOnDrawListener(this) }
+                        }
+                    })
                 }
             }
             lifecycle.addLifecycleCallback(pauseReveal)
@@ -125,6 +144,10 @@ class BriefCachedEntryInstrumentedTest {
                 lifecycle.removeLifecycleCallback(pauseReveal)
             }
             scenario.use { entry ->
+                assertTrue("Cached entry starts the text reveal", firstFrame.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                assertTrue("Cached titles retain the full colour sweep", titleDuration >= 4000L)
+                assertEquals("The subtitle follows the heading", 220L, subtitleDelay)
+                assertTrue("Cards wait for the subtitle", cardsHidden)
                 entry.onActivity { page ->
                     val background = page.findViewById<View>(R.id.brief_root).background as BriefBlueBackground
                     assertTrue("Normal entry starts a background reveal", background.revealProgress > 0f && background.revealProgress < 1f)

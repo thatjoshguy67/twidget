@@ -127,7 +127,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var entranceSections: List<View> = emptyList()
     private val cardEntranceAnimations = mutableListOf<AnimatorSet>()
     private var entranceInProgress = false
-    private var cachedEntrance = false
     private var entranceStarted = false
     private var entranceGeneration = 0
     private var pendingEntranceRender: Pair<BriefSnapshot, PostAnalytics?>? = null
@@ -218,7 +217,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 }
                 if (cached == null) { finish(); return@launch }
                 render(cached.first, cached.second)
-                prepareBriefEntrance(cached = true)
+                prepareBriefEntrance()
                 setLoading(false)
                 startPreparedBriefEntrance()
             }
@@ -253,7 +252,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 initial.first to initial.third else null
             if (cached != null) {
                 render(cached.first, cached.second)
-                prepareBriefEntrance(cached = true)
+                prepareBriefEntrance()
                 setLoading(false)
                 startPreparedBriefEntrance()
                 loadBrief(showSpinner = false, animateOnComplete = false)
@@ -1416,10 +1415,9 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
     }
 
-    private fun prepareBriefEntrance(cached: Boolean = false) {
+    private fun prepareBriefEntrance() {
         if (entranceInProgress || !ValueAnimator.areAnimatorsEnabled() ||
             findViewById<View>(R.id.brief_scroll).scrollY > 0) return
-        cachedEntrance = cached
         stopContentHaptics()
         entranceInProgress = true
         entranceStarted = false
@@ -1428,7 +1426,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         cardEntranceAnimations.clear()
         val title = findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title)
         val body = findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body)
-        title.prepareNowBriefTitleMotion(cached)
+        title.prepareNowBriefTitleMotion()
         body.prepareNowBriefMotion()
         entranceSections.forEach { prepareEntranceView(it, CARD_LIFT_DP) }
         prepareEntranceView(findViewById(R.id.brief_footer), COPY_LIFT_DP)
@@ -1590,27 +1588,33 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         OneShotPreDrawListener.add(scroll) {
             if (isFinishing || isDestroyed || generation != entranceGeneration) return@add
             contentHapticsEnabled = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            var pendingSummaryText = 2
+            val summaryTextReady = {
+                if (generation == entranceGeneration && --pendingSummaryText == 0) {
+                    summaryCopyReady = true
+                    stopRegenerationHaptics()
+                    stopContentHaptics()
+                }
+            }
             val sections = entranceSections.toList()
-            // A new result may replace the page once the copy and rows settle.
-            // The decorative highlight never delays a refresh.
-            var remaining = sections.size + 3
+            var remaining = sections.size + 3 // Heading, description, footer and each card.
             val finished = {
                 if (generation == entranceGeneration && --remaining == 0) {
-                    if (pendingEntranceRender != null) finishBriefEntrance()
-                    else {
-                        stopContentHaptics()
-                        entranceInProgress = false
-                        entranceStarted = false
-                        cardEntranceAnimations.clear()
-                        forceCelebrationOnEntry()
-                    }
+                    stopContentHaptics()
+                    entranceInProgress = false
+                    entranceStarted = false
+                    cardEntranceAnimations.clear()
+                    val pending = pendingEntranceRender
+                    pendingEntranceRender = null
+                    pending?.let { (snapshot, analytics) -> render(snapshot, analytics) }
+                    forceCelebrationOnEntry()
                 }
             }
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title)
-                .startNowBriefTitleMotion(0L, onTextReady = finished,
+                .startNowBriefTitleMotion(TITLE_DELAY_MS, onEnd = finished, onTextReady = summaryTextReady,
                     onRevealCue = { availableMs ->
-                        if (!cachedEntrance && contentHapticsEnabled && generation == entranceGeneration &&
-                            scroll.isShown && scroll.alpha > .01f && hasWindowFocus() &&
+                        if (contentHapticsEnabled && generation == entranceGeneration && scroll.isShown && scroll.alpha > .01f &&
+                            ValueAnimator.areAnimatorsEnabled() && hasWindowFocus() &&
                             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                             cancelContentHaptic?.invoke()
                             cancelContentHaptic = com.tjg.twidget.ui.TwidgetHaptics.briefReveal(
@@ -1619,32 +1623,20 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                         } else false
                     })
             findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body)
-                .startNowBriefMotion(if (cachedEntrance) 40L else 150L, onTextReady = finished)
-            val bounds = android.graphics.Rect()
-            val visible = sections.associateWith { section ->
-                if (section.getGlobalVisibleRect(bounds)) bounds.top else null
-            }
-            val visibleRows = visible.values.filterNotNull().distinct().sorted()
-            visible.forEach { (section, top) ->
-                if (top != null) {
-                    val row = visibleRows.indexOf(top).coerceIn(0, 3)
-                    val delay = if (cachedEntrance) 100L + 25L * row else 380L + 40L * row
-                    startNowBriefCardEntrance(section, delay, finished)
-                } else {
-                    section.alpha = 1f
-                    section.translationY = 0f
+                .startNowBriefMotion(COPY_DELAY_MS, onTextReady = summaryTextReady) {
+                    if (generation != entranceGeneration) return@startNowBriefMotion
+                    sections.forEach { section ->
+                        startNowBriefCardEntrance(section, 0L, finished)
+                    }
                     finished()
                 }
-            }
-            val footer = findViewById<View>(R.id.brief_footer)
-            if (footer.isShown && footer.getGlobalVisibleRect(bounds)) {
-                startEntranceView(footer, if (cachedEntrance) 180L else 510L,
-                    250L, PathInterpolator(0.2f, 0f, 0f, 1f), finished)
-            } else {
-                footer.alpha = 1f
-                footer.translationY = 0f
-                finished()
-            }
+            startEntranceView(
+                findViewById(R.id.brief_footer),
+                FOOTER_DELAY_MS,
+                COPY_DURATION_MS,
+                PathInterpolator(0.2f, 0f, 0f, 1f),
+                finished,
+            )
         }
     }
 
@@ -1673,10 +1665,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
 
     private fun startNowBriefCardEntrance(view: View, delay: Long, onEnd: () -> Unit) {
         val alpha = ObjectAnimator.ofFloat(view, View.ALPHA, 1f).apply {
-            duration = if (cachedEntrance) 180L else 280L
+            duration = NOW_BRIEF_CARD_ALPHA_DURATION_MS
         }
         val translation = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f).apply {
-            duration = if (cachedEntrance) 220L else 340L
+            duration = NOW_BRIEF_CARD_TRANSLATE_DURATION_MS
             interpolator = PathInterpolator(0.22f, 0.25f, 0f, 1f)
         }
         AnimatorSet().apply {
@@ -1730,7 +1722,13 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     companion object {
         private const val MASONRY_COLUMN_GAP_DP = 20
         private const val COPY_LIFT_DP = 12
-        private const val CARD_LIFT_DP = 12
+        private const val CARD_LIFT_DP = 15
+        private const val TITLE_DELAY_MS = 0L
+        private const val COPY_DELAY_MS = 220L
+        private const val FOOTER_DELAY_MS = 420L
+        private const val COPY_DURATION_MS = 400L
+        private const val NOW_BRIEF_CARD_ALPHA_DURATION_MS = 950L
+        private const val NOW_BRIEF_CARD_TRANSLATE_DURATION_MS = 500L
         private const val BACKGROUND_TRANSITION_DURATION_MS = 1_800L
         const val EXTRA_USERNAME = "username"
         private const val EXTRA_DEBUG_SCENARIO = "brief_debug_scenario"

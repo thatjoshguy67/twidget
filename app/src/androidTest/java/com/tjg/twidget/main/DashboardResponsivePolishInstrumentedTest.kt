@@ -74,7 +74,7 @@ class DashboardResponsivePolishInstrumentedTest {
     @Test fun countFooterStaysTogetherForPositiveZeroAndNegativeChange() {
         instrumentation.runOnMainSync {
             val context = ContextThemeWrapper(instrumentation.targetContext, R.style.Theme_Twidget)
-            for (width in listOf(136, 156, 190, 280, 400)) for (delta in listOf(-21L, 0L, 18L)) {
+            for (width in listOf(136, 156, 190, 280, 400)) for (delta in listOf(-21L, 0L, null, 18L)) {
                 val card = FollowerCountCardView(context).apply {
                     setPadding(12, 12, 12, 12)
                     bind(ProfileStats("Sample", "sample", 8074, 1386, 100, 100), delta)
@@ -85,8 +85,12 @@ class DashboardResponsivePolishInstrumentedTest {
                 val noun = com.tjg.twidget.core.AppLocales.wrap(context)
                     .resources.getQuantityString(R.plurals.widget_count_followers, 8074)
                 assertEquals("Footer must not share a count line", noun, footer.first())
-                assertEquals(2, footer.size)
-                if (delta == 0L) assertEquals(com.tjg.twidget.data.TwidgetStore.signedNumber(0), footer.last())
+                if (delta == null || delta == 0L) {
+                    assertEquals(listOf(noun), footer)
+                    assertEquals(fitted.lines.flatten().joinToString(" ") { it.text }, card.contentDescription.toString())
+                } else {
+                    assertEquals(listOf(noun, com.tjg.twidget.data.TwidgetStore.signedNumber(delta)), footer)
+                }
                 assertFalse(fitted.lines.dropLast(1).flatten().any { it.text == noun })
                 assertTrue(fitted.height <= card.height - card.paddingTop - card.paddingBottom)
                 assertTrue(fitted.bounds.all { it.width() <= card.width - card.paddingLeft - card.paddingRight })

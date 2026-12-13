@@ -66,14 +66,18 @@ class FollowerCountWidgetParityInstrumentedTest {
                                 val hero = WidgetArtworkRenderer.followerHero(context, settings, words, countWordCount,
                                     context.getColor(R.color.oneui_text_primary), context.getColor(R.color.oneui_text_secondary),
                                     context.getColor(R.color.dashboard_count_editorial_delta))
-                                val availableWidth = (width - 24).toFloat()
-                                hero.draw(Canvas(expected), availableWidth, (height - 24).toFloat(), 12f,
-                                    WidgetArtworkRenderer.wordSpacing(context, availableWidth), 4f)
+                                // The dashboard groups the footer and uses 18dp insets at this test's mdpi density.
+                                val inset = 18f
+                                val availableWidth = width - 2 * inset
+                                val availableHeight = height - 2 * inset
+                                val layout = hero.fit(availableWidth, availableHeight,
+                                    WidgetArtworkRenderer.wordSpacing(context, availableWidth), 4f, footerStart = countWordCount)
+                                hero.draw(Canvas(expected), layout, inset)
                                 assertTrue("Card must use the widget's actual layout and font axes: $font/$dark/$count/$width", actual.sameAs(expected))
                                 val fitted = requireNotNull(card.fittedLayout())
                                 assertSame("A stable frame reuses its fitted runs", fitted, card.fittedLayout())
                                 assertTrue(fitted.bounds.all { it.width() <= availableWidth })
-                                assertTrue(fitted.height <= height - 24)
+                                assertTrue(fitted.height <= availableHeight)
                                 assertEquals(words, fitted.lines.flatten().map { it.text })
                                 assertFalse(card.contentDescription.toString().contains(stats.userName))
                                 actual.recycle(); expected.recycle()

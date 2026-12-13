@@ -174,11 +174,7 @@ object LockScreenFollowerViews {
         val delta = snapshot.todayDeltaOrNull({ it.followersKnown }) { it.followers }
         val locale = AppLocales.resolve(widgetSettings.language)
         val count = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "--"
-        val deltaText = when {
-            !stats.followersKnown || !widgetSettings.showDelta -> ""
-            delta == null -> "—"
-            else -> TwidgetStore.signedNumber(delta)
-        }
+        val deltaText = widgetSettings.followerDeltaText(stats, delta, locale).orEmpty()
         // Transparent widget over the wallpaper, so text is white like the
         // system lock-screen widgets; AOD (monotone) drops the delta colors.
         val primary = Color.WHITE

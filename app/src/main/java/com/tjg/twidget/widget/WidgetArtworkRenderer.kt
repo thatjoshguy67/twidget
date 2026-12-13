@@ -15,6 +15,10 @@ import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
 import com.tjg.twidget.ui.TwidgetFonts
+import java.util.Locale
+
+internal fun TwidgetWidgetSettings.followerDeltaText(stats: ProfileStats, delta: Long?, locale: Locale): String? =
+    delta?.takeIf { showDelta && stats.followersKnown && it != 0L }?.let { TwidgetStore.signedNumber(it, locale) }
 
 object WidgetArtworkRenderer {
     private data class FontStyle(val family: String, val weight: Int, val width: Int, val roundness: Int, val slant: Int)
@@ -90,8 +94,8 @@ object WidgetArtworkRenderer {
         val followerNoun = if (locale.language in setOf("es", "ca") && stats.followersCount >= 1_000_000 && stats.followersCount % 1_000_000 == 0L)
             localizedContext.getString(R.string.l10n_widget_followers_of) else localizedContext.resources.getQuantityString(
                 R.plurals.widget_count_followers, com.tjg.twidget.brief.BriefStrings.quantity(stats.followersCount))
-        val deltaText = if (!stats.followersKnown || !settings.showDelta) "" else delta?.let { TwidgetStore.signedNumber(it, locale) } ?: "—"
-        return (countWords + followerNoun + listOfNotNull(deltaText.takeIf { it.isNotEmpty() })) to countWords.size
+        val deltaText = settings.followerDeltaText(stats, delta, locale)
+        return (countWords + followerNoun + listOfNotNull(deltaText)) to countWords.size
     }
 
     internal fun wordSpacing(context: Context, maxWidth: Float): Float =
@@ -166,7 +170,7 @@ object WidgetArtworkRenderer {
         val locale = AppLocales.resolve(settings.language)
         val value = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "--"
         val label = AppLocales.wrap(context, settings.language).getString(R.string.followers)
-        val deltaText = if (!stats.followersKnown || !settings.showDelta) "" else delta?.let { TwidgetStore.signedNumber(it, locale) } ?: "—"
+        val deltaText = settings.followerDeltaText(stats, delta, locale).orEmpty()
         fun paint(weight: Int, color: Int, size: Float, axisWidth: Int, roundness: Int) =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 this.color = color

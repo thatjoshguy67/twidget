@@ -101,19 +101,22 @@ class FollowerHeroLayoutInstrumentedTest {
         }
     }
 
-    @Test fun hiddenUnknownAndMeasuredZeroAreVisuallyDistinct() {
-        val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(language = "en", showDelta = false)
+    @Test fun followerWidgetsOnlyShowPositiveAndNegativeChanges() {
         val stats = ProfileStats("Test", "twidget", 7671, 0, 0, 0)
-        val hidden = WidgetArtworkRenderer.render(context, 352, 176, stats, settings,
-            TwidgetWidget.LAYOUT_MODE_LARGE, false, 12345)
-        val zero = WidgetArtworkRenderer.render(context, 352, 176, stats, settings.copy(showDelta = true),
-            TwidgetWidget.LAYOUT_MODE_LARGE, false, 0)
-        val pending = WidgetArtworkRenderer.render(context, 352, 176, stats, settings.copy(showDelta = true),
-            TwidgetWidget.LAYOUT_MODE_LARGE, false, null)
-        assertTrue(!hidden.sameAs(zero) && !zero.sameAs(pending) && !pending.sameAs(hidden))
-        pending.recycle()
-        hidden.recycle()
-        zero.recycle()
+        for (style in WidgetStyle.entries) for (mode in listOf(
+            TwidgetWidget.LAYOUT_MODE_LARGE, TwidgetWidget.LAYOUT_MODE_COMPACT_2X1, TwidgetWidget.LAYOUT_MODE_COMPACT_STRIP,
+        )) {
+            val settings = WidgetPreviews.settings(style).copy(language = "en")
+            fun render(delta: Long?, enabled: Boolean = true) = WidgetArtworkRenderer.render(
+                context, 352, 176, stats, settings.copy(showDelta = enabled), mode, false, delta)
+            val hidden = render(21, enabled = false)
+            for (delta in listOf(0L, null, 21L, -21L)) {
+                val actual = render(delta)
+                assertEquals("style=$style mode=$mode change=$delta", delta == null || delta == 0L, hidden.sameAs(actual))
+                actual.recycle()
+            }
+            hidden.recycle()
+        }
     }
 
     @Test fun shortCountsUseMoreSpacingWithoutSplittingWordsOrCrowdingTheFooter() {

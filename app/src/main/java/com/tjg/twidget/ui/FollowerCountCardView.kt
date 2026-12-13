@@ -29,8 +29,9 @@ internal class FollowerCountCardView(context: Context) : View(context) {
         hero = WidgetArtworkRenderer.followerHero(context, settings, words, countWordCount,
             context.getColor(R.color.oneui_text_primary), context.getColor(R.color.oneui_text_secondary),
             context.getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_editorial_delta }))
-        contentDescription = words.joinToString(" ") + if (stats.followersKnown && delta != null)
-            ". " + context.getString(R.string.followers_net_today, TwidgetStore.signedNumber(delta)) else ""
+        val change = words.getOrNull(countWordCount + 1)
+        contentDescription = words.joinToString(" ") + if (change != null)
+            ". " + context.getString(R.string.followers_net_today, change) else ""
         fitted = null
         invalidate()
     }

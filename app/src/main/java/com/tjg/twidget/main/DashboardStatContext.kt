@@ -68,12 +68,13 @@ internal object DashboardStatContext {
         }
         fun string(id: Int) = activity.getString(id)
         fun count(n: Long) = TwidgetStore.compactNumber(n)
-        fun bars(values: List<Double?>, labels: List<String>): Boolean {
+        fun trend(values: List<Long?>, labels: List<String>): Boolean {
             if (values.isEmpty() || values.all { it == null }) return false
             panel.addView(com.tjg.twidget.ui.MetricChartView(activity).apply {
                 compactCardInsets = true
                 zeroBasedScale = true
-                setOptionalSeries(labels.zip(values).map { (label, value) -> label to value?.toLong() })
+                setOptionalSeries(labels.zip(values))
+                showSideTrend()
             }, LinearLayout.LayoutParams(-1, 0, 1f))
             return true
         }
@@ -142,7 +143,7 @@ internal object DashboardStatContext {
                 val dates = points.map { AppLocales.formatDate(it.timestamp, "MMMd") }
                 val range = "${dates.first()}–${dates.last()}"
                 descriptions += range
-                val hasPlot = bars(points.map { it.net?.toDouble() }, dates)
+                val hasPlot = trend(points.map { it.net }, dates)
                 val observed = points.mapNotNull { it.net }
                 val net = if (observed.isNotEmpty()) TwidgetStore.signedNumber(observed.sum()) else "--"
                 descriptions += "${string(R.string.dashboard_net_posts)}: $net"
@@ -159,7 +160,8 @@ internal object DashboardStatContext {
             DashboardCardType.AVG_VIEWS -> {
                 val source = if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts)
                 descriptions += source
-                val hasPlot = bars(posts.takeLast(14).map { if (it.viewsKnown) it.views.toDouble() else null }, posts.takeLast(14).map { AppLocales.formatDate(it.timestamp, "MMMd") })
+                val recent = posts.takeLast(14)
+                val hasPlot = trend(recent.map { if (it.viewsKnown) it.views else null }, recent.map { AppLocales.formatDate(it.timestamp, "MMMd") })
                 val observedViews = posts.filter { it.viewsKnown }.map { it.views }.sorted()
                 val median = if (observedViews.isEmpty()) null else if (observedViews.size % 2 == 1) observedViews[observedViews.size / 2]
                     else ((observedViews[observedViews.size / 2 - 1].toDouble() + observedViews[observedViews.size / 2]) / 2).toLong()
@@ -191,7 +193,7 @@ internal object DashboardStatContext {
                 val known = real.filter { it.followersKnown }
                 descriptions += period.ifBlank { string(R.string.dashboard_coverage) }
                 if (known.size >= 2) {
-                    bars(known.zipWithNext().map { (a,b) -> (b.followers - a.followers).toDouble() }, known.drop(1).map { it.dayLabel })
+                    trend(known.zipWithNext().map { (a,b) -> b.followers - a.followers }, known.drop(1).map { it.dayLabel })
                     val net = TwidgetStore.signedNumber(known.last().followers - known.first().followers)
                     descriptions += "${string(R.string.dashboard_net_growth)}: $net"
                     footerContext(activity.getString(R.string.dashboard_period_net, net, period))

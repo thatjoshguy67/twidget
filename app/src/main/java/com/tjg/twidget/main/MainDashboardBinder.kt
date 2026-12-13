@@ -45,7 +45,6 @@ import com.tjg.twidget.brief.BriefStrings
 import com.tjg.twidget.brief.BriefStore
 import com.tjg.twidget.brief.BriefSettingsStore
 import com.tjg.twidget.brief.TwidgetBriefActivity
-import com.tjg.twidget.data.AccountAverageSeries
 import com.tjg.twidget.data.HistoryRange
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
@@ -119,10 +118,10 @@ internal enum class DashboardCardType(val id: String, val labelRes: Int, val siz
         }
         else -> 160
     }
-    val supportsSizeVariants: Boolean get() = size == DashboardCardSize.HALF
+    val supportsSizeVariants: Boolean get() = size == DashboardCardSize.HALF || this == FOLLOWING || this == POSTS || this == LIKES
     val previewSpans: List<Int> get() = if (supportsSizeVariants) listOf(1, 2) else listOf(size.span)
     fun span(context: android.content.Context, account: String = TwidgetStore.settings(context).username): Int =
-        if (supportsSizeVariants && TwidgetStore.isDashboardCardExpanded(context, id, account)) 2 else size.span
+        if (!supportsSizeVariants) size.span else if (TwidgetStore.isDashboardCardExpanded(context, id, account)) 2 else 1
 
     companion object {
         fun fromId(id: String): DashboardCardType? = entries.firstOrNull { it.id == id }
@@ -372,7 +371,7 @@ internal class MainDashboardBinder(
             renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }, span, reusableContent)
         card == DashboardCardType.TOP_FOLLOWERS -> createTopFollowersCard(account)
         card in POST_CARD_TYPES -> activity.postAnalyticsBinder.createGridCard(card, account)
-        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory, fullHistory)
+        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory)
         card == DashboardCardType.MILESTONE -> createBriefCard(stats, account)
         card == DashboardCardType.DAILY_STREAK -> createStreakCard(stats)
         card == DashboardCardType.FOLLOWER_RATIO || card == DashboardCardType.AUDIENCE_BALANCE ->
@@ -384,11 +383,11 @@ internal class MainDashboardBinder(
         if (root.findViewById<View>(R.id.dashboard_stat_context) != null) {
             DashboardStatContext.bind(activity, card, root, stats, history, span == 2, fullHistory)
         }
-        sharedGraphStat(root)
+        sharedGraphStat(root, span == 2)
     }
 
     /** History graphs use the same value, title and supporting text as small stats. */
-    private fun sharedGraphStat(root: View): View {
+    private fun sharedGraphStat(root: View, expanded: Boolean): View {
         val summary = root.findViewById<android.widget.LinearLayout>(R.id.dashboard_graph_summary) ?: return root
         val body = summary.parent as android.view.ViewGroup
         val chart = (0 until body.childCount).map { body.getChildAt(it) }.filterIsInstance<MetricChartView>().singleOrNull() ?: return root
@@ -415,7 +414,7 @@ internal class MainDashboardBinder(
                 setTag(R.id.dashboard_stat_detail_expanded, detail)
                 findViewById<TextView>(R.id.stat_detail).setTextColor(activity.getColor(R.color.oneui_text_secondary))
             }
-            setTag(R.id.dashboard_stat_expanded, true)
+            setTag(R.id.dashboard_stat_expanded, expanded)
             body.removeView(chart)
             findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context).apply {
                 removeAllViews()
@@ -839,7 +838,6 @@ internal class MainDashboardBinder(
         account: String,
         stats: ProfileStats,
         chartHistory: List<HistorySample>,
-        fullHistory: List<HistorySample>,
     ): View {
         val (layoutRes, valueId, deltaId, chartId, value, known, selector) = when (card) {
             DashboardCardType.FOLLOWING -> ChartBinding(
@@ -878,10 +876,9 @@ internal class MainDashboardBinder(
                 chartId,
                 value,
                 renderSnapshot?.todayDeltaOrNull(known, selector),
-                chartHistory.filter(known),
-                fullHistory.filter(known),
+                chartHistory,
+                known,
                 selector,
-                allowSparseAverage = false,
             )
             if (METRIC_HISTORY_DRILL_DOWN_ENABLED) {
                 val openHistory = {
@@ -1172,9 +1169,8 @@ internal class MainDashboardBinder(
         value: String,
         delta: Long?,
         history: List<HistorySample>,
-        fullHistory: List<HistorySample>,
+        known: (HistorySample) -> Boolean,
         selector: (HistorySample) -> Long,
-        allowSparseAverage: Boolean,
     ) {
         root.contentDescription = listOf(root.findViewById<TextView>(R.id.metric_label).text, value,
             if (value == "--" || delta == null) "—" else TwidgetStore.signedNumber(delta)).joinToString(". ")
@@ -1192,8 +1188,8 @@ internal class MainDashboardBinder(
         }
         root.findViewById<MetricChartView>(chartId)?.apply {
             compactCardInsets = true
-            setData(history, selector)
-            setAverageSeries(AccountAverageSeries.values(fullHistory, history, selector, allowSparseAverage))
+            setData(history, selector, known)
+            showSideTrend()
         }
     }
 

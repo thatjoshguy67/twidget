@@ -1,7 +1,10 @@
 package com.tjg.twidget.main
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -13,6 +16,8 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.ui.DashboardCardDesign
+import com.tjg.twidget.ui.MetricChartView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +27,132 @@ import kotlin.math.roundToInt
 @SdkSuppress(minSdkVersion = 29)
 class DashboardCardVariantsInstrumentedTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun sideGraphsResizeAndRememberTheChosenSpan() = withDashboardTestLayout { context ->
+        val types = listOf(DashboardCardType.FOLLOWING, DashboardCardType.POSTS, DashboardCardType.LIKES)
+        TwidgetStore.resetDashboardCards(context)
+        TwidgetStore.saveDashboardCards(context, types.map { it.id })
+        for (type in types) {
+            assertEquals(listOf(1, 2), type.previewSpans)
+            assertEquals(2, type.span(context))
+            TwidgetStore.setDashboardCardExpanded(context, type.id, false, "other_chart_profile")
+            assertEquals(1, type.span(context, "other_chart_profile"))
+            assertEquals(2, type.span(context))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val type = types.first()
+            for (span in listOf(1, 2)) {
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    activity.editModeController.setEditMode(true)
+                    activity.editModeController.resizeDashboardCard(type)
+                    assertEquals(span, type.span(activity))
+                }
+                instrumentation.waitForIdleSync()
+                scenario.recreate()
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val tile = card(activity, type.id)
+                    assertEquals(span, tile.getTag(R.id.dashboard_card_span))
+                    assertEquals(span == 2, tile.findViewById<View>(R.id.dashboard_stat_context).isShown)
+                    assertTrue(tile.findViewById<TextView>(R.id.followers_value).isShown)
+                }
+            }
+        }
+    }
+
+    @Test fun sideTrendsKeepTheStatVisibleWhileScrubbing() = withDashboardTestLayout { context ->
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val previous = activity.analytics
+                val posts = listOf(450L, 620L, 580L, 1140L, 920L, 780L, 870L).mapIndexed { i, views ->
+                    com.tjg.twidget.analytics.PostSummary("https://x.com/test/status/${i + 1}", "Post $i", views,
+                        3L, 1L, 1, 0, 2L, System.currentTimeMillis() - (6 - i) * 86400000L,
+                        "", "Fixture", activity.selectedAccount, "")
+                }
+                activity.analytics = com.tjg.twidget.analytics.AnalyticsClient.analyticsFromPosts(
+                    activity.selectedAccount, 8000, 7, false, posts, cachedAt = System.currentTimeMillis())
+                val sheet = Bitmap.createBitmap(activity.dp(360), activity.dp(160) * 4, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(sheet)
+                try {
+                    for (type in listOf(DashboardCardType.FOLLOWING, DashboardCardType.AVG_VIEWS,
+                        DashboardCardType.POST_RATE)) {
+                        val compact = activity.dashboardBinder.createCardPreview(type, 1)
+                        val tile = activity.dashboardBinder.createCardPreview(type, 2)
+                        fun layout(view: View, widthDp: Int) {
+                            val w = activity.dp(widthDp)
+                            val h = activity.dp(160)
+                            DashboardCardDesign.apply(view, h, w)
+                            view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                            view.layout(0, 0, w, h)
+                        }
+                        layout(compact, 300)
+                        assertEquals(View.GONE, compact.findViewById<View>(R.id.dashboard_stat_context).visibility)
+                        val stat = tile.findViewById<TextView>(R.id.followers_value)
+                        if (type == DashboardCardType.POST_RATE) {
+                            val history = listOf(10L, 13L, 14L, 12L, 17L, 17L, 18L, 24L).mapIndexed { i, total ->
+                                val date = java.time.LocalDate.now().minusDays(7L - i)
+                                com.tjg.twidget.data.HistorySample(date.toString(), 0, 0, total, 0,
+                                    date.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                                    postsKnown = i != 5)
+                            }
+                            stat.text = "2.6"
+                            tile.findViewById<TextView>(R.id.stat_detail).text = "+13 · Dec 7–13"
+                            DashboardStatContext.bind(activity, type, tile,
+                                com.tjg.twidget.data.ProfileStats("Fixture", "test", 0, 0, 24, 0), history, true)
+                        }
+                        val panel = tile.findViewById<ViewGroup>(R.id.dashboard_stat_context)
+                        val chart = descendants(panel).filterIsInstance<MetricChartView>().single()
+                        if (type == DashboardCardType.FOLLOWING) {
+                            stat.text = "1,389"
+                            tile.findViewById<TextView>(R.id.stat_detail).text = "+2"
+                            chart.setOptionalSeries(listOf(1381L, 1385L, 1384L, 1385L, 1388L, 1387L, 1389L)
+                                .mapIndexed { i, n -> "Dec ${7 + i}" to n })
+                            chart.showSideTrend()
+                        }
+                        val original = stat.text.toString()
+                        val summary = chart.contentDescription.toString()
+                        for (width in listOf(284, 500, 360)) {
+                            layout(tile, width)
+                            assertTrue(stat.width > 0 && stat.right < panel.left)
+                            assertTrue(chart.width in 1..(tile.width * 2 / 3))
+                        }
+                        tile.draw(canvas)
+                        canvas.translate(0f, tile.height.toFloat())
+                        fun touch(action: Int, fraction: Float) {
+                            val event = MotionEvent.obtain(0, 0, action, chart.width * fraction, chart.height * .5f, 0)
+                            try { chart.dispatchTouchEvent(event) } finally { event.recycle() }
+                        }
+                        touch(MotionEvent.ACTION_DOWN, .10f)
+                        val first = chart.contentDescription
+                        assertNotEquals(summary, first)
+                        touch(MotionEvent.ACTION_MOVE, .52f)
+                        assertNotEquals(first, chart.contentDescription)
+                        assertEquals(original, stat.text.toString())
+                        if (type == DashboardCardType.AVG_VIEWS) {
+                            tile.draw(canvas)
+                            canvas.translate(0f, tile.height.toFloat())
+                        }
+                        if (type == DashboardCardType.POST_RATE) {
+                            touch(MotionEvent.ACTION_MOVE, .36f)
+                            assertTrue(chart.contentDescription.endsWith("-2"))
+                            touch(MotionEvent.ACTION_MOVE, .70f)
+                            assertTrue(chart.contentDescription.endsWith("–"))
+                        }
+                        touch(MotionEvent.ACTION_CANCEL, .52f)
+                        assertEquals(summary, chart.contentDescription)
+                    }
+                    java.io.File(context.getExternalFilesDir(null), "side-trends.png").outputStream().use {
+                        sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                } finally {
+                    activity.analytics = previous
+                    sheet.recycle()
+                }
+            }
+        }
+    }
 
     @Test fun countVariantsResizePersistAndKeepSharedRowHeight() = withDashboardTestLayout { context ->
         TwidgetStore.saveDashboardCards(context, listOf("followers", "follower_count", "follower_ratio", "daily_streak"))
@@ -44,8 +175,11 @@ class DashboardCardVariantsInstrumentedTest {
                 val grid = activity.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)
                 grid.dashboardCardChildren().groupBy { it.top }.values.forEach { row -> row.forEach { assertEquals(row.first().height, it.height) } }
                 val text = card(activity, "follower_count").findViewById<com.tjg.twidget.ui.FollowerCountCardView>(R.id.followers_value)
-                assertEquals("Written count remains complete", text.contentDescription.toString(),
-                    requireNotNull(text.fittedLayout()).lines.flatten().joinToString(" ") { it.text })
+                val words = requireNotNull(text.fittedLayout()).lines.flatten().map { it.text }
+                // The accessibility description adds a spoken explanation of the visible change.
+                val spokenChange = activity.getString(R.string.followers_net_today, words.last())
+                assertEquals("Written count remains complete", text.contentDescription.toString().removeSuffix(". $spokenChange"),
+                    words.joinToString(" "))
             }
             SystemClock.sleep(300)
             scenario.recreate()

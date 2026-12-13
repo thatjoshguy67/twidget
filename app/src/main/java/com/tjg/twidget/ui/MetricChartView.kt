@@ -115,11 +115,23 @@ class MetricChartView @JvmOverloads constructor(
     internal var calloutHeight = 0
     internal var onDaySelected: ((Int) -> Unit)? = null
 
-    internal fun setTrend(days: List<FollowerTrendPlot.Day>, losses: Boolean) {
+    internal fun setTrend(days: List<FollowerTrendPlot.Day>, losses: Boolean, sidePanel: Boolean = false) {
         resetSelection(days.size)
-        trend = FollowerTrendPlot(context, days, losses) { top, bottom ->
+        trend = FollowerTrendPlot(context, days, losses, sidePanel, sidePanel && zeroBasedScale) { top, bottom ->
             seriesGradient(top, bottom, compact = true, accent = context.getColor(R.color.twidget_blue))
         }.also { contentDescription = it.description }
+    }
+
+    /** A side plot inspects individual observations without replacing the card's headline statistic. */
+    internal fun showSideTrend() {
+        val days = labels.mapIndexed { index, label ->
+            val value = values[index].takeIf { known[index] }
+            val amount = value?.let { (if (estimated[index]) "≈" else "") + numberFormat.format(it) } ?: "–"
+            FollowerTrendPlot.Day(label, value, estimated[index], "$label: $amount", amount)
+        }
+        setTrend(days, losses = false, sidePanel = true)
+        val description = contentDescription
+        onDaySelected = { index -> contentDescription = days.getOrNull(index)?.tooltip ?: description }
     }
 
     private fun resetSelection(size: Int) {
@@ -170,8 +182,8 @@ class MetricChartView @JvmOverloads constructor(
         isFocusable = true
     }
 
-    fun setData(samples: List<HistorySample>, selector: (HistorySample) -> Long) {
-        known = List(samples.size) { true }
+    fun setData(samples: List<HistorySample>, selector: (HistorySample) -> Long, isKnown: (HistorySample) -> Boolean = { true }) {
+        known = samples.map(isKnown)
         labels = samples.map(HistorySample::dayLabel)
         estimated = samples.map(HistorySample::estimated)
         values = samples.map(selector)
@@ -451,7 +463,7 @@ class MetricChartView @JvmOverloads constructor(
                 if (!touchMoved && (dx > touchSlop || dy > touchSlop)) {
                     touchMoved = true
                     removeCallbacks(longPressRunnable)
-                    // Only claim a horizontal gesture on the follower line. A vertical
+                    // Only claim a horizontal gesture on an interactive trend. A vertical
                     // swipe belongs to the dashboard, even if it later changes direction.
                     scrubbing = onDaySelected != null && dx > dy && barHitBounds.any { !it.isEmpty }
                     if (scrubbing) parent?.requestDisallowInterceptTouchEvent(true)

@@ -222,6 +222,8 @@ object TwidgetStore {
         "worst_post_card",
     )
     val AVAILABLE_DASHBOARD_CARDS = DEFAULT_DASHBOARD_CARDS + "unfollows"
+    // These were fixed-width charts. Keep existing layouts wide until their owner shrinks them.
+    private val wideByDefault = setOf("following", "posts", "likes")
     const val LOGO_X = "x"
     const val LOGO_TWITTER = "twitter"
 
@@ -826,7 +828,8 @@ object TwidgetStore {
     @Synchronized
     fun isDashboardCardExpanded(context: Context, cardId: String, username: String = settings(context).username): Boolean {
         ensureDashboardProfile(context, username)
-        return cardId in expandedDashboardCards(context, dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username))
+        val sizes = dashboardSizeOverrides(context, dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username))
+        return if (cardId in wideByDefault) "compact:$cardId" !in sizes else cardId in sizes
     }
 
     @Synchronized
@@ -835,12 +838,14 @@ object TwidgetStore {
         if (cardId !in AVAILABLE_DASHBOARD_CARDS) return
         ensureDashboardProfile(context, username)
         val key = dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username)
-        val cards = expandedDashboardCards(context, key).toMutableSet()
-        if (expanded) cards.add(cardId) else cards.remove(cardId)
+        val cards = dashboardSizeOverrides(context, key).toMutableSet()
+        val wide = cardId in wideByDefault
+        val override = if (wide) "compact:$cardId" else cardId
+        if (expanded != wide) cards.add(override) else cards.remove(override)
         prefs(context).edit().putStringSet(key, cards).apply()
     }
 
-    private fun expandedDashboardCards(context: Context, key: String): Set<String> {
+    private fun dashboardSizeOverrides(context: Context, key: String): Set<String> {
         val store = prefs(context)
         return try {
             store.getStringSet(key, emptySet()).orEmpty()

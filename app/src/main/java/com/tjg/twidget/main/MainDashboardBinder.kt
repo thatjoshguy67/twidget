@@ -1,6 +1,12 @@
 package com.tjg.twidget.main
 
+import com.tjg.twidget.bridge.FollowerLossStore
 import com.tjg.twidget.core.AppLocales
+import com.tjg.twidget.ui.FollowerTrendFrame
+import com.tjg.twidget.ui.TwidgetFonts
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -92,6 +98,7 @@ internal enum class DashboardCardType(val id: String, val labelRes: Int, val siz
     WORST_POST("worst_post_card", R.string.worst_post, DashboardCardSize.POST),
     FOLLOWER_COUNT("follower_count", R.string.follower_count, DashboardCardSize.HALF),
     FOLLOWERS("followers", R.string.follower_graph, DashboardCardSize.CHART),
+    UNFOLLOWS("unfollows", R.string.unfollows, DashboardCardSize.CHART),
     FOLLOWING("following", R.string.following, DashboardCardSize.CHART),
     POSTS("posts", R.string.posts, DashboardCardSize.CHART),
     LIKES("likes", R.string.profile_likes, DashboardCardSize.CHART);
@@ -105,7 +112,7 @@ internal enum class DashboardCardType(val id: String, val labelRes: Int, val siz
     }
     fun preferredHeightDp(context: android.content.Context): Int = when (this) {
         ENGAGEMENT_MIX -> (160 + 65 * (context.resources.configuration.fontScale - 1f).coerceAtLeast(0f)).toInt()
-        ORIGINAL_REPLIES -> (160 + 60 * (context.resources.configuration.fontScale - 1f).coerceAtLeast(0f)).toInt()
+        FOLLOWERS, UNFOLLOWS, ORIGINAL_REPLIES -> (160 + 60 * (context.resources.configuration.fontScale - 1f).coerceAtLeast(0f)).toInt()
         TOP_FOLLOWERS -> 176
         MILESTONE -> context.resources.configuration.let {
             com.tjg.twidget.ui.DashboardLayoutPolicy.briefHeightDp(it.screenWidthDp, it.screenHeightDp, it.fontScale)
@@ -359,7 +366,8 @@ internal class MainDashboardBinder(
         span: Int = editModeController.cardSpan(card),
     ): View = when {
         card in INTERACTION_CARDS -> InteractionCards.create(activity, card, account)
-        card == DashboardCardType.FOLLOWERS -> createFollowerGraph(account, chartHistory, fullHistory)
+        card == DashboardCardType.FOLLOWERS || card == DashboardCardType.UNFOLLOWS ->
+            createFollowerGraph(card, account, stats, chartHistory, fullHistory)
         card == DashboardCardType.FOLLOWER_COUNT -> FollowerCountCard.create(activity, stats,
             renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }, span, reusableContent)
         card == DashboardCardType.TOP_FOLLOWERS -> createTopFollowersCard(account)
@@ -765,68 +773,66 @@ internal class MainDashboardBinder(
         ).create(account)
     }
 
-    private fun createFollowerGraph(account: String, chartHistory: List<HistorySample>, fullHistory: List<HistorySample>): View =
-        inflateCard(R.layout.metric_card_followers).apply {
-            val week = chartHistory.filter { it.followersKnown }
-            val history = fullHistory.filter { it.followersKnown }
-            val stats = renderSnapshot?.stats ?: TwidgetStore.currentStats(activity, account)
-            findViewById<TextView>(R.id.metric_label).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-            findViewById<TextView>(R.id.dashboard_graph_heading).apply {
-                typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-                if (stats.followerContext?.overlapsDecline(stats, history) == true) {
-                    text = activity.getString(R.string.follower_event_chart_heading)
-                    contentDescription = "$text. ${activity.getString(R.string.follower_event_caveat)}"
-                }
+    private fun createFollowerGraph(
+        card: DashboardCardType, account: String, stats: ProfileStats,
+        week: List<HistorySample>, history: List<HistorySample>,
+    ): View = inflateCard(R.layout.metric_card_followers).apply {
+        val lossesOnly = card == DashboardCardType.UNFOLLOWS
+        val zone = ZoneId.systemDefault()
+        val now = System.currentTimeMillis()
+        fun date(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+        fun range(from: Long, to: Long) = android.text.format.DateUtils.formatDateRange(activity, from, to,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+        val today = date(now)
+        val dates = (6L downTo 0L).map { today.minusDays(it) }
+        val movements = activity.importedAnalytics.associateBy { it.date }
+        val canShare = TwidgetStore.settings(activity).shareHistory && stats.isPrivate != true
+        val observed = if (canShare) FollowerLossStore.dailyObservations(
+            FollowerLossStore.all(activity, stats.userId), zone, now) else emptyMap()
+        val losses = dates.map { movements[it]?.unfollows ?: observed[it]?.lost }
+        val ranges = dates.map { day ->
+            observed[day]?.takeIf { movements[day] == null }?.let { range(it.from, it.to) }
+        }
+        val title = findViewById<TextView>(R.id.metric_label)
+        val count = findViewById<TextView>(R.id.followers_value)
+        val detail = findViewById<TextView>(R.id.followers_delta)
+        val chart = findViewById<MetricChartView>(R.id.followers_chart)
+        TwidgetFonts.dashboardHeading(title)
+        val frame = findViewById<FollowerTrendFrame>(R.id.follower_trend_frame)
+        TwidgetFonts.setRole(detail, TwidgetFonts.Role.CHART_DELTA)
+        title.contentDescription = null
+        chart.onChartTapListener = null
+        if (lossesOnly) {
+            title.setText(R.string.unfollows)
+            // A multi-day scan is a fallback summary only, never a daily bar.
+            val interval = if (canShare && losses.all { it == null })
+                FollowerLossStore.latest(activity, stats.userId, now) else null
+            frame.bindLosses(dates, losses, ranges, detail, interval?.let { "≈${fullCount(it.lost)}" }.orEmpty(),
+                interval?.let { range(it.from, it.to) }.orEmpty())
+        } else {
+            val decline = stats.followerContext?.overlapsDecline(stats, history.filter { it.followersKnown }) == true
+            title.setText(if (decline) R.string.follower_event_chart_heading else R.string.followers)
+            title.contentDescription = if (decline) "${title.text}. ${activity.getString(R.string.follower_event_caveat)}" else null
+            val delta = renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }?.takeUnless { it == 0L }
+            val byDate = week.associateBy { date(it.timestamp) }
+            val samples = dates.map { day ->
+                val sample = byDate[day]
+                if (stats.followersKnown && day == date(stats.syncedAt) &&
+                    (sample == null || sample.estimated || !sample.followersKnown || stats.syncedAt >= sample.timestamp)) {
+                    HistorySample(AppLocales.formatDate(stats.syncedAt), stats.followersCount, 0, 0, 0, stats.syncedAt)
+                } else sample
             }
-            findViewById<TextView>(R.id.followers_value).apply {
-                text = if (stats.followersKnown) fullCount(stats.followersCount) else "--"
-                typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 700)
-            }
-            val delta = renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }
-            findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_delta).apply {
-                text = delta?.let { activity.getString(R.string.followers_net_today, TwidgetStore.signedNumber(it)) }
-                    ?: activity.getString(R.string.comparison_pending)
-                contentDescription = text
-                setTextColor(activity.getColor(when {
-                    delta == null || delta == 0L -> R.color.oneui_text_secondary
-                    delta < 0 -> R.color.metric_red
-                    else -> R.color.dashboard_count_delta
-                }))
-            }
-            contentDescription = listOf(activity.getString(R.string.followers),
-                findViewById<TextView>(R.id.followers_value).text, findViewById<TextView>(R.id.followers_delta).contentDescription).joinToString(". ")
-            if (TwidgetStore.settings(activity).shareHistory && stats.isPrivate != true) {
-                com.tjg.twidget.bridge.FollowerLossStore.latest(activity, stats.userId)?.takeIf { it.lost > 0 }?.let { loss ->
-                    val range = android.text.format.DateUtils.formatDateRange(activity, loss.from, loss.to,
-                        android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
-                    val detail = activity.getString(R.string.followers_observed_losses, "≈${fullCount(loss.lost)}", range)
-                    setTag(R.id.dashboard_stat_detail_expanded, "${findViewById<TextView>(R.id.followers_delta).text}\n$detail")
-                    contentDescription = "$contentDescription. $detail"
-                }
-            }
-            findViewById<MetricChartView>(R.id.followers_chart).apply {
-                compactCardInsets = true
-                setData(week) { it.followers }
-                val movements = activity.importedAnalytics.associateBy { it.date }
-                val observed = if (TwidgetStore.settings(activity).shareHistory && stats.isPrivate != true)
-                    com.tjg.twidget.bridge.FollowerLossStore.dailyObservations(
-                        com.tjg.twidget.bridge.FollowerLossStore.all(activity, stats.userId), java.time.ZoneId.systemDefault(), System.currentTimeMillis())
-                    else emptyMap()
-                val dates = week.map { java.time.Instant.ofEpochMilli(it.timestamp).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
-                setUnfollowSeries(dates.map { date -> movements[date]?.unfollows ?: observed[date]?.lost }, dates.map { date ->
-                    observed[date]?.takeIf { movements[date] == null }?.let { loss ->
-                        val range = android.text.format.DateUtils.formatDateRange(activity, loss.from, loss.to,
-                            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
-                        activity.getString(R.string.followers_observed_losses, "≈${fullCount(loss.lost)}", range)
-                    }
-                })
-                setAverageSeries(AccountAverageSeries.values(history, week, { it.followers },
-                    allowSparseHistory = history.any { it.imported }))
-                if (METRIC_HISTORY_DRILL_DOWN_ENABLED) onChartTapListener = {
-                    if (!editModeController.editMode) activity.startActivity(MetricChartActivity.intent(activity, account, "followers"))
-                }
+            frame.bind(
+                samples, dates, losses, ranges, detail, delta,
+                if (stats.followersKnown) fullCount(stats.followersCount) else "--",
+            )
+            if (METRIC_HISTORY_DRILL_DOWN_ENABLED) chart.onChartTapListener = {
+                if (!editModeController.editMode) activity.startActivity(MetricChartActivity.intent(activity, account, "followers"))
             }
         }
+        contentDescription = listOf(title.contentDescription ?: title.text, count.text, detail.text)
+            .filter { it.isNotEmpty() }.joinToString(". ")
+    }
 
     private fun createChartCard(
         card: DashboardCardType,

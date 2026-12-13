@@ -16,6 +16,10 @@
     <color name="oneui_text_secondary">#848487</color>
     <!-- SESL's primary role is replaced by Samsung's wallpaper palette when
          the theming metadata declared by the app is active. -->
+    <!-- Brand colours stay blue even when the system accent changes. -->
+    <color name="twidget_blue">#387AFF</color>
+    <color name="chart_loss_start">#FFB6AE</color>
+    <color name="chart_blue_end">#85A3DE</color>
     <color name="oneui_accent">@color/sesl_primary_color_light</color>
     <color name="top_followers_skeleton">#f3f3f5</color>
     <color name="schedule_ready">#E65B17</color>

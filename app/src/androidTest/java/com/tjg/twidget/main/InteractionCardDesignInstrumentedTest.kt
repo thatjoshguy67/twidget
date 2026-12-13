@@ -210,14 +210,14 @@ class InteractionCardDesignInstrumentedTest {
         }
     }
 
-    @Test fun recycledCardsCanRebindAcrossLayouts() {
+    @Test fun recycledCardsCanRebindAcrossLayouts() = withDashboardTestLayout {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val wrapper = activity.dashboardBinder.createRecyclerCard(DashboardCardType.FOLLOWERS).apply {
                     layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, activity.dp(160))
                 }
                 repeat(3) {
-                    for (type in listOf(DashboardCardType.FOLLOWERS, DashboardCardType.ENGAGEMENT_RATE,
+                    for (type in listOf(DashboardCardType.FOLLOWERS, DashboardCardType.UNFOLLOWS, DashboardCardType.ENGAGEMENT_RATE,
                         DashboardCardType.POST_RATE, DashboardCardType.FOLLOWING, DashboardCardType.MILESTONE)) {
                         activity.dashboardBinder.bindRecyclerCard(wrapper, type, refreshContent = true)
                     }
@@ -228,14 +228,13 @@ class InteractionCardDesignInstrumentedTest {
         }
     }
 
-    @Test fun expandedPostRateUsesTheSharedGraphShell() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+    @Test fun expandedPostRateUsesTheSharedGraphShell() = withDashboardTestLayout { context ->
         val previous = com.tjg.twidget.data.TwidgetStore.isDashboardCardExpanded(context, "post_rate")
         try {
             com.tjg.twidget.data.TwidgetStore.setDashboardCardExpanded(context, "post_rate", true)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
-                    for (type in listOf(DashboardCardType.POST_RATE, DashboardCardType.FOLLOWERS)) {
+                    val type = DashboardCardType.POST_RATE
                     val card = activity.dashboardBinder.createRecyclerCard(type)
                     assertTrue("Expanded rate has the shared graph summary", card.findViewById<View>(com.tjg.twidget.R.id.dashboard_stat_header) != null)
                     assertTrue("Expanded rate uses the shared chart", card.findViewById<View>(com.tjg.twidget.R.id.dashboard_stat_context) != null)
@@ -249,15 +248,6 @@ class InteractionCardDesignInstrumentedTest {
                     val label = card.findViewById<TextView>(com.tjg.twidget.R.id.metric_label)
                     org.junit.Assert.assertEquals("Expanded title is left aligned", android.view.Gravity.START,
                         (label.parent as android.widget.LinearLayout).gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
-                    if (type == DashboardCardType.FOLLOWERS) {
-                        card.findViewById<com.tjg.twidget.ui.MetricChartView>(com.tjg.twidget.R.id.followers_chart)
-                            .setUnfollowSeries(listOf(3L, 5L, 2L, 4L, 0L, null, 8L))
-                        val fixture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                        card.draw(Canvas(fixture))
-                        File(activity.filesDir, "shared-unfollows.png").outputStream().use { fixture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                        fixture.recycle()
-                    }
-                    }
                 }
             }
         } finally {

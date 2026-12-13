@@ -221,6 +221,7 @@ object TwidgetStore {
         "best_post_card",
         "worst_post_card",
     )
+    val AVAILABLE_DASHBOARD_CARDS = DEFAULT_DASHBOARD_CARDS + "unfollows"
     const val LOGO_X = "x"
     const val LOGO_TWITTER = "twitter"
 
@@ -811,14 +812,15 @@ object TwidgetStore {
         val saved = prefs(context).getString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), null)?.let { encoded ->
             runCatching { JSONArray(encoded).let { array -> List(array.length()) { array.getString(it) } } }.getOrNull()
         }
+        val resolved = resolveDashboardCards(saved ?: DEFAULT_DASHBOARD_CARDS, AVAILABLE_DASHBOARD_CARDS)
         val migrationKey = dashboardProfileKey(context, "dashboard_interactions_v1", username)
         if (!prefs(context).getBoolean(migrationKey, false)) {
-            val migrated = addInteractionDashboardCards(resolveDashboardCards(saved, DEFAULT_DASHBOARD_CARDS))
+            val migrated = addInteractionDashboardCards(resolved)
             prefs(context).edit().putString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), JSONArray(migrated).toString())
                 .putBoolean(migrationKey, true).apply()
             return migrated
         }
-        return resolveDashboardCards(saved, DEFAULT_DASHBOARD_CARDS)
+        return resolved
     }
 
     @Synchronized
@@ -830,7 +832,7 @@ object TwidgetStore {
     @Synchronized
     fun setDashboardCardExpanded(context: Context, cardId: String, expanded: Boolean,
         username: String = settings(context).username) {
-        if (cardId !in DEFAULT_DASHBOARD_CARDS) return
+        if (cardId !in AVAILABLE_DASHBOARD_CARDS) return
         ensureDashboardProfile(context, username)
         val key = dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username)
         val cards = expandedDashboardCards(context, key).toMutableSet()
@@ -853,7 +855,7 @@ object TwidgetStore {
     @Synchronized
     fun saveDashboardCards(context: Context, cards: List<String>, username: String = settings(context).username) {
         ensureDashboardProfile(context, username)
-        val clean = cards.filter { it in DEFAULT_DASHBOARD_CARDS }.distinct()
+        val clean = cards.filter { it in AVAILABLE_DASHBOARD_CARDS }.distinct()
         prefs(context).edit().putString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), JSONArray(clean).toString())
             .putBoolean(dashboardProfileKey(context, "dashboard_interactions_v1", username), true).apply()
     }

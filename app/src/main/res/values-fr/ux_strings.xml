@@ -22,6 +22,7 @@
     <string name="mix_tiny">&lt;1%</string>
     <string name="ratio_compact">%1$s · %2$s∶1</string>
     <string name="comparison_title">%1$s · %2$s</string>
+    <string name="unfollows">Désabonnements</string>
     <string name="no_daily_losses">Pertes quotidiennes inconnues</string>
     <string name="peak_losses">Max. %1$s/j</string>
     <string name="likes_sample">%1$s J’aime sur %2$s publications</string>

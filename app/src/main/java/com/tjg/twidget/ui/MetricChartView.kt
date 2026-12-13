@@ -110,25 +110,35 @@ class MetricChartView @JvmOverloads constructor(
     private var known: List<Boolean> = emptyList()
     internal var zeroBasedScale: Boolean = false
     private var averageValues: List<Long> = emptyList()
-    private var unfollowValues: List<Long?> = emptyList()
-    private var unfollowDescriptions: List<String?> = emptyList()
+    private var trend: FollowerTrendPlot? = null
 
-    private fun lossDescription(index: Int): String = unfollowDescriptions.getOrNull(index)
-        ?: unfollowValues.getOrNull(index)?.let { context.getString(R.string.chart_unfollows, numberFormat.format(it)) }
-        ?: context.getString(R.string.no_daily_losses)
+    internal var calloutHeight = 0
+    internal var onDaySelected: ((Int) -> Unit)? = null
 
-    fun setUnfollowSeries(values: List<Long?>, descriptions: List<String?> = emptyList()) {
-        unfollowValues = values.takeIf { it.size == this.values.size } ?: emptyList()
-        unfollowDescriptions = descriptions.takeIf { it.size == this.values.size } ?: emptyList()
-        contentDescription = labels.indices.joinToString(". ") { index ->
-            "${labels[index]}: ${numberFormat.format(this.values[index])}" + if (unfollowValues.any { it != null }) ". ${lossDescription(index)}" else ""
-        }
+    internal fun setTrend(days: List<FollowerTrendPlot.Day>, losses: Boolean) {
+        resetSelection(days.size)
+        trend = FollowerTrendPlot(context, days, losses) { top, bottom ->
+            seriesGradient(top, bottom, compact = true, accent = context.getColor(R.color.twidget_blue))
+        }.also { contentDescription = it.description }
+    }
+
+    private fun resetSelection(size: Int) {
+        finishScrub()
+        onDaySelected = null
+        if (trend != null) contentDescription = null
+        trend = null
+        barHitBounds.clear()
+        repeat(size) { barHitBounds += RectF() }
+        removeCallbacks(hideTooltipRunnable)
+        activeIndex = -1
         invalidate()
     }
-    private var barGradient: LinearGradient? = null
-    private var barGradientTop = Float.NaN
-    private var barGradientBottom = Float.NaN
-    private var barGradientCompact = false
+
+    private var seriesGradient: LinearGradient? = null
+    private var seriesGradientTop = Float.NaN
+    private var seriesGradientBottom = Float.NaN
+    private var seriesGradientCompact = false
+    private var seriesGradientAccent = 0
     private var activeIndex = -1
     private val hideTooltipRunnable = Runnable { clearActiveBar() }
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -140,6 +150,7 @@ class MetricChartView @JvmOverloads constructor(
     private var downX = 0f
     private var downY = 0f
     private var touchMoved = false
+    private var scrubbing = false
     var onChartTapListener: (() -> Unit)? = null
     /** Standalone dashboard graphs already receive their outer inset from the card. */
     var compactCardInsets: Boolean = false
@@ -165,13 +176,7 @@ class MetricChartView @JvmOverloads constructor(
         estimated = samples.map(HistorySample::estimated)
         values = samples.map(selector)
         averageValues = emptyList()
-        unfollowValues = emptyList()
-        unfollowDescriptions = emptyList()
-        barHitBounds.clear()
-        repeat(labels.size) { barHitBounds += RectF() }
-        removeCallbacks(hideTooltipRunnable)
-        activeIndex = -1
-        invalidate()
+        resetSelection(labels.size)
     }
 
     /**
@@ -190,13 +195,7 @@ class MetricChartView @JvmOverloads constructor(
         estimated = List(points.size) { false }
         values = points.map(ImportedChartPoint::value)
         averageValues = emptyList()
-        unfollowValues = emptyList()
-        unfollowDescriptions = emptyList()
-        barHitBounds.clear()
-        repeat(labels.size) { barHitBounds += RectF() }
-        removeCallbacks(hideTooltipRunnable)
-        activeIndex = -1
-        invalidate()
+        resetSelection(labels.size)
     }
 
     /** Keep absent days visible as unknown slots, never as zero observations. */
@@ -218,25 +217,30 @@ class MetricChartView @JvmOverloads constructor(
         return glyphHeight + 6f * density
     }
 
-    private fun barGradient(top: Float, bottom: Float): LinearGradient {
-        val previous = barGradient
-        if (previous != null && top == barGradientTop && bottom == barGradientBottom &&
-            compactCardInsets == barGradientCompact) return previous
-        val accent = context.getColor(R.color.oneui_accent)
-        val bottomColor = if (compactCardInsets) 0xff85a3de.toInt() else ColorUtils.blendARGB(accent, Color.WHITE, .35f)
+    private fun seriesGradient(
+        top: Float, bottom: Float, compact: Boolean, accent: Int = context.getColor(R.color.oneui_accent),
+    ): LinearGradient {
+        val previous = seriesGradient
+        if (previous != null && top == seriesGradientTop && bottom == seriesGradientBottom &&
+            compact == seriesGradientCompact && accent == seriesGradientAccent) return previous
+        val bottomColor = if (compact) context.getColor(R.color.chart_blue_end) else ColorUtils.blendARGB(accent, Color.WHITE, .35f)
         return LinearGradient(0f, top, 0f, bottom, accent, bottomColor, Shader.TileMode.CLAMP).also {
-            barGradient = it
-            barGradientTop = top
-            barGradientBottom = bottom
-            barGradientCompact = compactCardInsets
+            seriesGradient = it
+            seriesGradientTop = top
+            seriesGradientBottom = bottom
+            seriesGradientCompact = compact
+            seriesGradientAccent = accent
         }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (labels.isEmpty()) return
-
         val density = resources.displayMetrics.density
+        trend?.let { plot ->
+            plot.draw(canvas, width, height, plotRect, barHitBounds, activeIndex, calloutHeight)
+            return
+        }
+        if (labels.isEmpty()) return
         val narrow = graphOnlyLayout || (compactCardInsets && width / resources.displayMetrics.density < 190f)
         axisLabelPaint.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
             (if (compactCardInsets) 12f else 14f) * (if (compactCardInsets) cardDesignScale else 1f), resources.displayMetrics)
@@ -247,10 +251,7 @@ class MetricChartView @JvmOverloads constructor(
         val top = if (compactCardInsets) 0f else 12f * density
         val bottomLabels = bottomLabelSpace(density)
         val chartBottom = height - bottomLabels
-        val maxUnfollows = unfollowValues.filterNotNull().maxOrNull() ?: 0L
-        val hasUnfollows = maxUnfollows > 0L
-        val upperBottom = if (hasUnfollows) top + (chartBottom - top) * .78f else chartBottom
-        val (seriesTop, seriesBottom) = MetricChartScale.insetPlot(top, upperBottom, 4f * density)
+        val (seriesTop, seriesBottom) = MetricChartScale.insetPlot(top, chartBottom, 4f * density)
         val chartHeight = seriesBottom - seriesTop
         if (chartHeight <= 0f) return
         // The numbered axis belongs to the current week's bars. Including the
@@ -263,12 +264,9 @@ class MetricChartView @JvmOverloads constructor(
         val fullAxisLabels = MetricChartScale.axisLabels(scaleMin, scaleMax)
         val axisLabels = if (compactCardInsets && fullAxisLabels.distinct().size < fullAxisLabels.size)
             MetricChartScale.axisLabels(scaleMin, scaleMax, 3).distinct() else fullAxisLabels
-        val lossAxisLabel = if (hasUnfollows)
-            context.getString(R.string.peak_losses, numberFormat.format(maxUnfollows))
-        else null
         // Reserve a real gutter after the widest formatted Y label. A fixed
         // plot origin collapses this gap as soon as values gain commas/digits.
-        val axisWidth = maxOf(axisLabels.maxOf(axisLabelPaint::measureText), lossAxisLabel?.let(axisLabelPaint::measureText) ?: 0f)
+        val axisWidth = axisLabels.maxOf(axisLabelPaint::measureText)
         val gutter = (if (narrow) 6f else if (compactCardInsets) 10f else 8f) * density
         val left = labelInset + axisWidth + gutter
         val widthAvailable = width - left - right
@@ -353,7 +351,7 @@ class MetricChartView @JvmOverloads constructor(
             canvas.drawPath(linePath, linePaint)
         }
 
-        barPaint.shader = barGradient(seriesTop, seriesBottom)
+        barPaint.shader = seriesGradient(seriesTop, seriesBottom, compactCardInsets)
 
         labels.forEachIndexed { index, _ ->
             val value = values[index]
@@ -379,53 +377,12 @@ class MetricChartView @JvmOverloads constructor(
             // Estimated (interpolated) bars render translucent so real data
             // reads solid at a glance.
             barPaint.alpha = if (estimated[index]) 80 else 255
-            if (hasUnfollows) {
-                val corner = minOf(6f * density, barWidth / 2f)
-                val path = Path().apply {
-                    addRoundRect(barRect, floatArrayOf(barWidth/2f,barWidth/2f,barWidth/2f,barWidth/2f,
-                        corner,corner,corner,corner), Path.Direction.CW)
-                }
-                canvas.drawPath(path, barPaint)
-            } else canvas.drawRoundRect(barRect, barWidth / 2f, barWidth / 2f, barPaint)
+            canvas.drawRoundRect(barRect, barWidth / 2f, barWidth / 2f, barPaint)
             barPaint.alpha = 255
         }
         barPaint.shader = null
-        if (hasUnfollows) {
-            val baseline = upperBottom + 2f * density
-            val lowerBottom = chartBottom - 4f * density
-            val lowerHeight = (lowerBottom - baseline).coerceAtLeast(1f)
-            val maximum = maxUnfollows
-            labels.indices.forEach { index ->
-                val amount = unfollowValues.getOrNull(index)
-                val x = left + index * stride + (barSlot - barWidth) / 2f
-                if (amount == null || amount == 0L) {
-                    val marker = if (amount == null) "–" else numberFormat.format(0)
-                    canvas.drawText(marker, x + (barWidth - axisLabelPaint.measureText(marker)) / 2f,
-                        baseline + lowerHeight / 2f - (axisLabelPaint.ascent() + axisLabelPaint.descent()) / 2, axisLabelPaint)
-                } else {
-                    val end = baseline + lowerHeight * amount / maximum
-                    barPaint.shader = LinearGradient(0f, baseline, 0f, end,
-                        0xfff6bdbd.toInt(), 0xffff3838.toInt(), Shader.TileMode.CLAMP)
-                    barRect.set(x, baseline, x + barWidth, end)
-                    val corner = minOf(6f * density, barWidth / 2f)
-                    val path = Path().apply {
-                        addRoundRect(barRect, floatArrayOf(corner,corner,corner,corner,
-                            barWidth/2f,barWidth/2f,barWidth/2f,barWidth/2f), Path.Direction.CW)
-                    }
-                    barPaint.alpha = if (unfollowDescriptions.getOrNull(index) != null) 170 else 255
-                    canvas.drawPath(path, barPaint)
-                }
-            }
-            barPaint.alpha = 255
-            barPaint.shader = null
-        }
         canvas.restoreToCount(plotCheckpoint)
 
-        if (hasUnfollows) {
-            val label = lossAxisLabel ?: "–"
-            canvas.drawText(label, left - gutter - axisLabelPaint.measureText(label),
-                chartBottom - 4f * density, axisLabelPaint)
-        }
         val axisTextBounds = android.graphics.Rect()
         axisLabels.forEachIndexed { index, label ->
             val y = seriesTop + chartHeight * index / (axisLabels.size - 1).coerceAtLeast(1)
@@ -465,8 +422,7 @@ class MetricChartView @JvmOverloads constructor(
             val x = left + activeIndex * stride + (barSlot - barWidth) / 2f
             drawTooltip(
                 canvas = canvas,
-                label = "$label  ${if (estimated[activeIndex]) "~" else ""}${if (known.getOrElse(activeIndex) { true }) numberFormat.format(value) else "--"}" +
-                    if (unfollowValues.any { it != null }) " · " + lossDescription(activeIndex) else "",
+                label = "$label  ${if (estimated[activeIndex]) "~" else ""}${if (known.getOrElse(activeIndex) { true }) numberFormat.format(value) else "--"}",
                 anchorX = x + barWidth / 2f,
                 anchorY = yFor(value),
                 chartLeft = left,
@@ -485,27 +441,41 @@ class MetricChartView @JvmOverloads constructor(
                 downX = event.x
                 downY = event.y
                 touchMoved = false
+                if (onDaySelected != null) updateActiveBar(event.x, event.y)
                 if (isLongClickable) postDelayed(longPressRunnable, longPressTimeout)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = kotlin.math.abs(event.x - downX)
                 val dy = kotlin.math.abs(event.y - downY)
-                if (dx > touchSlop || dy > touchSlop) {
+                if (!touchMoved && (dx > touchSlop || dy > touchSlop)) {
                     touchMoved = true
                     removeCallbacks(longPressRunnable)
-                    clearActiveBar()
+                    // Only claim a horizontal gesture on the follower line. A vertical
+                    // swipe belongs to the dashboard, even if it later changes direction.
+                    scrubbing = onDaySelected != null && dx > dy && barHitBounds.any { !it.isEmpty }
+                    if (scrubbing) parent?.requestDisallowInterceptTouchEvent(true)
+                    else clearActiveBar()
                 }
+                if (scrubbing) scrubTo(event.x)
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPressRunnable)
+                if (scrubbing) {
+                    scrubTo(event.x)
+                    finishScrub()
+                    postDelayed(hideTooltipRunnable, TOUCH_TOOLTIP_TIMEOUT_MS)
+                    return true
+                }
                 if (!touchMoved) {
-                    val hitBar = barHitBounds.any { it.contains(event.x, event.y) }
-                    if (hitBar) {
-                        updateActiveBar(event.x, event.y, fromTouch = true)
+                    val hit = barHitBounds.indexOfFirst { it.contains(event.x, event.y) }
+                    if (hit >= 0) {
+                        if (onDaySelected != null && activeIndex == hit) TwidgetHaptics.selection(this)
+                        else selectBar(hit, fromTouch = true)
                         postDelayed(hideTooltipRunnable, TOUCH_TOOLTIP_TIMEOUT_MS)
                     } else {
+                        clearActiveBar()
                         onChartTapListener?.invoke()
                     }
                 }
@@ -513,6 +483,7 @@ class MetricChartView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                finishScrub()
                 removeCallbacks(longPressRunnable)
                 clearActiveBar()
                 return true
@@ -542,6 +513,7 @@ class MetricChartView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        finishScrub()
         removeCallbacks(hideTooltipRunnable)
         removeCallbacks(longPressRunnable)
         clearActiveBar()
@@ -550,6 +522,7 @@ class MetricChartView @JvmOverloads constructor(
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         if (visibility != VISIBLE) {
+            finishScrub()
             removeCallbacks(hideTooltipRunnable)
             removeCallbacks(longPressRunnable)
             clearActiveBar()
@@ -557,21 +530,32 @@ class MetricChartView @JvmOverloads constructor(
         super.onWindowVisibilityChanged(visibility)
     }
 
-    private fun updateActiveBar(x: Float, y: Float, fromTouch: Boolean = false) {
-        val nextIndex = barHitBounds.indexOfFirst { it.contains(x, y) }
+    private fun finishScrub() {
+        if (!scrubbing) return
+        scrubbing = false
+        parent?.requestDisallowInterceptTouchEvent(false)
+    }
+
+    // Keep tracking the horizontal position if the finger strays above or below the line.
+    private fun scrubTo(x: Float) {
+        val index = (x * barHitBounds.size / width).toInt().coerceIn(0, barHitBounds.lastIndex)
+        selectBar(index, fromTouch = !barHitBounds[index].isEmpty)
+    }
+
+    private fun updateActiveBar(x: Float, y: Float) {
+        selectBar(barHitBounds.indexOfFirst { it.contains(x, y) })
+    }
+
+    private fun selectBar(nextIndex: Int, fromTouch: Boolean = false) {
         if (nextIndex != activeIndex) {
             activeIndex = nextIndex
+            onDaySelected?.invoke(activeIndex)
             if (fromTouch && nextIndex >= 0) TwidgetHaptics.selection(this)
             invalidate()
         }
     }
 
-    private fun clearActiveBar() {
-        if (activeIndex != -1) {
-            activeIndex = -1
-            invalidate()
-        }
-    }
+    private fun clearActiveBar() = selectBar(-1)
 
     private fun drawTooltip(
         canvas: Canvas,
@@ -621,6 +605,12 @@ class MetricChartView @JvmOverloads constructor(
 }
 
 internal object MetricChartScale {
+    /** Center flat weeks and keep one-follower changes from spanning the full plot. */
+    fun followerFraction(value: Long, low: Long, high: Long): Float {
+        val spread = high - low
+        return .5f + ((high - value) - spread * .5f) / spread.coerceAtLeast(6L)
+    }
+
     /** Weekly totals determine the zoom; older averages must not flatten daily variation. */
     fun primaryAxisBounds(
         primary: List<Long>,

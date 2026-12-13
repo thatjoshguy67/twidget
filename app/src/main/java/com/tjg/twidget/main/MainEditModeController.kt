@@ -203,7 +203,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
         addCardDialog = dialog
         dialog.show { if (addCardDialog === dialog) addCardDialog = null }
     }
-    fun availableDashboardCards(): List<DashboardCardType> = TwidgetStore.DEFAULT_DASHBOARD_CARDS
+    fun availableDashboardCards(): List<DashboardCardType> = TwidgetStore.AVAILABLE_DASHBOARD_CARDS
         .mapNotNull(DashboardCardType::fromId)
         .filter { !it.requiresAnalyticsImport() || hasAnalyticsImport() }
         .filter { it != DashboardCardType.MILESTONE || activity.selectedAccount.equals(TwidgetStore.settings(activity).username, ignoreCase = true) }

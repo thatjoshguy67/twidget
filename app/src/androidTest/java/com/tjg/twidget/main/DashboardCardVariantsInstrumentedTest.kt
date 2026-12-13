@@ -23,28 +23,7 @@ import kotlin.math.roundToInt
 class DashboardCardVariantsInstrumentedTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
-    private fun withLayout(block: (Context) -> Unit) {
-        val context = instrumentation.targetContext
-        val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
-        fun layoutKey(key: String) = key.startsWith("dashboard_") || key == "refresh_on_launch"
-        val saved = prefs.all.filterKeys(::layoutKey)
-        try {
-            prefs.edit().putBoolean("refresh_on_launch", false).commit()
-            TwidgetStore.dashboardCards(context)
-            block(context)
-        } finally {
-            prefs.edit().apply {
-                prefs.all.keys.filter(::layoutKey).forEach(::remove)
-                saved.forEach { (key, value) -> when (value) {
-                    is String -> putString(key, value)
-                    is Boolean -> putBoolean(key, value)
-                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
-                } }
-            }.commit()
-        }
-    }
-
-    @Test fun countVariantsResizePersistAndKeepSharedRowHeight() = withLayout { context ->
+    @Test fun countVariantsResizePersistAndKeepSharedRowHeight() = withDashboardTestLayout { context ->
         TwidgetStore.saveDashboardCards(context, listOf("followers", "follower_count", "follower_ratio", "daily_streak"))
         TwidgetStore.setDashboardCardExpanded(context, "follower_count", false)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -52,7 +31,7 @@ class DashboardCardVariantsInstrumentedTest {
             scenario.onActivity { activity ->
                 val graph = card(activity, "followers")
                 assertNotNull(graph.findViewById<View>(R.id.followers_chart))
-                assertNotNull("The revised graph has the Health-style side count", graph.findViewById<View>(R.id.followers_value))
+                assertNotNull("The revised graph retains its total", graph.findViewById<View>(R.id.followers_value))
                 assertEquals(1, card(activity, "follower_count").getTag(R.id.dashboard_card_span))
                 activity.editModeController.setEditMode(true)
                 activity.editModeController.resizeDashboardCard(DashboardCardType.FOLLOWER_COUNT)
@@ -81,44 +60,28 @@ class DashboardCardVariantsInstrumentedTest {
         }
     }
 
-    @Test fun allGraphCardsShareTheUpdatedFollowerLayout() = withLayout { context ->
-        TwidgetStore.saveDashboardCards(context, listOf("milestone", "followers", "following", "posts", "likes", "follower_count"))
-        TwidgetStore.setDashboardCardExpanded(context, "follower_count", false)
+    @Test fun unfollowsIsOptionalAndBothTrendsUseTheFullWidth() = withDashboardTestLayout { context ->
+        TwidgetStore.resetDashboardCards(context)
+        assertFalse("unfollows" in TwidgetStore.dashboardCards(context))
+        val selected = listOf("followers", "unfollows")
+        TwidgetStore.saveDashboardCards(context, selected)
+        assertEquals(selected, TwidgetStore.dashboardCards(context))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
-                val bindings = listOf(
-                    Triple("followers", R.id.followers_value, R.id.followers_chart),
-                    Triple("following", R.id.following_value, R.id.following_chart),
-                    Triple("posts", R.id.posts_value, R.id.posts_chart),
-                    Triple("likes", R.id.likes_value, R.id.likes_chart),
-                )
-                val reference = card(activity, "followers")
-                val referenceChart = reference.findViewById<View>(R.id.followers_chart)
-                for ((id, valueId, chartId) in bindings) {
+                for (id in selected) {
                     val tile = card(activity, id)
-                    val chart = tile.findViewById<com.tjg.twidget.ui.MetricChartView>(chartId)
-                    val value = tile.findViewById<TextView>(valueId)
-                    val label = tile.findViewById<TextView>(R.id.metric_label)
-                    assertEquals("All graph cards share their grid size", reference.width to reference.height, tile.width to tile.height)
-                    assertEquals("All charts have identical native bounds", referenceChart.left to referenceChart.width, chart.left to chart.width)
-                    assertTrue("All graphs use the updated plot insets", chart.compactCardInsets)
-                    if (tile.width / activity.resources.displayMetrics.density < 340f) {
-                        assertEquals(View.GONE, tile.findViewById<View>(R.id.dashboard_graph_summary).visibility)
-                        val heading = tile.findViewById<TextView>(R.id.dashboard_graph_heading)
-                        assertTrue("Small graph retains its metric heading", heading.visibility == View.VISIBLE && heading.text.isNotBlank())
-                    } else {
-                        assertTrue("The metric name remains beneath the total", value.bottom <= label.top)
-                        assertTrue("The complete value fits", value.layout.getEllipsisCount(0) == 0)
-                    }
+                    val root = tile.findViewById<View>(R.id.follower_trend_card)
+                    val chart = root.findViewById<View>(R.id.followers_chart)
+                    assertEquals(root.width - root.paddingStart - root.paddingEnd, chart.width)
+                    assertTrue(chart.height > root.height / 2)
+                    assertTrue(root.findViewById<TextView>(R.id.metric_label).text.isNotBlank())
                 }
             }
-            InstrumentationRegistry.getArguments().getString("dashboard_visual_pause_ms")?.toLongOrNull()
-                ?.coerceIn(0, 30_000)?.takeIf { it > 0 }?.let(SystemClock::sleep)
         }
     }
 
-    @Test fun tweetPreviewGivesTextPriorityAndRestoresMediaAtWiderWidths() = withLayout { _ ->
+    @Test fun tweetPreviewGivesTextPriorityAndRestoresMediaAtWiderWidths() = withDashboardTestLayout { _ ->
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val previous = activity.analytics
@@ -207,7 +170,7 @@ class DashboardCardVariantsInstrumentedTest {
         }
     }
 
-    @Test fun tweetMediaShadowFadesIntoCardPaddingInBothThemes() = withLayout { context ->
+    @Test fun tweetMediaShadowFadesIntoCardPaddingInBothThemes() = withDashboardTestLayout { context ->
         val originalMode = com.tjg.twidget.ui.AppAppearance.mode(context)
         try {
             for (mode in listOf(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO,
@@ -287,7 +250,7 @@ class DashboardCardVariantsInstrumentedTest {
         }
     }
 
-    @Test fun catalogueGroupsBothCountSizesAndAddsTheChosenSize() = withLayout { context ->
+    @Test fun catalogueGroupsBothCountSizesAndAddsTheChosenSize() = withDashboardTestLayout { context ->
         TwidgetStore.saveDashboardCards(context, listOf("followers", "daily_streak"))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             instrumentation.waitForIdleSync()
@@ -317,7 +280,7 @@ class DashboardCardVariantsInstrumentedTest {
         }
     }
 
-    @Test fun profileLayoutsAndSizesStayIndependent() = withLayout { context ->
+    @Test fun profileLayoutsAndSizesStayIndependent() = withDashboardTestLayout { context ->
         val first = listOf("followers", "follower_count", "follower_ratio")
         val second = listOf("daily_streak", "avg_views")
         TwidgetStore.saveDashboardCards(context, first, "layout_profile_a")
@@ -351,7 +314,7 @@ class DashboardCardVariantsInstrumentedTest {
         }
     }
 
-    @Test fun loadedFollowerAvatarsKeepTheirFullCircularCropAfterRemeasure() = withLayout { context ->
+    @Test fun loadedFollowerAvatarsKeepTheirFullCircularCropAfterRemeasure() = withDashboardTestLayout { context ->
         val account = TwidgetStore.accounts(context).first()
         org.junit.Assume.assumeTrue(com.tjg.twidget.followers.TopFollowersStore.read(context, account).top.isNotEmpty())
         TwidgetStore.saveDashboardCards(context, listOf("followers", "follower_count", "top_followers"), account)
@@ -395,4 +358,27 @@ class DashboardCardVariantsInstrumentedTest {
     private fun windows(): List<View> = WindowInspector.getGlobalWindowViews().flatMap(::descendants)
     private fun descendants(view: View): List<View> = listOf(view) + if (view is ViewGroup)
         (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
+}
+
+internal fun withDashboardTestLayout(block: (Context) -> Unit) {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
+    fun layoutKey(key: String) = key.startsWith("dashboard_") || key in setOf("refresh_on_launch", "username", "onboarded")
+    val saved = prefs.all.filterKeys(::layoutKey)
+    try {
+        prefs.edit().putBoolean("refresh_on_launch", false).putBoolean("onboarded", true).apply {
+            if (TwidgetStore.accounts(context).isEmpty()) putString("username", "dashboard_fixture")
+        }.commit()
+        TwidgetStore.dashboardCards(context)
+        block(context)
+    } finally {
+        prefs.edit().apply {
+            prefs.all.keys.filter(::layoutKey).forEach(::remove)
+            saved.forEach { (key, value) -> when (value) {
+                is String -> putString(key, value)
+                is Boolean -> putBoolean(key, value)
+                is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+            } }
+        }.commit()
+    }
 }

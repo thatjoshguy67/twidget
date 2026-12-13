@@ -4,6 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MetricChartScaleTest {
+    @Test fun followerTrendKeepsSmallChangesInContext() {
+        assertEquals(.5f, MetricChartScale.followerFraction(8084, 8084, 8084), .001f)
+        assertEquals(0f, MetricChartScale.followerFraction(8093, 8084, 8093), .001f)
+        assertEquals(1f, MetricChartScale.followerFraction(8084, 8084, 8093), .001f)
+        assertEquals(.5f + 1f / 12, MetricChartScale.followerFraction(0, 0, 1), .001f)
+    }
+
     @Test fun expandedDailyChartsUseAZeroBaselineAndRetainNegativeNetDays() {
         assertEquals(0L to 60L, MetricChartScale.zeroBasedBounds(listOf(8, 32, 14)))
         assertEquals(-20L to 40L, MetricChartScale.zeroBasedBounds(listOf(-8, 32, 14)))

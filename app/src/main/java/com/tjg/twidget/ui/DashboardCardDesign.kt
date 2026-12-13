@@ -26,9 +26,10 @@ internal object DashboardCardDesign {
     fun apply(root: View, heightPx: Int, widthPx: Int = root.width) {
         if (heightPx <= 0) return
         val density = root.resources.displayMetrics.density
-        val scale = heightPx / (214f * density)
+        val nativeTrend = root.id == R.id.follower_trend_card
+        val scale = if (nativeTrend) 1f else heightPx / (214f * density)
         val nativeStatSpacing = root.findViewById<View>(R.id.dashboard_stat_header) != null
-        val nativeEditorialSpacing = root is FollowerCountCardView || root.findViewById<View>(R.id.dashboard_count_footer) != null
+        val nativeEditorialSpacing = nativeTrend || root is FollowerCountCardView || root.findViewById<View>(R.id.dashboard_count_footer) != null
         val nativeListSpacing = root.getTag(R.id.dashboard_list_card) == true
         val nativeBriefSpacing = root is BriefDashboardCardLayout
         val nativePostSpacing = root.findViewById<View>(R.id.dashboard_post_heading) != null

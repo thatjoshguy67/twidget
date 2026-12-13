@@ -233,47 +233,6 @@ class DashboardCardRenderingInstrumentedTest {
                     val nativeLabel = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, context.resources.displayMetrics)
                     assertTrue("Labels retain their readable native size", kotlin.math.abs(label.textSize - nativeLabel) < 1f)
                 }
-                val graph = LayoutInflater.from(context).inflate(R.layout.metric_card_followers, null, false)
-                graph.findViewById<TextView>(R.id.followers_value).apply {
-                    text = "7,671"
-                    typeface = TwidgetFonts.forApp(context, 700)
-                }
-                graph.findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_delta).apply {
-                    text = "+21"; configure(24f, 60)
-                }
-                graph.findViewById<com.tjg.twidget.ui.MetricChartView>(R.id.followers_chart).apply {
-                    compactCardInsets = true
-                    setSeries(listOf(38L, 54L, 44L, 56L, 34L, 68L, 100L).mapIndexed { index, value ->
-                        com.tjg.twidget.analytics.ImportedChartPoint("Jun ${24 + index}", value)
-                    })
-                    setAverageSeries(listOf(50L, 40L, 48L, 52L, 60L, 58L, 72L))
-                }
-                TwidgetFonts.applyTo(graph)
-                render(graph, (392 * density).toInt(), (156 * density).toInt(),
-                    File(context.filesDir, "graph-$night.png"))
-                for (id in listOf(R.id.metric_label, R.id.followers_value, R.id.followers_delta)) {
-                    assertTrue("The landscape summary stays left aligned",
-                        graph.findViewById<TextView>(id).gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START)
-                }
-                assertTrue("Landscape count uses exactly 700 weight without synthetic bold",
-                    graph.findViewById<TextView>(R.id.followers_value).let { it.typeface.weight == 700 && !it.paint.isFakeBoldText })
-                val change = graph.findViewById<TextView>(R.id.followers_delta)
-                val total = graph.findViewById<TextView>(R.id.followers_value)
-                val metric = graph.findViewById<TextView>(R.id.metric_label)
-                val wideSummary = graph.findViewById<View>(R.id.dashboard_graph_summary)
-                assertTrue("Wide graphs read change, total, metric", change.bottom <= total.top && total.bottom <= metric.top)
-                assertTrue("The left-aligned summary is centred vertically as one group",
-                    kotlin.math.abs(change.top + metric.bottom - wideSummary.height) < 3 * density)
-                render(graph, (284 * density).toInt(), height, File(context.filesDir, "graph-portrait-$night.png"))
-                val summary = graph.findViewById<View>(R.id.dashboard_graph_summary)
-                assertTrue("Portrait graph gives the stats column's space to the plot", summary.visibility == View.GONE)
-                val graphHeading = graph.findViewById<TextView>(R.id.dashboard_graph_heading)
-                assertTrue("The compact graph keeps its metric heading", graphHeading.visibility == View.VISIBLE && graphHeading.text.isNotBlank())
-                assertTrue("Graph headings are centred when no subpage action is available",
-                    graphHeading.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.CENTER_HORIZONTAL)
-                TwidgetFonts.applyTo(graph)
-                assertTypefaceMatches(graphHeading, TwidgetFonts.forApp(context, 700))
-                assertTrue("The compact chart uses the available width", graph.findViewById<View>(R.id.followers_chart).width > 250 * density)
                 for (span in 1..2) {
                     val counter = FollowerCountCard.create(context,
                         com.tjg.twidget.data.ProfileStats("That Josh Guy", "mock", 7671, 1265, 12, 500), 21, span)

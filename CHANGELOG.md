@@ -11,7 +11,8 @@ Beta 2 makes your stats easier to read, gives you more control over widgets and 
 ### Dashboard and charts
 
 - Likes are now purple in Engagement Mix, leaving red for unfollows. Even a single repost gets a rounded segment. Shares below 1% are labelled **<1%**, with exact counts beside the chart and no total in the centre.
-- The Followers card separates today’s net change from estimated losses and shows the dates those losses cover.
+- The **Followers** card now shows the past week as a blue line with a soft gradient underneath. Tap or slide across the chart to see your follower count for each day.
+- Add the new **Unfollows** card in Edit Mode to see daily losses. Tap or slide across the bars to check the figures. Estimates show the dates they cover, and striped gaps mark days with no data.
 - New labels distinguish replies you sent from replies you received. The likes per post card also shows how many posts went into the average.
 - Fixed cards jumping when you switched layouts mid-animation and the card drawer getting in the way of editing.
 

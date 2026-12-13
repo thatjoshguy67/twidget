@@ -22,6 +22,7 @@
     <string name="mix_tiny">&lt;1%</string>
     <string name="ratio_compact">%1$s · %2$s∶1</string>
     <string name="comparison_title">%1$s · %2$s</string>
+    <string name="unfollows">Bỏ theo dõi</string>
     <string name="no_daily_losses">Chưa có dữ liệu mất người theo dõi theo ngày</string>
     <string name="peak_losses">Đỉnh %1$s/ngày</string>
     <string name="likes_sample">%1$s lượt thích trên %2$s bài</string>

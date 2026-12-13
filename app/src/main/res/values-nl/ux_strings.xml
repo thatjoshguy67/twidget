@@ -22,6 +22,7 @@
     <string name="mix_tiny">&lt;1%</string>
     <string name="ratio_compact">%1$s · %2$s∶1</string>
     <string name="comparison_title">%1$s · %2$s</string>
+    <string name="unfollows">Ontvolgingen</string>
     <string name="no_daily_losses">Geen dagelijkse verliesgegevens</string>
     <string name="peak_losses">Piek %1$s/dag</string>
     <string name="likes_sample">%1$s likes op %2$s berichten</string>

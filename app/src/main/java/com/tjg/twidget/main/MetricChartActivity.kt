@@ -52,6 +52,7 @@ class MetricChartActivity : FoldablePopOverActivity() {
         applyEdgeToEdgeInsets(root)
 
         chartView = findViewById(R.id.metric_chart_view)
+        DashboardCardType.fromId(metricId)?.let { chartView.seriesColor = getColor(it.trendColor) }
         valueView = findViewById(R.id.metric_chart_value)
         deltaView = findViewById(R.id.metric_chart_delta)
         subtitleView = findViewById(R.id.metric_chart_subtitle)

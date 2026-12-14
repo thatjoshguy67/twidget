@@ -9,13 +9,24 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import androidx.core.graphics.ColorUtils
 import com.tjg.twidget.R
+import kotlin.math.roundToInt
 
 internal fun followerCalloutColor(accent: Int) = ColorUtils.blendARGB(accent, Color.WHITE, .58f)
+
+internal fun Context.seriesGradientEnd(accent: Int) =
+    if (accent == getColor(R.color.twidget_blue)) getColor(R.color.chart_blue_end)
+    else ColorUtils.blendARGB(accent, Color.WHITE, .23f)
+
+internal fun Context.trendCallout(accent: Int, end: Int = seriesGradientEnd(accent)) =
+    GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+        followerCalloutColor(accent), followerCalloutColor(end),
+    )).apply { cornerRadius = 32f * resources.displayMetrics.density }
 
 /** A weekly total is a continuous trend. Losses are discrete observations, with a zero baseline. */
 internal class FollowerTrendPlot(
@@ -24,12 +35,12 @@ internal class FollowerTrendPlot(
     private val losses: Boolean,
     private val sidePanel: Boolean,
     private val zeroBased: Boolean,
+    private val accent: Int,
     private val gradient: (Float, Float) -> Shader,
 ) {
     data class Day(val label: String, val value: Long?, val estimated: Boolean, val tooltip: String, val amount: String = "")
 
     private val density = context.resources.displayMetrics.density
-    private val accent = context.getColor(if (losses) R.color.metric_red else R.color.twidget_blue)
     private val background = context.getColor(R.color.oneui_card_bg)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.oneui_text_secondary)
@@ -41,6 +52,7 @@ internal class FollowerTrendPlot(
         strokeJoin = Paint.Join.ROUND
     }
     private val trendPaint = Paint(paint).apply { strokeWidth = (if (sidePanel) 2.75f else 3.25f) * density }
+    private val bubbleBackground = if (sidePanel) context.trendCallout(accent) else null
     private val bubbleText = if (sidePanel) TextPaint(text).apply {
         color = Color.BLACK
         typeface = TwidgetFonts.forApp(context, 700)
@@ -55,7 +67,26 @@ internal class FollowerTrendPlot(
     private val empty = context.getString(if (losses) R.string.no_daily_losses else R.string.comparison_pending)
     private val low = days.minOfOrNull { it.value ?: Long.MAX_VALUE } ?: 0L
     private val high = days.maxOfOrNull { it.value ?: Long.MIN_VALUE } ?: 0L
+    private val markerRadius = (if (sidePanel) 6f else 8f) * density
     val description = if (latest < 0) empty else days.joinToString(". ") { it.tooltip }
+
+    private fun barHalfWidth(width: Int) = minOf(width * .24f / days.size, 11f * density)
+
+    // Leave just enough room for the endpoint marker or bar, even on a wide foldable.
+    fun pointX(index: Int, width: Int): Float {
+        if (days.size < 2 || index !in days.indices) return width / 2f
+        val inset = if (losses) barHalfWidth(width) else minOf(markerRadius, width / 2f)
+        return inset + (width - 2 * inset) * index / days.lastIndex
+    }
+
+    private fun boundary(index: Int, width: Int) = when (index) {
+        0 -> 0f
+        days.size -> width.toFloat()
+        else -> (pointX(index - 1, width) + pointX(index, width)) / 2
+    }
+
+    fun nearestIndex(x: Float, width: Int) =
+        days.indices.firstOrNull { x < boundary(it + 1, width) } ?: days.lastIndex
 
     fun draw(
         canvas: Canvas, width: Int, height: Int, plot: RectF, hits: List<RectF>, active: Int, calloutHeight: Int,
@@ -73,8 +104,8 @@ internal class FollowerTrendPlot(
         paint.color = ColorUtils.setAlphaComponent(muted, 64)
         canvas.drawLine(plot.left, plot.top, plot.right, plot.top, paint)
         canvas.drawLine(plot.left, plot.bottom, plot.right, plot.bottom, paint)
-        val step = plot.width() / days.size
-        fun x(i: Int) = step * (i + .5f)
+        fun x(i: Int) = pointX(i, width)
+        val step = if (days.size > 1) x(1) - x(0) else 0f
         val firstY = minOf(bubbleHeight + 14f * density, plot.centerY())
         val lastY = maxOf(plot.bottom - 11f * density, firstY)
         fun level(value: Long): Float {
@@ -96,20 +127,22 @@ internal class FollowerTrendPlot(
             canvas.drawLine(plot.left, baseline, plot.right, baseline, paint)
         }
         days.indices.forEach { i ->
+            val leftEdge = boundary(i, width)
+            val rightEdge = boundary(i + 1, width)
             if (days[i].value == null) {
                 hits[i].setEmpty()
                 val saved = canvas.save()
-                canvas.clipRect(i * step, plot.top, (i + 1) * step, plot.bottom)
+                canvas.clipRect(leftEdge, plot.top, rightEdge, plot.bottom)
                 paint.strokeWidth = 1.5f * density
                 paint.color = ColorUtils.setAlphaComponent(muted, 38)
                 var left = -plot.height()
-                while (left < (i + 1) * step) {
+                while (left < rightEdge) {
                     canvas.drawLine(left, plot.bottom, left + plot.height(), plot.top, paint)
                     left += 4.5f * density
                 }
                 canvas.restoreToCount(saved)
             } else {
-                hits[i].set(i * step, 0f, if (i == days.lastIndex) width.toFloat() else (i + 1) * step, height.toFloat())
+                hits[i].set(leftEdge, 0f, rightEdge, height.toFloat())
             }
         }
 
@@ -134,7 +167,7 @@ internal class FollowerTrendPlot(
         }
         text.color = muted
         if (losses) {
-            val half = minOf(step * .24f, 11f * density)
+            val half = barHalfWidth(width)
             trendPaint.style = Paint.Style.FILL
             days.forEachIndexed { i, day ->
                 val value = day.value ?: return@forEachIndexed
@@ -200,16 +233,14 @@ internal class FollowerTrendPlot(
                 }
             }
         }
-        val radius = if (sidePanel) 6f * density else 8f * density
-        val cx = if (sidePanel) x(selected).coerceIn(minOf(radius, plot.centerX()), maxOf(width - radius, plot.centerX())) else x(selected)
-        if (active in days.indices && bubbleText != null) {
+        val cx = x(selected)
+        if (active in days.indices && bubbleText != null && bubbleBackground != null) {
             val padding = minOf(9f * density, width / 4f)
             val label = TextUtils.ellipsize(days[selected].amount, bubbleText, width - 2 * padding, TextUtils.TruncateAt.END).toString()
             val size = bubbleText.measureText(label) + 2 * padding
             val left = (cx - size / 2).coerceIn(0f, (width - size).coerceAtLeast(0f))
-            paint.style = Paint.Style.FILL
-            paint.color = followerCalloutColor(accent)
-            canvas.drawRoundRect(left, 0f, left + size, bubbleHeight, bubbleHeight / 2, bubbleHeight / 2, paint)
+            bubbleBackground.setBounds(left.roundToInt(), 0, (left + size).roundToInt(), bubbleHeight.roundToInt())
+            bubbleBackground.draw(canvas)
             canvas.drawText(label, left + padding, (bubbleHeight - bubbleText.ascent() - bubbleText.descent()) / 2, bubbleText)
         }
         if (days[selected].value == null) return
@@ -224,9 +255,9 @@ internal class FollowerTrendPlot(
         if (!losses) {
             paint.style = Paint.Style.FILL
             paint.color = followerCalloutColor(accent)
-            canvas.drawCircle(cx, cy, radius, paint)
+            canvas.drawCircle(cx, cy, markerRadius, paint)
             paint.color = if (days[selected].estimated) background else accent
-            canvas.drawCircle(cx, cy, radius * .5625f, paint)
+            canvas.drawCircle(cx, cy, markerRadius * .5625f, paint)
         }
     }
 }

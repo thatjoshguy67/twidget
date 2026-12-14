@@ -13,7 +13,7 @@
     app:mainRoundedCorners="top"
     app:title="@string/app_name">
 
-    <!-- Main content: the selected account's dashboard and scheduling action -->
+    <!-- The selected account's dashboard -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -34,6 +34,36 @@
 
     </FrameLayout>
 
+    <!-- SESL9's extended FAB requires a MaterialComponents theme. Keep it local to the button. -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/dashboard_add_card"
+        android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="16dp"
+        android:gravity="center"
+        android:minHeight="50dp"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="@string/add_card"
+        android:textAllCaps="false"
+        android:textColor="@android:color/white"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0"
+        android:visibility="gone"
+        app:layout_location="root"
+        app:backgroundTint="@color/oneui_accent"
+        app:cornerRadius="40dp"
+        app:elevation="4dp"
+        app:icon="@drawable/ic_oui_add"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="22dp"
+        app:iconTint="@android:color/white" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>
  <FrameLayout android:id="@id/responsive_pane_drawer"

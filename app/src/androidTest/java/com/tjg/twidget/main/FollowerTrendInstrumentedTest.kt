@@ -36,7 +36,7 @@ class FollowerTrendInstrumentedTest {
     private fun tap(target: View, day: Int) {
         val now = android.os.SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val event = MotionEvent.obtain(now, now, action, (day + .5f) * target.width / 7,
+            val event = MotionEvent.obtain(now, now, action, (day * target.width / 6f).coerceAtMost(target.width - 1f),
                 target.height * .6f, 0)
             try { target.dispatchTouchEvent(event) } finally { event.recycle() }
         }
@@ -62,6 +62,9 @@ class FollowerTrendInstrumentedTest {
             assertTrue("Visible blue stroke", stroke.size >= 2)
             assertTrue("Lighter at the bottom", Color.red(stroke.last()) - Color.red(stroke.first()) > 30)
             assertTrue("Saturated blue at the top", Color.blue(stroke.first()) > 236)
+            val inset = 8f * context.resources.displayMetrics.density
+            assertEquals(inset, chart.trendPointX(0), 1f)
+            assertEquals(width - inset, chart.trendPointX(6), 1f)
             val fillX = width * 4 / 7
             val shade = (0 until height).filter { y ->
                 val pixel = bitmap.getPixel(fillX, y)
@@ -70,11 +73,61 @@ class FollowerTrendInstrumentedTest {
             assertTrue("Blue shading extends below the line", shade.size > height / 12)
             val upper = shade[shade.size / 4]
             val lower = shade[shade.size * 3 / 4]
+            assertTrue("Shading begins near the plot edge", Color.alpha(bitmap.getPixel(inset.toInt() + 2, upper)) > 12)
             assertTrue("Shading fades towards the baseline",
                 Color.alpha(bitmap.getPixel(fillX, upper)) > Color.alpha(bitmap.getPixel(fillX, lower)) + 15)
             assertEquals("Fill stops at the last point before a gap", 0,
                 Color.alpha(bitmap.getPixel(width / 4, upper)))
             bitmap.recycle()
+        }
+    }
+
+    @Test fun sideGraphChangesItsWholePaletteWhenReusedInEitherTheme() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val base = instrumentation.targetContext
+            for (mode in listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)) {
+                val config = Configuration(base.resources.configuration).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or mode
+                }
+                val context = ContextThemeWrapper(base.createConfigurationContext(config), R.style.Theme_Twidget)
+                assertEquals(context.getColor(R.color.interaction_likes_color), context.getColor(R.color.compare_likes_color))
+                val chart = MetricChartView(context)
+                val density = context.resources.displayMetrics.density
+                val w = (192 * density).roundToInt()
+                val h = (140 * density).roundToInt()
+                val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                val types = listOf(DashboardCardType.POSTS, DashboardCardType.LIKES,
+                    DashboardCardType.FOLLOWING, DashboardCardType.AVG_VIEWS)
+                assertEquals(types.size, types.map { context.getColor(it.trendColor) }.distinct().size)
+                for (type in types) {
+                    val accent = context.getColor(type.trendColor)
+                    chart.seriesColor = accent
+                    chart.setOptionalSeries(listOf(2L, 5L, 8L, 8L, 8L, 6L, 2L).mapIndexed { i, n -> "$i" to n })
+                    chart.showSideTrend()
+                    chart.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                    chart.layout(0, 0, w, h)
+                    bitmap.eraseColor(Color.TRANSPARENT)
+                    chart.draw(canvas)
+                    fun column(x: Int) = (0 until h).map { bitmap.getPixel(x, it) }
+                    assertTrue("$type stroke", accent in column(w / 2))
+                    assertTrue("$type marker", accent in column(chart.trendPointX(6).toInt()))
+                    tap(chart, 3)
+                    chart.draw(canvas)
+                    // Sample the padding above and below the number, stopping before the dotted guide.
+                    val pill = column(w / 2).takeWhile { Color.alpha(it) > 240 }
+                    assertTrue("$type selected value", pill.size > 12 * density)
+                    val tint = com.tjg.twidget.ui.followerCalloutColor(accent)
+                    for (channel in listOf<(Int) -> Int>(Color::red, Color::green, Color::blue)) {
+                        assertEquals("$type callout tint", channel(tint).toFloat(), channel(pill.first()).toFloat(), 2f)
+                    }
+                    assertTrue("$type callout fades to a lighter tint",
+                        Color.luminance(pill.last()) > Color.luminance(pill.first()) + .025f)
+                }
+                bitmap.recycle()
+            }
         }
     }
 
@@ -122,12 +175,12 @@ class FollowerTrendInstrumentedTest {
             lateinit var frame: FollowerTrendFrame
             lateinit var count: TextView
             var down = 0L
-            fun send(action: Int, day: Int, dy: Float = 0f) {
+            fun send(action: Int, day: Int, dy: Float = 0f, fraction: Float = day / 6f) {
                 val origin = IntArray(2).also(grid::getLocationOnScreen)
                 val start = IntArray(2).also(frame::getLocationOnScreen)
                 val now = SystemClock.uptimeMillis()
                 if (action == MotionEvent.ACTION_DOWN) down = now
-                val event = MotionEvent.obtain(down, now, action, start[0] + (day + .5f) * frame.width / 7,
+                val event = MotionEvent.obtain(down, now, action, start[0] + fraction * frame.width,
                     start[1] + frame.height * .5f + dy, 0)
                 event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
                 event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
@@ -146,11 +199,11 @@ class FollowerTrendInstrumentedTest {
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity {
-                send(MotionEvent.ACTION_DOWN, 5)
+                send(MotionEvent.ACTION_DOWN, 5, fraction = .87f)
                 assertEquals("105", count.text.toString())
                 send(MotionEvent.ACTION_MOVE, 4)
                 assertEquals("104", count.text.toString())
-                send(MotionEvent.ACTION_MOVE, 1, frame.height.toFloat())
+                send(MotionEvent.ACTION_MOVE, 1, frame.height.toFloat(), fraction = .13f)
                 assertEquals("≈101", count.text.toString())
                 send(MotionEvent.ACTION_MOVE, 0)
                 assertEquals("–", count.text.toString())
@@ -268,8 +321,11 @@ class FollowerTrendInstrumentedTest {
                             snapshots.translate(0f, height.toFloat())
                             root.draw(snapshots)
                         }
-                        val cx = (day + .5f) * chart.width / 7
+                        val cx = 8f * density + day * (chart.width - 16f * density) / 6
+                        assertEquals(cx, chart.trendPointX(day), 1f)
                         assertTrue("Count above day $day", cx >= count.left && cx <= count.right)
+                        if (day == 0) assertEquals(0, count.left)
+                        if (day == 6) assertEquals(chart.width, count.right)
                         val value = week[day].followers + if (i == 1) 12_340_000L else 0L
                         assertEquals("Tap on day $day", value.toString(), count.text.filter { it.isDigit() }.toString())
                     }

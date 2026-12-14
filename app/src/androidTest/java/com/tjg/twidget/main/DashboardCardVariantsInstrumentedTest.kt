@@ -72,11 +72,17 @@ class DashboardCardVariantsInstrumentedTest {
                 }
                 activity.analytics = com.tjg.twidget.analytics.AnalyticsClient.analyticsFromPosts(
                     activity.selectedAccount, 8000, 7, false, posts, cachedAt = System.currentTimeMillis())
-                val sheet = Bitmap.createBitmap(activity.dp(360), activity.dp(160) * 4, Bitmap.Config.ARGB_8888)
+                val accents = linkedMapOf(
+                    DashboardCardType.POSTS to R.color.interaction_original_color,
+                    DashboardCardType.LIKES to R.color.interaction_likes_color,
+                    DashboardCardType.FOLLOWING to R.color.interaction_following_color,
+                    DashboardCardType.AVG_VIEWS to R.color.compare_views_color,
+                    DashboardCardType.POST_RATE to R.color.interaction_original_color,
+                )
+                val sheet = Bitmap.createBitmap(activity.dp(360), activity.dp(160) * accents.size * 2, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(sheet)
                 try {
-                    for (type in listOf(DashboardCardType.FOLLOWING, DashboardCardType.AVG_VIEWS,
-                        DashboardCardType.POST_RATE)) {
+                    for ((type, accent) in accents) {
                         val compact = activity.dashboardBinder.createCardPreview(type, 1)
                         val tile = activity.dashboardBinder.createCardPreview(type, 2)
                         fun layout(view: View, widthDp: Int) {
@@ -104,11 +110,20 @@ class DashboardCardVariantsInstrumentedTest {
                         }
                         val panel = tile.findViewById<ViewGroup>(R.id.dashboard_stat_context)
                         val chart = descendants(panel).filterIsInstance<MetricChartView>().single()
-                        if (type == DashboardCardType.FOLLOWING) {
-                            stat.text = "1,389"
-                            tile.findViewById<TextView>(R.id.stat_detail).text = "+2"
-                            chart.setOptionalSeries(listOf(1381L, 1385L, 1384L, 1385L, 1388L, 1387L, 1389L)
-                                .mapIndexed { i, n -> "Dec ${7 + i}" to n })
+                        assertEquals("Series colour for $type", activity.getColor(accent), chart.seriesColor)
+                        val counts = when (type) {
+                            DashboardCardType.POSTS -> listOf(64531L, 64535L, 64551L, 64556L, 64562L, 64592L, 64601L)
+                            DashboardCardType.LIKES -> listOf(185586L, 185612L, 185703L, 185729L, 185746L, 185821L, 185856L)
+                            DashboardCardType.FOLLOWING -> listOf(1381L, 1385L, 1384L, 1385L, 1388L, 1387L, 1389L)
+                            else -> null
+                        }
+                        if (counts != null) {
+                            stat.text = java.text.NumberFormat.getIntegerInstance().format(counts.last())
+                            tile.findViewById<TextView>(R.id.stat_detail).apply {
+                                text = "+${counts.last() - counts[counts.lastIndex - 1]}"
+                                setTextColor(activity.getColor(R.color.dashboard_count_delta))
+                            }
+                            chart.setOptionalSeries(counts.mapIndexed { i, n -> "Dec ${8 + i}" to n })
                             chart.showSideTrend()
                         }
                         val original = stat.text.toString()
@@ -130,10 +145,8 @@ class DashboardCardVariantsInstrumentedTest {
                         touch(MotionEvent.ACTION_MOVE, .52f)
                         assertNotEquals(first, chart.contentDescription)
                         assertEquals(original, stat.text.toString())
-                        if (type == DashboardCardType.AVG_VIEWS) {
-                            tile.draw(canvas)
-                            canvas.translate(0f, tile.height.toFloat())
-                        }
+                        tile.draw(canvas)
+                        canvas.translate(0f, tile.height.toFloat())
                         if (type == DashboardCardType.POST_RATE) {
                             touch(MotionEvent.ACTION_MOVE, .36f)
                             assertTrue(chart.contentDescription.endsWith("-2"))

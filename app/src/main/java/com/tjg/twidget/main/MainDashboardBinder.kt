@@ -102,6 +102,16 @@ internal enum class DashboardCardType(val id: String, val labelRes: Int, val siz
     POSTS("posts", R.string.posts, DashboardCardSize.CHART),
     LIKES("likes", R.string.profile_likes, DashboardCardSize.CHART);
 
+    @get:androidx.annotation.ColorRes
+    val trendColor: Int get() = when (this) {
+        LIKES, LIKES_PER_POST, X_LIKES_RECEIVED -> R.color.interaction_likes_color
+        POSTS, POST_RATE -> R.color.interaction_original_color
+        FOLLOWING -> R.color.interaction_following_color
+        AVG_VIEWS, TOTAL_VIEWS, X_IMPRESSIONS -> R.color.compare_views_color
+        UNFOLLOWS -> R.color.metric_red
+        else -> R.color.twidget_blue
+    }
+
     val preferredHeightDp: Int get() = when (this) {
         ENGAGEMENT_MIX -> 160
         ORIGINAL_REPLIES -> 160
@@ -871,6 +881,7 @@ internal class MainDashboardBinder(
             root.findViewById<TextView>(R.id.dashboard_graph_heading).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
             bindMetric(
                 root,
+                card,
                 valueId,
                 deltaId,
                 chartId,
@@ -1163,6 +1174,7 @@ internal class MainDashboardBinder(
 
     private fun bindMetric(
         root: View,
+        card: DashboardCardType,
         valueId: Int,
         deltaId: Int,
         chartId: Int,
@@ -1188,6 +1200,7 @@ internal class MainDashboardBinder(
         }
         root.findViewById<MetricChartView>(chartId)?.apply {
             compactCardInsets = true
+            seriesColor = activity.getColor(card.trendColor)
             setData(history, selector, known)
             showSideTrend()
         }

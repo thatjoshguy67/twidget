@@ -153,13 +153,13 @@ internal class InteractionSplitView(context: Context, private val postTypes: Boo
                 canvas.drawPath(path, paint)
             }
             if (postTypes) {
-                val originals = context.getColor(R.color.oneui_text_secondary)
+                val originals = context.getColor(R.color.interaction_original_color)
                 val replies = context.getColor(R.color.interaction_replies_color)
-                segment(0f, left, true, originals, originals)
+                segment(0f, left, true, originals, ColorUtils.blendARGB(originals, android.graphics.Color.WHITE, .2f))
                 segment(left + actualGap, w, false, replies, ColorUtils.blendARGB(replies, android.graphics.Color.WHITE, .2f))
             } else {
                 segment(0f, left, true, 0xFF4C82F6.toInt(), 0xFF81A0E0.toInt())
-                segment(left + actualGap, w, false, 0xFF9CDEBD.toInt(), 0xFF0FCF6E.toInt())
+                segment(left + actualGap, w, false, 0xFF9CDEBD.toInt(), context.getColor(R.color.interaction_following_color))
             }
             paint.shader = null
         }

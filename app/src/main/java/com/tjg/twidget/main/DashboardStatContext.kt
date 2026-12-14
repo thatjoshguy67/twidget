@@ -73,6 +73,7 @@ internal object DashboardStatContext {
             panel.addView(com.tjg.twidget.ui.MetricChartView(activity).apply {
                 compactCardInsets = true
                 zeroBasedScale = true
+                seriesColor = activity.getColor(card.trendColor)
                 setOptionalSeries(labels.zip(values))
                 showSideTrend()
             }, LinearLayout.LayoutParams(-1, 0, 1f))

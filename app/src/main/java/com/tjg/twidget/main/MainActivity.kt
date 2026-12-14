@@ -114,6 +114,11 @@ class MainActivity : EdgeToEdgeActivity() {
         postAnalyticsBinder = MainPostAnalyticsBinder(this)
 
         setContentView(R.layout.activity_main)
+        val addCard = findViewById<View>(R.id.dashboard_add_card)
+        addCard.setOnClickListener {
+            com.tjg.twidget.ui.TwidgetHaptics.selection(it)
+            editModeController.showAddCardDialog()
+        }
         if (savedInstanceState == null) findViewById<dev.oneuiproject.oneui.layout.ToolbarLayout>(R.id.main_toolbar_layout)
             .setExpanded(expanded = false, animate = false)
         accounts = TwidgetStore.accounts(this)
@@ -125,6 +130,7 @@ class MainActivity : EdgeToEdgeActivity() {
         }
         setupLaunchChrome()
         applyEdgeToEdgeInsets(findViewById(R.id.dashboard_root), insetDrawerContent = true) { bottomInset ->
+            addCard.updateBottomMarginForNavigationBar(dp(12), bottomInset)
             findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)?.let { list ->
                 list.clipToPadding = false
                 list.setPadding(list.paddingLeft, list.paddingTop, list.paddingRight, dp(96) + bottomInset)
@@ -264,15 +270,12 @@ class MainActivity : EdgeToEdgeActivity() {
                 preparedProfileLogo = logo
             }
         }
-        // Set each item's final state once. Temporarily exposing the edit-only
-        // action makes the floating toolbar relayout as its overflow popup opens.
         menu.findItem(R.id.menu_notices)?.isVisible = !editModeController.editMode
         updateNoticesMenuIcon(menu)
         menu.findItem(R.id.menu_add_widget)?.isVisible = !editModeController.editMode
         menu.findItem(R.id.menu_open_profile)?.isVisible = !editModeController.editMode
         menu.findItem(R.id.menu_edit_layout)?.isVisible = !editModeController.editMode
         menu.findItem(R.id.menu_reset_layout)?.isVisible = !editModeController.editMode
-        menu.findItem(R.id.menu_add_card)?.isVisible = editModeController.editMode
         menu.findItem(R.id.menu_done_editing)?.isVisible = false
         return true
     }
@@ -289,7 +292,6 @@ class MainActivity : EdgeToEdgeActivity() {
             R.id.menu_open_profile -> openActiveProfile()
             R.id.menu_edit_layout -> editModeController.setEditMode(true)
             R.id.menu_reset_layout -> editModeController.confirmResetLayout()
-            R.id.menu_add_card -> editModeController.showAddCardDialog()
             R.id.menu_done_editing -> editModeController.setEditMode(false)
             else -> return super.onOptionsItemSelected(item)
         }

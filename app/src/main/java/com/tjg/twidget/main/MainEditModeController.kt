@@ -26,6 +26,11 @@ internal class MainEditModeController(private val activity: MainActivity) {
     private var resizeInitialState: LayoutState? = null
     private var addCardDialog: MainAddCardDrawer? = null
     private val interacting get() = draggedCardId != null || resizeInitialState != null
+    private val addCardButton by lazy { activity.findViewById<View>(R.id.dashboard_add_card) }
+
+    private fun updateAddCardButton() {
+        addCardButton.visibility = if (editMode && draggedCardId == null) View.VISIBLE else View.GONE
+    }
 
     private fun layoutState(): LayoutState {
         val account = activity.selectedAccount
@@ -39,7 +44,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
         if (before == after || before.account != after.account) return
         val change = before to after
         pendingUndo = change
-        snackbar.show(activity.getString(message), actionText = activity.getString(R.string.dashboard_undo)) {
+        snackbar.show(activity.getString(message), anchor = addCardButton, actionText = activity.getString(R.string.dashboard_undo)) {
             if (pendingUndo != change || interacting || layoutState() != after) return@show
             activity.dashboardBinder.dispose()
             TwidgetStore.saveDashboardCards(activity, before.order, before.account)
@@ -100,6 +105,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
         forgetUndo()
         dragInitialState = layoutState()
         draggedCardId = card.id
+        updateAddCardButton()
         draggedCardSpan = span
         dragPreviewOrder = dragInitialState!!.order.let { if (card.id in it) it else it + card.id }
     }
@@ -123,6 +129,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
             TwidgetStore.saveDashboardCards(activity, order, before.account)
         }
         draggedCardId = null
+        updateAddCardButton()
         draggedCardSpan = null
         dragPreviewOrder = null
         dragInitialState = null
@@ -159,15 +166,18 @@ internal class MainEditModeController(private val activity: MainActivity) {
         activity.dashboardBinder.dispose()
     }
     fun cardSpan(card: DashboardCardType): Int = activity.dashboardBinder.previewSpan(card)
-    internal fun restoreState(enabled: Boolean) { editMode = enabled; exitEditModeOnBack.isEnabled = enabled }
+    internal fun restoreState(enabled: Boolean) {
+        editMode = enabled
+        exitEditModeOnBack.isEnabled = enabled
+        updateAddCardButton()
+    }
     val exitEditModeOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() { if (!activity.dashboardBinder.dismissCardMenu()) setEditMode(false) }
     }
     fun setEditMode(enabled: Boolean) {
         if (editMode == enabled) return
         if (!enabled) cancelInteractions()
-        editMode = enabled
-        exitEditModeOnBack.isEnabled = enabled
+        restoreState(enabled)
         activity.invalidateOptionsMenu()
         activity.dashboardBinder.animateEditModeChange(enabled, onTransitionStart = {
             TwidgetHaptics.editModePop(activity.findViewById(R.id.dashboard_content), entering = enabled)

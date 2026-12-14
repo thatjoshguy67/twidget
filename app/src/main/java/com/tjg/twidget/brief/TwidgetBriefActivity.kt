@@ -800,6 +800,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         val visible = (previewHistory ?: TwidgetStore.chartHistory(account.history, HistoryRange.WEEK))
             .filter { it.followersKnown }
         addView(MetricChartView(this@TwidgetBriefActivity).apply {
+            seriesColor = getColor(R.color.twidget_blue)
             setData(visible, { it.followers })
             setAverageSeries(AccountAverageSeries.values(full, visible, { it.followers }))
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(194)))

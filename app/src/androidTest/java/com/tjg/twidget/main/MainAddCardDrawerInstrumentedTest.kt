@@ -17,6 +17,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.tjg.twidget.R
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
@@ -28,6 +29,51 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class MainAddCardDrawerInstrumentedTest {
+    @Test fun addCardFloatsAboveNavigationOnlyWhileEditing() = withDashboardTestLayout { context ->
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        TwidgetStore.saveDashboardCards(context, listOf("posts", "likes", "following", "followers"))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.dashboard_add_card).visibility)
+                activity.editModeController.setEditMode(true)
+                assertTrue(activity.findViewById<View>(R.id.dashboard_add_card).isShown)
+            }
+            instrumentation.waitForIdleSync()
+            scenario.recreate()
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<View>(R.id.dashboard_root)
+                val fab = activity.findViewById<ExtendedFloatingActionButton>(R.id.dashboard_add_card)
+                assertTrue(fab.isShown)
+                assertEquals(activity.getString(R.string.add_card), fab.text.toString())
+                assertNotNull(fab.icon)
+                assertEquals(activity.getColor(R.color.oneui_accent), fab.backgroundTintList?.defaultColor)
+                val rect = Rect()
+                assertTrue(fab.getGlobalVisibleRect(rect))
+                assertEquals(fab.height, rect.height())
+                assertEquals(fab.width, rect.width())
+                val bounds = Rect().also { root.getGlobalVisibleRect(it) }
+                val nav = androidx.core.view.ViewCompat.getRootWindowInsets(root)!!
+                    .getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                assertEquals(bounds.exactCenterX(), rect.exactCenterX(), 1f)
+                assertEquals("FAB clears system navigation", (bounds.bottom - nav - activity.dp(12)).toFloat(), rect.bottom.toFloat(), 2f)
+                val grid = activity.findViewById<View>(R.id.dashboard_content)
+                assertTrue("Last card clears the button", grid.paddingBottom >= bounds.bottom - rect.top)
+                activity.editModeController.beginDashboardDrag(DashboardCardType.POSTS, null)
+                assertFalse(fab.isShown)
+                activity.editModeController.finishDashboardDrag(false)
+                assertTrue(fab.isShown)
+                assertTrue(fab.performClick())
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(windowViews().any { it.isShown && it.contentDescription == activity.getString(R.string.add_cards_title) })
+                activity.editModeController.setEditMode(false)
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.dashboard_add_card).visibility)
+            }
+        }
+    }
+
     @Test fun darkEditShadowRemainsVisibleAgainstBlack() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

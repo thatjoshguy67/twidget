@@ -1,7 +1,6 @@
 package com.tjg.twidget.ui
 
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -18,7 +17,7 @@ import kotlin.math.roundToInt
 class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(context, attrs) {
     private val count by lazy { findViewById<TextView>(R.id.followers_value) }
     private val chart by lazy { findViewById<MetricChartView>(R.id.followers_chart) }
-    private var position = .5f
+    private var selectedIndex = -1
 
     internal fun bind(
         samples: List<HistorySample?>, dates: List<LocalDate>, losses: List<Long?>, ranges: List<String?>,
@@ -55,14 +54,9 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
         detail: TextView, fallback: String, lossesOnly: Boolean, summary: String,
         summaryColor: Int = R.color.oneui_text_secondary,
     ) {
-        count.background = GradientDrawable().apply {
-            cornerRadius = 32f * resources.displayMetrics.density
-            orientation = GradientDrawable.Orientation.TOP_BOTTOM
-            colors = intArrayOf(
-                followerCalloutColor(context.getColor(if (lossesOnly) R.color.metric_red else R.color.twidget_blue)),
-                followerCalloutColor(context.getColor(if (lossesOnly) R.color.chart_loss_start else R.color.chart_blue_end)),
-            )
-        }
+        count.background = if (lossesOnly) {
+            context.trendCallout(context.getColor(R.color.metric_red), context.getColor(R.color.chart_loss_start))
+        } else context.trendCallout(context.getColor(R.color.twidget_blue))
         count.setTextColor(android.graphics.Color.BLACK)
         TwidgetFonts.setRole(count, TwidgetFonts.Role.CHART_VALUE)
         val format = NumberFormat.getIntegerInstance(AppLocales.applicationLocale())
@@ -82,7 +76,7 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
         val description = chart.contentDescription
         fun select(active: Int) {
             val index = if (active >= 0) active else latest
-            position = if (index < 0) .5f else (index + .5f) / days.size
+            selectedIndex = index
             count.text = if (index < 0) fallback else totals[index]
             count.visibility = if (count.text.isEmpty()) GONE else VISIBLE
             val showDate = index >= 0 && (lossesOnly || active >= 0 || index != dates.lastIndex)
@@ -98,7 +92,8 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         chart.calloutHeight = count.height
-        val start = (width * position - count.width / 2f).roundToInt().coerceIn(0, (width - count.width).coerceAtLeast(0))
+        val center = chart.left + chart.trendPointX(selectedIndex)
+        val start = (center - count.width / 2f).roundToInt().coerceIn(0, (width - count.width).coerceAtLeast(0))
         count.offsetLeftAndRight(start - count.left)
     }
 }

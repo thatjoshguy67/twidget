@@ -3,7 +3,8 @@
     <color name="interaction_reposts_color">#007F71</color>
     <color name="interaction_replies_color">#126BB5</color>
     <color name="interaction_quotes_color">#AD5900</color>
-    <color name="interaction_original_color">#7560E8</color>
+    <color name="interaction_original_color">#AB6100</color>
+    <color name="interaction_following_color">#087D49</color>
     <color name="interaction_chip_background">#EDEDF0</color>
     <color name="interaction_chip_selected">#FFFFFF</color>
 </resources>

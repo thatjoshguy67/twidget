@@ -303,6 +303,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
         }.map { ImportedChartPoint(AppLocales.formatDate(it.at, "MMMdjm"), it.interactions) }
         add(BriefReviewViews.card(context).apply {
             addView(MetricChartView(context).apply {
+                seriesColor = context.getColor(R.color.compare_engagement_color)
                 setSeries(points)
                 contentDescription = points.joinToString("; ") { "${it.label}: ${it.value}" }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(194)))

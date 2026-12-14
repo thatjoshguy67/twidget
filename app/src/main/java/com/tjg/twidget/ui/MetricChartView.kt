@@ -18,7 +18,6 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import androidx.core.graphics.ColorUtils
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.ImportedChartPoint
 import com.tjg.twidget.data.HistorySample
@@ -112,13 +111,22 @@ class MetricChartView @JvmOverloads constructor(
     private var averageValues: List<Long> = emptyList()
     private var trend: FollowerTrendPlot? = null
 
+    internal var seriesColor = context.getColor(R.color.oneui_accent)
+        set(value) {
+            field = value
+            tooltipStrokePaint.color = value
+            invalidate()
+        }
+
     internal var calloutHeight = 0
     internal var onDaySelected: ((Int) -> Unit)? = null
+    internal fun trendPointX(index: Int) = trend?.pointX(index, width) ?: width / 2f
 
     internal fun setTrend(days: List<FollowerTrendPlot.Day>, losses: Boolean, sidePanel: Boolean = false) {
         resetSelection(days.size)
-        trend = FollowerTrendPlot(context, days, losses, sidePanel, sidePanel && zeroBasedScale) { top, bottom ->
-            seriesGradient(top, bottom, compact = true, accent = context.getColor(R.color.twidget_blue))
+        val accent = if (sidePanel) seriesColor else context.getColor(if (losses) R.color.metric_red else R.color.twidget_blue)
+        trend = FollowerTrendPlot(context, days, losses, sidePanel, sidePanel && zeroBasedScale, accent) { top, bottom ->
+            seriesGradient(top, bottom, accent)
         }.also { contentDescription = it.description }
     }
 
@@ -149,7 +157,6 @@ class MetricChartView @JvmOverloads constructor(
     private var seriesGradient: LinearGradient? = null
     private var seriesGradientTop = Float.NaN
     private var seriesGradientBottom = Float.NaN
-    private var seriesGradientCompact = false
     private var seriesGradientAccent = 0
     private var activeIndex = -1
     private val hideTooltipRunnable = Runnable { clearActiveBar() }
@@ -229,18 +236,14 @@ class MetricChartView @JvmOverloads constructor(
         return glyphHeight + 6f * density
     }
 
-    private fun seriesGradient(
-        top: Float, bottom: Float, compact: Boolean, accent: Int = context.getColor(R.color.oneui_accent),
-    ): LinearGradient {
+    private fun seriesGradient(top: Float, bottom: Float, accent: Int): LinearGradient {
         val previous = seriesGradient
-        if (previous != null && top == seriesGradientTop && bottom == seriesGradientBottom &&
-            compact == seriesGradientCompact && accent == seriesGradientAccent) return previous
-        val bottomColor = if (compact) context.getColor(R.color.chart_blue_end) else ColorUtils.blendARGB(accent, Color.WHITE, .35f)
+        if (previous != null && top == seriesGradientTop && bottom == seriesGradientBottom && accent == seriesGradientAccent) return previous
+        val bottomColor = context.seriesGradientEnd(accent)
         return LinearGradient(0f, top, 0f, bottom, accent, bottomColor, Shader.TileMode.CLAMP).also {
             seriesGradient = it
             seriesGradientTop = top
             seriesGradientBottom = bottom
-            seriesGradientCompact = compact
             seriesGradientAccent = accent
         }
     }
@@ -363,7 +366,7 @@ class MetricChartView @JvmOverloads constructor(
             canvas.drawPath(linePath, linePaint)
         }
 
-        barPaint.shader = seriesGradient(seriesTop, seriesBottom, compactCardInsets)
+        barPaint.shader = seriesGradient(seriesTop, seriesBottom, seriesColor)
 
         labels.forEachIndexed { index, _ ->
             val value = values[index]
@@ -550,7 +553,7 @@ class MetricChartView @JvmOverloads constructor(
 
     // Keep tracking the horizontal position if the finger strays above or below the line.
     private fun scrubTo(x: Float) {
-        val index = (x * barHitBounds.size / width).toInt().coerceIn(0, barHitBounds.lastIndex)
+        val index = trend?.nearestIndex(x, width) ?: return
         selectBar(index, fromTouch = !barHitBounds[index].isEmpty)
     }
 

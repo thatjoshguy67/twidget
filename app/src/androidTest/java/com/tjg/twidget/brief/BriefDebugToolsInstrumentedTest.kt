@@ -92,7 +92,10 @@ class BriefDebugToolsInstrumentedTest {
                     assertTrue(host.findViewById<View>(R.id.review_root).isShown)
                     assertNotNull(findText(host.findViewById(R.id.review_root), host.getString(R.string.debug_synthetic_note)))
                     if (scenario == "quoted") assertNotNull(host.findViewById<View>(R.id.review_quoted_tweet_card))
-                    if (scenario == "refreshing") assertNotNull(findText(host.findViewById(R.id.review_root), host.getString(R.string.review_next_steps_intro)))
+                    if (scenario == "refreshing") {
+                        assertNotNull(findText(host.findViewById(R.id.review_root), host.getString(R.string.review_generating)))
+                        assertNull(findText(host.findViewById(R.id.review_root), host.getString(R.string.review_next_steps_intro)))
+                    }
                 }
                 screenshot("brief-debug-review-$scenario.png")
             }

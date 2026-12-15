@@ -43,7 +43,8 @@ class BriefReviewDebugActivity : FoldablePopOverActivity() {
             info = { AlertDialog.Builder(this).setTitle(R.string.review_stat_info_title).setMessage(R.string.review_stat_info_body)
                 .setPositiveButton(android.R.string.ok, null).show() },
             addKey = ::sampleAction, openPost = { sampleAction() },
-            changeMode = ::sampleAction, limits = { body -> AlertDialog.Builder(this).setMessage(body).setPositiveButton(android.R.string.ok, null).show() }))
+            changeMode = ::sampleAction, limits = { body -> AlertDialog.Builder(this).setMessage(body).setPositiveButton(android.R.string.ok, null).show() }),
+            findViewById(R.id.review_loading))
         val content = findViewById<LinearLayout>(R.id.review_content)
         content.addView(BriefReviewViews.text(this, getString(R.string.debug_synthetic_note), 12f, secondary = true), BriefReviewViews.params(this, 10))
         content.addView(screen.view, BriefReviewViews.params(this, 10))

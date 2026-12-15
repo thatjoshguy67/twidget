@@ -55,7 +55,7 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
             changeMode = ::changeMode,
             limits = { body -> AlertDialog.Builder(this).setTitle(R.string.coach_limits)
                 .setMessage(body).setPositiveButton(android.R.string.ok, null).show() },
-        ))
+        ), findViewById(R.id.review_loading))
         findViewById<LinearLayout>(R.id.review_content).addView(screen.view)
         configureWidth()
         val appBar = findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.review_app_bar)

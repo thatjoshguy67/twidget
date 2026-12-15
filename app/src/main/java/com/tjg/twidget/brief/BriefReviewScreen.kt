@@ -27,7 +27,11 @@ internal data class BriefReviewCallbacks(
 )
 
 /** Native, data-driven cards. AI selects evidence panels but never supplies their plotted numbers. */
-internal class BriefReviewScreen(private val context: Context, private val callbacks: BriefReviewCallbacks) {
+internal class BriefReviewScreen(
+    private val context: Context,
+    private val callbacks: BriefReviewCallbacks,
+    private val loadingLayout: BriefReviewLoadingLayout? = null,
+) {
     val view = BriefReviewViews.column(context)
     private val original = BriefReviewViews.column(context)
     private val body = BriefReviewViews.column(context)
@@ -83,10 +87,14 @@ internal class BriefReviewScreen(private val context: Context, private val callb
             }
         }
         body.removeAllViews()
+        val busy = state.phase == BriefReviewPhase.LOADING || state.phase == BriefReviewPhase.GENERATING
+        body.visibility = if (busy && loadingLayout != null) View.GONE else View.VISIBLE
+        val progress = if (state.phase == BriefReviewPhase.GENERATING) loading() else null
+        loadingLayout?.show(busy, progress)
         when (state.phase) {
             BriefReviewPhase.LOADING -> Unit
             BriefReviewPhase.GENERATING -> {
-                loading()
+                if (loadingLayout == null) add(requireNotNull(progress), 0)
                 if (ValueAnimator.areAnimatorsEnabled()) original.getChildAt(0)?.let { card ->
                     card.translationZ = dp(8).toFloat()
                     rocking = ObjectAnimator.ofFloat(card, View.ROTATION, -0.7f, 0.7f, -0.7f).apply {
@@ -96,8 +104,6 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                         start()
                     }
                 }
-                // A refresh never hides the last successful review.
-                state.result?.let { result -> state.subject?.let { feedback(it, result); footer(it, result, state.savedAt) } }
             }
             BriefReviewPhase.MISSING -> message(R.string.review_load_failed, retry = false)
             BriefReviewPhase.STALE -> message(R.string.coach_ai_stale)
@@ -129,23 +135,20 @@ internal class BriefReviewScreen(private val context: Context, private val callb
             .setDuration(320).setInterpolator(PathInterpolator(0.22f, 0f, 0.18f, 1f)).start()
     }
 
-    private fun loading() {
-        add(BriefReviewLoadingLayout(context).apply {
+    private fun loading() = BriefReviewViews.column(context).apply {
+        gravity = Gravity.CENTER
+        setPadding(dp(19), 0, dp(19), 0)
+        addView(LottieAnimationView(context).apply {
+            setAnimation(R.raw.intelligence_progress_mono)
+            repeatCount = -1
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            spinner = this
+            if (ValueAnimator.areAnimatorsEnabled()) playAnimation() else progress = 0.5f
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        addView(text(context.getString(R.string.review_generating), 18f, bold = true).apply {
             gravity = Gravity.CENTER
-            minimumHeight = dp(170)
-            setPadding(dp(19), dp(40), dp(19), dp(40))
-            addView(LottieAnimationView(context).apply {
-                setAnimation(R.raw.intelligence_progress_mono)
-                repeatCount = -1
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                spinner = this
-                if (ValueAnimator.areAnimatorsEnabled()) playAnimation() else progress = 0.5f
-            }, LinearLayout.LayoutParams(dp(40), dp(40)))
-            addView(text(context.getString(R.string.review_generating), 18f, bold = true).apply {
-                gravity = Gravity.CENTER
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }, BriefReviewViews.params(context, 20))
-        }, 0)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }, BriefReviewViews.params(context, 20))
     }
 
     private fun message(res: Int, retry: Boolean = true) {

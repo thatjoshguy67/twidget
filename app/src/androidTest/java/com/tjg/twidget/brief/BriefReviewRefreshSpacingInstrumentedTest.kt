@@ -1,83 +1,122 @@
 package com.tjg.twidget.brief
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.tjg.twidget.analytics.PostSummary
+import com.airbnb.lottie.LottieAnimationView
+import com.google.android.material.appbar.AppBarLayout
+import com.tjg.twidget.R
+import com.tjg.twidget.ui.SeslToolbarCompatibility
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class BriefReviewRefreshSpacingInstrumentedTest {
-    @Test fun previousReviewStartsBelowViewportAndRemainsScrollable() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        var screen: BriefReviewScreen? = null
-        lateinit var scroll: NestedScrollView
-        val ready = java.util.concurrent.CountDownLatch(1)
-        var geometry = "No pre-draw received"
-        var drawListener: android.view.ViewTreeObserver.OnPreDrawListener? = null
-        fun texts(view: View): List<TextView> = (if(view is TextView) listOf(view) else emptyList()) +
-            if(view is ViewGroup) (0 until view.childCount).flatMap { texts(view.getChildAt(it)) } else emptyList()
-        fun loading(view: View): BriefReviewLoadingLayout? = if(view is BriefReviewLoadingLayout) view else
-            if(view is ViewGroup) (0 until view.childCount).firstNotNullOfOrNull { loading(view.getChildAt(it)) } else null
-        ActivityScenario.launch(BriefCoachTestActivity::class.java).use { scenario ->
-            instrumentation.waitForIdleSync()
-            try {
-                scenario.onActivity { activity ->
-                    val now = System.currentTimeMillis()
-                    val post = PostSummary("https://x.com/example/status/100", "A useful new feature.",100,1,1,0,0,2,now-60000,"","Example","example","",fullText="A useful new feature.")
-                    val input = BriefCoachInput("published",post.fullText!!,true,0,BriefCoachReport(emptyList(),emptyList(),emptyList(),emptyList()),emptyList(),now,"en")
-                    val result = requireNotNull(BriefCoachAi.parse("""{"possibleExplanation":"Your post could identify its audience more clearly.","suggestions":[{"action":"Explain who the feature helps.","reason":"The audience is unstated.","evidenceIds":["subject"]}]}""",input.packet(cloud=true)))
-                    screen = BriefReviewScreen(activity,BriefReviewCallbacks({}, {}, {}, {}))
-                    scroll = NestedScrollView(activity).apply { isFillViewport=true; addView(screen!!.view) }
-                    activity.setContentView(scroll)
-                    screen!!.render(BriefReviewState(BriefReviewSubject(BriefReviewTarget("example",postUrl=post.url),input,post=post),BriefReviewPhase.GENERATING,BriefCoachGeneration.Success(result,true)))
-                    drawListener = android.view.ViewTreeObserver.OnPreDrawListener {
-                        val older = texts(screen!!.view).firstOrNull { it.text.toString().contains("Your post could identify its audience more clearly.") }
-                        val a=IntArray(2); val b=IntArray(2)
-                        older?.getLocationInWindow(a); scroll.getLocationInWindow(b)
-                        geometry = "old=${a[1]}, viewport=${b[1]}+${scroll.height}, scroll=${scroll.scrollY}, loading=${loading(screen!!.view)?.height}, minimum=${loading(screen!!.view)?.minimumHeight}, focus=${scroll.hasWindowFocus()}"
-                        if (older != null && scroll.height > 0 && a[1]>=b[1]+scroll.height) ready.countDown()
-                        true
-                    }
-                    scroll.viewTreeObserver.addOnPreDrawListener(drawListener)
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
-                }
-                val settled = ready.await(3, java.util.concurrent.TimeUnit.SECONDS)
-                assertTrue("Refresh layout settles: $geometry", settled)
+    @Test fun generationStaysFixedAndResultsScrollAfterSuccessOrFailure() {
+        ActivityScenario.launch(BriefCoachTestActivity::class.java).use { scenario ->
+            lateinit var screen: BriefReviewScreen
+            lateinit var root: ViewGroup
+            lateinit var scroll: NestedScrollView
+            lateinit var refresh: SwipeRefreshLayout
+            lateinit var completed: BriefReviewState
+            scenario.onActivity { activity ->
+                activity.setContentView(R.layout.activity_brief_tweet_review)
+                root = activity.findViewById(R.id.review_root)
+                SeslToolbarCompatibility.install(root)
+                BriefPageChrome.review(root, R.string.review_title) {}
+                scroll = root.findViewById(R.id.review_scroll)
+                refresh = root.findViewById(R.id.review_refresh)
+                BriefPageChrome.navigationInset(scroll, BriefReviewViews.dp(activity, 32))
+                screen = BriefReviewScreen(activity, BriefReviewCallbacks({}, {}, {}, {}), root.findViewById(R.id.review_loading))
+                root.findViewById<ViewGroup>(R.id.review_content).addView(screen.view)
+                completed = BriefReviewDebugFixtures.state(activity, "quoted")
+                screen.render(BriefReviewState())
+            }
+            fun render(state: BriefReviewState) {
+                scenario.onActivity { screen.render(state) }
                 instrumentation.waitForIdleSync()
-                var initialHeight = 0
+            }
+            fun bounds(view: View) = Rect().also { rect ->
+                assertTrue(view.getGlobalVisibleRect(rect))
+                assertEquals(view.height, rect.height())
+            }
+            fun checkFixed(): Rect {
+                var spinner = Rect()
                 scenario.onActivity { activity ->
-                    scroll.viewTreeObserver.removeOnPreDrawListener(drawListener)
-                    val root = screen!!.view
-                    assertFalse(texts(root).any { it.text.toString().contains(activity.getString(com.tjg.twidget.R.string.coach_ai_cloud_note)) })
-                    val older = texts(root).first { it.text.toString().contains("Your post could identify its audience more clearly.") }
-                    val previousLocation=IntArray(2); val viewportLocation=IntArray(2)
-                    older.getLocationInWindow(previousLocation); scroll.getLocationInWindow(viewportLocation)
-                    assertTrue("Previous review is below viewport: old=${previousLocation[1]}, viewport=${viewportLocation[1]}+${scroll.height}, scroll=${scroll.scrollY}, loading=${loading(root)?.height}, minimum=${loading(root)?.minimumHeight}", previousLocation[1]>=viewportLocation[1]+scroll.height)
-                    initialHeight=requireNotNull(loading(root)).minimumHeight
-                    val bitmap=Bitmap.createBitmap(scroll.width,scroll.height,Bitmap.Config.ARGB_8888)
-                    scroll.draw(Canvas(bitmap))
-                    File(activity.filesDir,"review-refresh-spacing.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
-                    bitmap.recycle()
-                    scroll.scrollTo(0,previousLocation[1]-viewportLocation[1])
+                    assertFalse(scroll.isShown)
+                    assertFalse(refresh.isEnabled)
+                    assertEquals(0, scroll.scrollY)
+                    val views = root.descendants()
+                    assertFalse(views.any { it is TextView && it.text == activity.getString(R.string.review_next_steps_intro) })
+                    spinner = bounds(views.filterIsInstance<LottieAnimationView>().first())
+                    val label = bounds(views.first { it is TextView && it.text == activity.getString(R.string.review_generating) })
+                    assertTrue(label.bottom <= bounds(root).bottom - scroll.paddingBottom)
+                    val card = Rect()
+                    assertTrue(screen.view.getGlobalVisibleRect(card))
+                    assertTrue(card.bottom < spinner.top)
                 }
-                instrumentation.waitForIdleSync(); android.os.SystemClock.sleep(150); instrumentation.waitForIdleSync()
+                return spinner
+            }
+            try {
+                render(BriefReviewDebugFixtures.state(instrumentation.targetContext, "generating"))
+                val first = checkFixed()
+                render(completed)
                 scenario.onActivity {
-                    assertTrue(scroll.scrollY>0)
-                    val older = texts(screen!!.view).first { it.text.toString().contains("Your post could identify its audience more clearly.") }
-                    assertTrue("Previous review is reachable by scrolling", older.getGlobalVisibleRect(android.graphics.Rect()))
-                    assertEquals("Scrolling does not grow the spacer",initialHeight,requireNotNull(loading(screen!!.view)).minimumHeight)
+                    assertTrue(refresh.isEnabled && scroll.isShown)
+                    scroll.scrollTo(0, scroll.height)
+                    assertTrue(scroll.scrollY > 0)
+                    root.findViewById<AppBarLayout>(R.id.review_app_bar).setExpanded(true, false)
                 }
-            } finally { scenario.onActivity { screen?.dispose() } }
+                instrumentation.waitForIdleSync()
+                render(completed.copy(phase = BriefReviewPhase.GENERATING))
+                assertEquals(first, checkFixed())
+                scenario.onActivity {
+                    swipe(root, 0.8f, 0.25f)
+                    swipe(root, 0.25f, 0.8f)
+                }
+                instrumentation.waitForIdleSync()
+                assertEquals(first, checkFixed())
+                render(completed.copy(phase = BriefReviewPhase.FAILED, failure = BriefReviewFailure.NETWORK))
+                scenario.onActivity { activity ->
+                    assertTrue(refresh.isEnabled && scroll.isShown)
+                    assertTrue(scroll.canScrollVertically(1))
+                    assertTrue(root.descendants().any { it is TextView && it.text == activity.getString(R.string.review_previous_kept) })
+                    assertEquals(1f, root.findViewById<View>(R.id.review_content).scaleY)
+                }
+            } finally {
+                scenario.onActivity { screen.dispose() }
+            }
+        }
+    }
+
+    private fun View.descendants(): Sequence<View> = sequence {
+        yield(this@descendants)
+        if (this@descendants is ViewGroup) for (i in 0 until childCount) yieldAll(getChildAt(i).descendants())
+    }
+
+    private fun swipe(view: View, start: Float, end: Float) {
+        val down = SystemClock.uptimeMillis()
+        for (step in 0..10) {
+            val action = when (step) {
+                0 -> MotionEvent.ACTION_DOWN
+                10 -> MotionEvent.ACTION_UP
+                else -> MotionEvent.ACTION_MOVE
+            }
+            val event = MotionEvent.obtain(down, down + step * 16L, action,
+                view.width / 2f, view.height * (start + (end - start) * step / 10f), 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
         }
     }
 }

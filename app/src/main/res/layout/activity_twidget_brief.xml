@@ -256,12 +256,4 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <View
-        android:id="@+id/brief_top_gradient"
-        android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:layout_gravity="top"
-        android:background="@drawable/brief_top_bar_gradient"
-        android:importantForAccessibility="no" />
-
 </dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout>

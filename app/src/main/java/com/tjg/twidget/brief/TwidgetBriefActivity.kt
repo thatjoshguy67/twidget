@@ -656,7 +656,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             BriefPageChrome.navigationInset(scroll, bottom)
             BriefPageChrome.navigationInset(findViewById(R.id.brief_provider_required), bottom)
         }
-        scroll.seslSetFadingEdgeEnabled(false)
         scroll.setOnScrollChangeListener(androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, y, _, oldY ->
             if (entranceInProgress && y != oldY) finishBriefEntrance()
         })

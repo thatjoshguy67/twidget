@@ -133,7 +133,7 @@ class BriefPostCoachInstrumentedTest {
                         assertNotNull(toolbar.menu.findItem(R.id.review_refresh_action))
                         val collapsing = activity.findViewById<com.google.android.material.appbar.CollapsingToolbarLayout>(R.id.review_collapsing_toolbar)
                         assertEquals(toolbar.title, collapsing.title)
-                        assertNotNull(activity.findViewById<View>(R.id.review_top_gradient).background)
+                        assertTrue(activity.findViewById<androidx.core.widget.NestedScrollView>(R.id.review_scroll).seslIsFadingEdgeEnabled())
                         val appBar = activity.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.review_app_bar)
                         assertTrue("The page needs a real expanded header", appBar.totalScrollRange > BriefReviewViews.dp(activity, 40))
                         appBar.setExpanded(true, false)
@@ -143,9 +143,9 @@ class BriefPostCoachInstrumentedTest {
                     scenario.onActivity { activity ->
                         val toolbar = activity.findViewById<View>(R.id.review_toolbar)
                         assertTrue("The native background policy remains enabled when expanded", (toolbar.parent as com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout).isEnabledToolbarItemBackgroundTransition())
-                        val fade = activity.findViewById<View>(R.id.review_top_gradient)
                         val appBar = activity.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.review_app_bar)
-                        assertTrue("The expanded heading clears the overflow fade", fade.y + fade.height <= appBar.paddingTop + 1)
+                        assertEquals("The heading is expanded", 0, appBar.top)
+                        assertBriefBackdropVisible(activity.findViewById(R.id.review_root))
                         assertEquals(0, activity.findViewById<View>(R.id.review_root).paddingBottom)
                     }
                     scenario.onActivity { it.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.review_app_bar).setExpanded(false, false) }
@@ -156,7 +156,7 @@ class BriefPostCoachInstrumentedTest {
                         assertTrue(toolbar.getGlobalVisibleRect(Rect()))
                         val floating = toolbar.parent as com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout
                         assertTrue("SESL owns the collapsed state", floating.isEnabledToolbarItemBackgroundTransition())
-                        assertEquals(0f, activity.findViewById<View>(R.id.review_top_gradient).translationY, 1f)
+                        assertBriefBackdropVisible(activity.findViewById(R.id.review_root))
                         assertEquals(android.graphics.Color.TRANSPARENT, toolbar.backgroundTintList!!.defaultColor)
                         assertTrue("A downward pull expands the header before refreshing", activity.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.review_refresh).canChildScrollUp())
                         val content = activity.findViewById<View>(R.id.review_content)

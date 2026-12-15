@@ -1,5 +1,7 @@
 package com.tjg.twidget.brief
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -22,10 +24,12 @@ class BriefPageChromeInstrumentedTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         fun gesture(x: Int, start: Int, end: Int) {
             val down = android.os.SystemClock.uptimeMillis()
-            for (step in 0..31) {
-                val action = when (step) { 0 -> android.view.MotionEvent.ACTION_DOWN; 31 -> android.view.MotionEvent.ACTION_UP; else -> android.view.MotionEvent.ACTION_MOVE }
+            // Avoid turning a tap into a long press by synchronously injecting stationary moves.
+            val steps = if (start == end) 1 else 31
+            for (step in 0..steps) {
+                val action = when (step) { 0 -> android.view.MotionEvent.ACTION_DOWN; steps -> android.view.MotionEvent.ACTION_UP; else -> android.view.MotionEvent.ACTION_MOVE }
                 val event = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action,
-                    x.toFloat(), start + (end - start) * step / 31f, 0)
+                    x.toFloat(), start + (end - start) * step / steps.toFloat(), 0)
                 instrumentation.sendPointerSync(event)
                 event.recycle()
                 if (start != end) android.os.SystemClock.sleep(16)
@@ -44,12 +48,13 @@ class BriefPageChromeInstrumentedTest {
                 val top = androidx.core.view.ViewCompat.getRootWindowInsets(activity.window.decorView)
                     ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())?.top ?: 0
                 com.tjg.twidget.ui.SeslToolbarCompatibility.applyTopInset(root, top)
-                scroll.seslSetFadingEdgeEnabled(false)
+                root.background = BriefBlueBackground(BriefBlueTheme.EVENING, night = true)
                 BriefPageChrome.compact(root) { backs++ }
             }
             instrumentation.waitForIdleSync()
             var scrollBounds = Rect()
             scenario.onActivity { activity ->
+                assertBriefBackdropVisible(activity.findViewById(R.id.brief_root))
                 activity.findViewById<View>(R.id.brief_scroll).getGlobalVisibleRect(scrollBounds)
             }
             gesture(scrollBounds.centerX(), scrollBounds.bottom - 150, scrollBounds.top + 250)
@@ -93,5 +98,22 @@ class BriefPageChromeInstrumentedTest {
             instrumentation.waitForIdleSync()
             assertEquals("The visible back button is still tappable", 1, backs)
         }
+    }
+}
+
+/** Compare the unobstructed strip above the controls with the same frame of the page. */
+internal fun assertBriefBackdropVisible(root: View) {
+    val backdrop = root.background as BriefBlueBackground
+    val strip = Bitmap.createBitmap(root.width, 4, Bitmap.Config.ARGB_8888)
+    try {
+        val canvas = Canvas(strip)
+        fun samples() = (1..3).map { strip.getPixel(root.width * it / 4, 2) }
+        backdrop.draw(canvas)
+        val expected = samples()
+        strip.eraseColor(android.graphics.Color.TRANSPARENT)
+        root.draw(canvas)
+        assertEquals("The toolbar must not tint the page background", expected, samples())
+    } finally {
+        strip.recycle()
     }
 }

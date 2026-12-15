@@ -73,10 +73,4 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <View
-        android:id="@+id/review_top_gradient"
-        android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:background="@drawable/brief_top_bar_gradient"
-        android:importantForAccessibility="no" />
 </dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout>

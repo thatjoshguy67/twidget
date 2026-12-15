@@ -25,11 +25,11 @@ internal enum class BriefBlueTheme { MORNING, AFTERNOON, EVENING, NIGHT, WEEKEND
 internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdued: Boolean = false): List<Int> {
     // The two base colours show through where the three accents meet.
     val colours = if (night) when (theme) {
-        BriefBlueTheme.MORNING -> longArrayOf(0xFF123650, 0xFF142B3D, 0xFF4AA1F4, 0xFFE3A974, 0xFF63BACA)
-        BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF003B63, 0xFF112F4A, 0xFF008FE5, 0xFF15B6D5, 0xFF2978E6)
-        BriefBlueTheme.EVENING -> longArrayOf(0xFF2B1645, 0xFF171A36, 0xFF9B58D0, 0xFFCD7D9B, 0xFF4660C9)
-        BriefBlueTheme.NIGHT -> longArrayOf(0xFF02091C, 0xFF0C1029, 0xFF194A86, 0xFF423F87, 0xFF126276)
-        BriefBlueTheme.WEEKEND -> longArrayOf(0xFF073B3E, 0xFF162B43, 0xFF24BDA5, 0xFF367FE0, 0xFF7CA897)
+        BriefBlueTheme.MORNING -> longArrayOf(0xFF4E155E, 0xFF0D3058, 0xFF378EFF, 0xFFFF6750, 0xFF00B5E8)
+        BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF00345E, 0xFF121C53, 0xFF008AFF, 0xFF00ADAA, 0xFF6354FF)
+        BriefBlueTheme.EVENING -> longArrayOf(0xFF400F50, 0xFF24153E, 0xFF9944FF, 0xFFFF4376, 0xFF465BFF)
+        BriefBlueTheme.NIGHT -> longArrayOf(0xFF030C28, 0xFF100F31, 0xFF1966ED, 0xFF883DED, 0xFF00AAB4)
+        BriefBlueTheme.WEEKEND -> longArrayOf(0xFF003541, 0xFF062640, 0xFF00A87E, 0xFF236EFF, 0xFF64BA39)
     } else when (theme) {
         BriefBlueTheme.MORNING -> longArrayOf(0xFFFFDEED, 0xFFFFF1BA, 0xFF68BEFF, 0xFFFFAB64, 0xFF68E7F8)
         BriefBlueTheme.AFTERNOON -> longArrayOf(0xFFDAF6FF, 0xFFF3F2FF, 0xFF37AEFF, 0xFF45F1D5, 0xFF819AFF)
@@ -40,7 +40,7 @@ internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdu
     return colours.map {
         when {
             !subdued -> it.toInt()
-            night -> ColorUtils.blendARGB(it.toInt(), 0xFF0C1119.toInt(), .55f)
+            night -> ColorUtils.blendARGB(it.toInt(), 0xFF050C1E.toInt(), .42f)
             else -> ColorUtils.blendARGB(it.toInt(), Color.WHITE, .38f)
         }
     }
@@ -104,12 +104,16 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
         val haze = (.94f - .86f * side) * (1f - smooth(abs(depth - middle) / .52f))
         val horizon = (.18f + .72f * side) * smooth((depth - .29f) / .51f) *
             (1f - .7f * smooth((y - .72f) / .38f))
-        // Let the bright base separate opposing hues instead of mixing them into grey.
-        fun tint(weight: Float) = if (night) weight else weight * (.5f + .5f * weight)
+        // Let the base separate opposing hues instead of mixing them into grey.
+        fun tint(weight: Float) = weight * (.5f + .5f * weight)
         val upper = tint(sky)
         val middleTint = tint(haze)
         val lower = tint(horizon)
-        val strength = if (night && theme == BriefBlueTheme.NIGHT) .43f else if (night) .63f else .82f
+        val strength = when {
+            !night -> .82f
+            theme == BriefBlueTheme.NIGHT -> .52f
+            else -> .68f
+        }
         val background = ColorUtils.blendARGB(palette[0], palette[1], y)
         fun channel(shift: Int): Int {
             val base = (background shr shift) and 255

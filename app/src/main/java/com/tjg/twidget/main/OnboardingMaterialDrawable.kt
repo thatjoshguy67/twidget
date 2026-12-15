@@ -136,11 +136,6 @@ internal class OnboardingMaterialDrawable(resources: Resources, private val nigh
         mask.setLocalMatrix(matrix); maskPaint.shader = mask
         canvas.drawRect(0f, 0f, w, h, maskPaint)
         canvas.restoreToCount(layer)
-        // Keep the dark material subdued; light mode uses its blue-white backdrop directly.
-        if (night) {
-            paint.shader = null; paint.color = 0xFF09264B.toInt(); paint.alpha = (opacity * .12f).toInt()
-            canvas.drawRect(0f, 0f, w, h, paint)
-        }
         canvas.restoreToCount(save)
     }
 

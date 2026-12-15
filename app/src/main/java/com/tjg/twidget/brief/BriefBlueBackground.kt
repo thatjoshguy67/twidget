@@ -25,13 +25,13 @@ internal enum class BriefBlueTheme { MORNING, AFTERNOON, EVENING, NIGHT, WEEKEND
 internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdued: Boolean = false): List<Int> {
     // The two base colours show through where the three accents meet.
     val colours = if (night) when (theme) {
-        BriefBlueTheme.MORNING -> longArrayOf(0xFF30203C, 0xFF082339, 0xFF3486E0, 0xFFDB7715, 0xFF23AB6D)
+        BriefBlueTheme.MORNING -> longArrayOf(0xFF462542, 0xFF072739, 0xFFCE7822, 0xFF2B8CE7, 0xFF009982)
         BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF00345E, 0xFF121C53, 0xFF008AFF, 0xFF00ADAA, 0xFF6354FF)
         BriefBlueTheme.EVENING -> longArrayOf(0xFF400F50, 0xFF24153E, 0xFF9944FF, 0xFFFF4376, 0xFF465BFF)
         BriefBlueTheme.NIGHT -> longArrayOf(0xFF030C28, 0xFF100F31, 0xFF1966ED, 0xFF883DED, 0xFF00AAB4)
         BriefBlueTheme.WEEKEND -> longArrayOf(0xFF003541, 0xFF062640, 0xFF00A87E, 0xFF236EFF, 0xFF64BA39)
     } else when (theme) {
-        BriefBlueTheme.MORNING -> longArrayOf(0xFFFFDEED, 0xFFFFF1BA, 0xFF68BEFF, 0xFFFFAB64, 0xFF68E7F8)
+        BriefBlueTheme.MORNING -> longArrayOf(0xFFFFEDDE, 0xFFE1F9FF, 0xFFFFCD96, 0xFF92CBFF, 0xFF8EF2D1)
         BriefBlueTheme.AFTERNOON -> longArrayOf(0xFFDAF6FF, 0xFFF3F2FF, 0xFF37AEFF, 0xFF45F1D5, 0xFF819AFF)
         BriefBlueTheme.EVENING -> longArrayOf(0xFFFFE0FA, 0xFFFFDAD8, 0xFFAF78FF, 0xFFFF83A0, 0xFF838FFF)
         BriefBlueTheme.NIGHT -> longArrayOf(0xFFDFDEFF, 0xFFE2F2FF, 0xFF658DFF, 0xFFB18AFF, 0xFF54D4E4)
@@ -90,15 +90,7 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     // Blend the three accents along broad, curved transitions spanning the entire window.
     private fun sample(x: Float, y: Float): Int {
         val middle = when (theme) {
-            BriefBlueTheme.MORNING -> {
-                // Keep sunrise and mint on opposite sides of one sweeping band of sky.
-                val sweep = y - .42f * (x - .5f) + (.09f + .03f * wide) * sin(4.3f * x + 2.8f * y - 1.7f)
-                val warmth = 1f - smooth((sweep + .09f) / .68f)
-                val mint = smooth((sweep - .26f) / .79f)
-                val sky = (1f - warmth) * (1f - mint)
-                return mixAccents(y, .66f * sky, .54f * warmth, .45f * mint)
-            }
-            BriefBlueTheme.AFTERNOON -> .43f
+            BriefBlueTheme.MORNING, BriefBlueTheme.AFTERNOON -> .43f
             BriefBlueTheme.EVENING -> .17f
             BriefBlueTheme.NIGHT -> .36f
             BriefBlueTheme.WEEKEND -> .53f

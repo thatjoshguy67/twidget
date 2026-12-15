@@ -13,6 +13,31 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BriefBackgroundMaterialInstrumentedTest {
+    @Test fun morningUsesTheAfternoonMeshWithItsOwnPalette() {
+        for (dark in listOf(false, true)) for (width in listOf(360, 1000)) {
+            val morning = BriefBlueBackground(BriefBlueTheme.MORNING, dark)
+            val reference = BriefBlueBackground(BriefBlueTheme.AFTERNOON, dark,
+                paletteOverride = briefBackgroundPalette(BriefBlueTheme.MORNING, dark))
+            val actual = Bitmap.createBitmap(width, 600, Bitmap.Config.ARGB_8888)
+            val expected = Bitmap.createBitmap(width, 600, Bitmap.Config.ARGB_8888)
+            try {
+                for (phase in listOf(0f, .25f, .75f)) {
+                    fun render(field: BriefBlueBackground, bitmap: Bitmap) {
+                        field.setBounds(0, 0, bitmap.width, bitmap.height)
+                        field.setMotionProgress(phase)
+                        field.draw(Canvas(bitmap))
+                    }
+                    render(morning, actual)
+                    render(reference, expected)
+                    assertTrue("Morning mesh differs at width=$width dark=$dark phase=$phase", actual.sameAs(expected))
+                }
+            } finally {
+                actual.recycle()
+                expected.recycle()
+            }
+        }
+    }
+
     @Test fun theGradientFillsWideWindowsAndLoopsWithoutAJump() {
         val bitmap = Bitmap.createBitmap(1000, 700, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

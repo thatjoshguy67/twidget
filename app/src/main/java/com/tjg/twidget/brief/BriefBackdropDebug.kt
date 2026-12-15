@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import android.app.Activity
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import com.tjg.twidget.data.TwidgetStore
@@ -9,6 +10,15 @@ internal object BriefBackdropDebug {
     const val PERIOD_KEY = "debug_brief_backdrop_period"
     const val APPEARANCE_KEY = "debug_brief_backdrop_appearance"
     const val EXTRA_SAVED_PREVIEW = "brief_saved_backdrop_preview"
+    const val EXTRA_THEME = "brief_blue_theme"
+
+    fun theme(activity: Activity): BriefBlueTheme {
+        val preview = activity.intent.getStringExtra(EXTRA_THEME)
+        if (preview != null && TwidgetStore.debugMenuUnlocked(activity)) {
+            BriefBlueTheme.entries.firstOrNull { it.name == preview }?.let { return it }
+        }
+        return period(activity) ?: BriefBlueTheme.current()
+    }
 
     fun period(context: Context): BriefBlueTheme? {
         if (!TwidgetStore.debugMenuUnlocked(context)) return null

@@ -91,7 +91,7 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
         group(screen, R.string.debug_ui_state)
         row(screen, "preview_cards", R.string.brief_preview_cards, arrow = true, enabled = username.isNotBlank()) {
             val intent = TwidgetBriefActivity.debugIntent(context, username, BriefDebugScenario.COMPONENTS)
-            BriefCardPreviewParameters.background(context)?.let { intent.putExtra("brief_blue_theme", it.name) }
+            BriefCardPreviewParameters.background(context)?.let { intent.putExtra(BriefBackdropDebug.EXTRA_THEME, it.name) }
             startActivity(intent)
         }
         row(screen, "preview_parameters", R.string.brief_preview_parameters, arrow = true) { open(BriefDebugPage.PREVIEW_PARAMETERS) }

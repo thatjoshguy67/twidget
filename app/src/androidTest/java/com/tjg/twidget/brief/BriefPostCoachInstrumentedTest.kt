@@ -191,11 +191,16 @@ class BriefPostCoachInstrumentedTest {
                     assertEquals(1, backs)
                 }
             }
-            ActivityScenario.launch<BriefReviewListActivity>(BriefReviewListActivity.intent(context, account)).use { scenario ->
+            val library = BriefReviewListActivity.intent(context, account)
+                .putExtra(BriefBackdropDebug.EXTRA_THEME, BriefBlueTheme.EVENING.name)
+            ActivityScenario.launch<BriefReviewListActivity>(library).use { scenario ->
                 instrumentation.waitForIdleSync(); Thread.sleep(400)
                 scenario.onActivity { activity ->
                     val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.review_toolbar)
                     assertTrue(toolbar.parent is com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout)
+                    assertBriefBackdropVisible(activity.findViewById(R.id.review_root))
+                    val review = BriefTweetReviewActivity.intent(activity, target)
+                    assertEquals(BriefBlueTheme.EVENING.name, review.getStringExtra(BriefBackdropDebug.EXTRA_THEME))
                     assertEquals(activity.getString(R.string.review_list_title), toolbar.title)
                     assertEquals(0, toolbar.menu.size())
                     assertEquals(toolbar.title, activity.findViewById<com.google.android.material.appbar.CollapsingToolbarLayout>(R.id.review_collapsing_toolbar).title)

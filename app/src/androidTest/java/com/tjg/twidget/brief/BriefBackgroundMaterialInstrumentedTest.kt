@@ -104,6 +104,36 @@ class BriefBackgroundMaterialInstrumentedTest {
         }
     }
 
+    @Test fun reviewStartsOnTheBriefFrameAndFadesToItsQuieterPalette() {
+        for (width in listOf(360, 1000)) {
+            val bitmap = Bitmap.createBitmap(width, 600, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            fun frame(field: BriefBlueBackground, progress: Float = 1f): IntArray {
+                field.bounds = canvas.clipBounds
+                field.setMotionProgress(.37f)
+                field.setEntranceProgress(progress)
+                field.draw(canvas)
+                return IntArray(20 * 20) { bitmap.getPixel((it % 20 * 2 + 1) * width / 40, it / 20 * 30 + 15) }
+            }
+            try {
+                for (dark in listOf(false, true)) for (theme in BriefBlueTheme.entries) {
+                    val brief = frame(BriefBlueBackground(theme, dark))
+                    val review = BriefBlueBackground(theme, dark, subdued = true)
+                    val label = "$theme dark=$dark width=$width"
+                    assertArrayEquals(label, brief, frame(review, 0f))
+                    val middle = frame(review, .5f)
+                    val end = frame(review)
+                    assertFalse(label, brief.contentEquals(end))
+                    assertTrue("Halfway colours should follow the same mesh for $label", middle.indices.all {
+                        distance(middle[it], ColorUtils.blendARGB(brief[it], end[it], .5f)) <= 2
+                    })
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun reviewMaterialIsDimmerInDarkModeAndQuieterInLightMode() {
         for (dark in listOf(false, true)) for (theme in BriefBlueTheme.entries) {
             fun render(quiet: Boolean) = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).also { bitmap ->

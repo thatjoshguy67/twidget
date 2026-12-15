@@ -1428,7 +1428,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     }
 
     private var backgroundMotion: ValueAnimator? = null
-    private var backgroundMotionProgress = BriefBlueBackground.motionPhase()
     private var blueBackground: BriefBlueBackground? = null
     private var fromBriefOnboarding = false
     private var backgroundUnlockStarted = false
@@ -1463,8 +1462,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     blueBackground?.setBriefReveal(backgroundEntryProgress, fromBriefOnboarding)
                 }
                 previousPlayTime = now
-                backgroundMotionProgress = BriefBlueBackground.motionPhase()
-                blueBackground?.setMotionProgress(backgroundMotionProgress)
+                blueBackground?.setMotionProgress(BriefBlueBackground.motionPhase())
             }
             start()
         }
@@ -1474,19 +1472,17 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var appliedBlueTheme: Triple<BriefBlueTheme, Boolean, Float>? = null
 
     private fun applyContextBackground() {
-        val preview = if (TwidgetStore.debugMenuUnlocked(this)) intent.getStringExtra("brief_blue_theme") else null
-        val theme = BriefBlueTheme.entries.firstOrNull { it.name == preview }
-            ?: BriefBackdropDebug.period(this) ?: BriefBlueTheme.current()
+        val theme = BriefBackdropDebug.theme(this)
         val key = Triple(theme, isNight(), resources.displayMetrics.density)
         if (appliedBlueTheme != key) {
             appliedBlueTheme = key
-            backgroundMotionProgress = BriefBlueBackground.motionPhase()
             blueBackground = BriefBlueBackground(theme, key.second, density = resources.displayMetrics.density).also {
-                it.setMotionProgress(backgroundMotionProgress)
                 it.setBriefReveal(backgroundEntryProgress, fromBriefOnboarding)
             }
             findViewById<View>(R.id.brief_root).background = blueBackground
         }
+        // Resume on the same frame as the outgoing review, even before the first animator tick.
+        blueBackground?.setMotionProgress(BriefBlueBackground.motionPhase())
     }
 
     private fun postingTimingCard(analytics: PostAnalytics?): BriefCard? {

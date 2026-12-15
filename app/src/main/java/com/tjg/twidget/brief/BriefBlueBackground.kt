@@ -55,6 +55,7 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     private val paint = Paint(Paint.DITHER_FLAG)
     private val vertices = FloatArray((COLUMNS + 1) * (ROWS + 1) * 2)
     private val colours = IntArray(vertices.size / 2)
+    private val briefColours = if (subdued) IntArray(colours.size) else null
     private val enteringColours = IntArray(colours.size)
     private val baseRows = IntArray(ROWS + 1) { row ->
         ColorUtils.blendARGB(palette[0], palette[1], row.toFloat() / ROWS)
@@ -82,13 +83,18 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     override fun onBoundsChange(bounds: Rect) {
         if (bounds.isEmpty) return
         wide = smooth((bounds.width() / density.coerceAtLeast(.1f) - 400f) / 600f)
+        val briefPalette = if (briefColours != null) briefBackgroundPalette(theme, night) else null
         for (row in 0..ROWS) for (column in 0..COLUMNS) {
-            colours[row * (COLUMNS + 1) + column] = sample(column.toFloat() / COLUMNS, row.toFloat() / ROWS)
+            val index = row * (COLUMNS + 1) + column
+            val x = column.toFloat() / COLUMNS
+            val y = row.toFloat() / ROWS
+            colours[index] = sample(x, y, palette)
+            if (briefColours != null && briefPalette != null) briefColours[index] = sample(x, y, briefPalette)
         }
     }
 
     // Blend the three accents along broad, curved transitions spanning the entire window.
-    private fun sample(x: Float, y: Float): Int {
+    private fun sample(x: Float, y: Float, palette: List<Int>): Int {
         val middle = when (theme) {
             BriefBlueTheme.MORNING, BriefBlueTheme.AFTERNOON -> .43f
             BriefBlueTheme.EVENING -> .17f
@@ -104,10 +110,10 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
             (1f - .7f * smooth((y - .72f) / .38f))
         // Let the base separate opposing hues instead of mixing them into grey.
         fun tint(weight: Float) = weight * (.5f + .5f * weight)
-        return mixAccents(y, tint(sky), tint(haze), tint(horizon))
+        return mixAccents(palette, y, tint(sky), tint(haze), tint(horizon))
     }
 
-    private fun mixAccents(y: Float, sky: Float, haze: Float, horizon: Float): Int {
+    private fun mixAccents(palette: List<Int>, y: Float, sky: Float, haze: Float, horizon: Float): Int {
         val strength = when {
             !night -> .82f
             theme == BriefBlueTheme.NIGHT -> .52f
@@ -138,19 +144,24 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
 
     private fun updateMesh(width: Float, height: Float, entrance: Float) {
         val angle = motion * (2f * Math.PI.toFloat())
+        val entranceLift = if (briefColours == null) .09f * (1f - entrance) else 0f
         var index = 0
         for (row in 0..ROWS) {
             val y = row.toFloat() / ROWS
             val drift = .12f * sin(angle + 5f * y) + .05f * cos(2f * angle - 3f * y)
-            // Let the colour arrive near the heading first, then diffuse down the page.
-            val mix = if (entranceProgress >= 1f) 1f else .05f + .95f * smooth(1.22f * entranceProgress - .22f * y)
+            // Reviews start on the fully revealed Brief frame. Only the colours settle.
+            val mix = when {
+                entranceProgress >= 1f -> 1f
+                briefColours != null -> entrance
+                else -> .05f + .95f * smooth(1.22f * entranceProgress - .22f * y)
+            }
             for (column in 0..COLUMNS) {
                 if (entranceProgress < 1f) {
                     val vertex = row * (COLUMNS + 1) + column
-                    enteringColours[vertex] = ColorUtils.blendARGB(baseRows[row], colours[vertex], mix)
+                    enteringColours[vertex] = ColorUtils.blendARGB(briefColours?.get(vertex) ?: baseRows[row], colours[vertex], mix)
                 }
                 val x = column.toFloat() / COLUMNS
-                val lift = (.10f + .025f * wide) * cos(angle - 3.6f * x + 1.8f * y) + .09f * (1f - entrance)
+                val lift = (.10f + .025f * wide) * cos(angle - 3.6f * x + 1.8f * y) + entranceLift
                 // The edge weights pin all four sides while allowing the colours to flow along them.
                 vertices[index++] = width * (x + 4f * x * (1f - x) * drift)
                 vertices[index++] = height * (y + 4f * y * (1f - y) * lift)

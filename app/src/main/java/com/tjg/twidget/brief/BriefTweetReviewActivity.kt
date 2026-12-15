@@ -30,13 +30,14 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
     private var forceFirstOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (BriefReviewPageBackground.fromBrief(this)) delegate.localNightMode = BriefBackdropDebug.nightMode(this)
         super.onCreate(savedInstanceState)
         target = BriefReviewTarget(intent.getStringExtra(EXTRA_USERNAME).orEmpty(),
             intent.getStringExtra(EXTRA_DRAFT), intent.getStringExtra(EXTRA_POST), intent.getBooleanExtra(EXTRA_DASHBOARD, false))
         if (target.username.isBlank() || target.postUrl == null || target.draftId != null) { finish(); return }
         forceFirstOpen = savedInstanceState == null && intent.getBooleanExtra(EXTRA_DEBUG_FORCE, false) && TwidgetStore.debugMenuUnlocked(this)
         setContentView(R.layout.activity_brief_tweet_review)
-        BriefReviewPageBackground.install(this, findViewById(R.id.review_root))
+        BriefReviewPageBackground.install(this, findViewById(R.id.review_root), restored = savedInstanceState != null)
         applyEdgeToEdgeInsets(findViewById(R.id.review_root)) { bottom ->
             BriefPageChrome.navigationInset(findViewById(R.id.review_scroll), bottom)
         }
@@ -144,11 +145,12 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
         private const val EXTRA_DRAFT = "review_draft_id"
         private const val EXTRA_POST = "review_post_url"
         private const val EXTRA_DASHBOARD = "review_from_dashboard"
-        internal fun intent(context: Context, target: BriefReviewTarget): Intent = Intent(context, BriefTweetReviewActivity::class.java)
-            .putExtra(EXTRA_USERNAME, target.username).apply {
-                target.draftId?.let { putExtra(EXTRA_DRAFT, it) }
-                target.postUrl?.let { putExtra(EXTRA_POST, it) }
-                putExtra(EXTRA_DASHBOARD, target.fromDashboard)
-            }
+        internal fun intent(context: Context, target: BriefReviewTarget): Intent =
+            BriefReviewPageBackground.inherit(context, Intent(context, BriefTweetReviewActivity::class.java))
+                .putExtra(EXTRA_USERNAME, target.username).apply {
+                    target.draftId?.let { putExtra(EXTRA_DRAFT, it) }
+                    target.postUrl?.let { putExtra(EXTRA_POST, it) }
+                    putExtra(EXTRA_DASHBOARD, target.fromDashboard)
+                }
     }
 }

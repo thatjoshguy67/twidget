@@ -22,8 +22,6 @@ class BriefReviewListActivity : FoldablePopOverActivity() {
     private var load: Job? = null
     private var savedReviewLimit = 50
     private var showAllReplies = false
-    private var material: BriefFlowBackground? = null
-    private var backdropKey: Triple<BriefBlueTheme, Boolean, Float>? = null
     private data class Cards(val saved: List<com.tjg.twidget.analytics.PostSummary>,
         val live: List<com.tjg.twidget.analytics.PostSummary>, val threadIds: Set<String>, val hasHiddenReplies: Boolean)
 
@@ -34,6 +32,7 @@ class BriefReviewListActivity : FoldablePopOverActivity() {
         showAllReplies = savedInstanceState?.getBoolean("showAllReplies") ?: false
         setContentView(R.layout.activity_brief_tweet_review)
         val root = findViewById<View>(R.id.review_root)
+        BriefReviewPageBackground.install(this, root, detail = false)
         applyEdgeToEdgeInsets(root) { bottom -> BriefPageChrome.navigationInset(findViewById(R.id.review_scroll), bottom) }
         root.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) configureWidth()
@@ -46,27 +45,7 @@ class BriefReviewListActivity : FoldablePopOverActivity() {
         super.onResume()
         val mode = BriefBackdropDebug.nightMode(this)
         if (delegate.localNightMode != mode) { delegate.localNightMode = mode; return }
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val key = Triple(BriefBackdropDebug.period(this) ?: BriefBlueTheme.current(), night, resources.displayMetrics.density)
-        if (key != backdropKey) {
-            material?.dispose()
-            material = BriefFlowBackground(resources, key.first, night, phaseOffset = .1f).also {
-                findViewById<View>(R.id.review_root).background = it
-            }
-            backdropKey = key
-        }
-        material?.resumeMotion()
         loadCards()
-    }
-
-    override fun onPause() {
-        material?.pauseMotion()
-        super.onPause()
-    }
-
-    override fun onDestroy() {
-        material?.dispose()
-        super.onDestroy()
     }
 
     private fun loadCards() {
@@ -152,7 +131,8 @@ class BriefReviewListActivity : FoldablePopOverActivity() {
         private const val EXTRA_POSTS = "review_list_excluded_posts"
         private const val EXTRA_DRAFTS = "review_list_excluded_drafts"
         internal fun intent(context: Context, username: String, excludedPosts: Set<String> = emptySet(), excludedDrafts: Set<String> = emptySet()) =
-            Intent(context, BriefReviewListActivity::class.java).putExtra(EXTRA_USERNAME, username)
+            BriefReviewPageBackground.inherit(context, Intent(context, BriefReviewListActivity::class.java))
+                .putExtra(EXTRA_USERNAME, username)
                 .putStringArrayListExtra(EXTRA_POSTS, ArrayList(excludedPosts))
                 .putStringArrayListExtra(EXTRA_DRAFTS, ArrayList(excludedDrafts))
     }

@@ -145,7 +145,7 @@ class MainActivity : EdgeToEdgeActivity() {
         }
         setupLaunchChrome()
         applyEdgeToEdgeInsets(findViewById(R.id.dashboard_root), insetDrawerContent = true) { bottomInset ->
-            addCard.updateBottomMarginForNavigationBar(dp(12), bottomInset)
+            findViewById<View>(R.id.dashboard_add_card_motion).updateBottomMarginForNavigationBar(dp(12), bottomInset)
             findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)?.let { list ->
                 list.clipToPadding = false
                 list.setPadding(list.paddingLeft, list.paddingTop, list.paddingRight, dp(96) + bottomInset)

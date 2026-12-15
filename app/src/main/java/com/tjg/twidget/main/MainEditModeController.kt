@@ -45,16 +45,16 @@ internal class MainEditModeController(private val activity: MainActivity) {
     private fun updateAddCardButton(animate: Boolean = true) {
         val show = editMode && draggedCardId == null
         val actions = editActions
-        val button = addCardButton
+        val container = activity.findViewById<View>(R.id.dashboard_add_card_motion)
         (actions.getTag(R.id.dashboard_mode_transition) as? ValueAnimator)?.cancel()
         actions.setTag(R.id.dashboard_mode_transition, null)
-        button.isClickable = show
+        addCardButton.isClickable = show
         val offset = activity.dp(18)
         fun applyProgress(progress: Float) {
             actions.alpha = progress
-            button.translationY = (1f - progress) * offset
-            button.scaleX = .9f + .1f * progress
-            button.scaleY = button.scaleX
+            container.translationY = (1f - progress) * offset
+            container.scaleX = .9f + .1f * progress
+            container.scaleY = container.scaleX
             // Keep the overlay measured so a drop never triggers a dashboard relayout.
             if (progress == 0f && !show) actions.visibility = View.INVISIBLE
         }

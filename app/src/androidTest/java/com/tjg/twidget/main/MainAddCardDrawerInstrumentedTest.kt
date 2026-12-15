@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.InputDevice
+import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
 import android.os.SystemClock
 import android.view.View
@@ -26,6 +27,8 @@ import com.tjg.twidget.ui.setCardCornerRadius
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
@@ -47,7 +50,8 @@ class MainAddCardDrawerInstrumentedTest {
                         assertTrue(motion.isStarted)
                         motion.setCurrentFraction(.45f)
                         assertTrue(fab.isShown && actions.alpha in 0.001f..0.999f)
-                        assertTrue(fab.translationY > 0f && fab.scaleX < 1f)
+                        val container = activity.findViewById<View>(R.id.dashboard_add_card_motion)
+                        assertTrue(container.translationY > 0f && container.scaleX < 1f)
                         motion.end()
                     }
                     assertEquals(show, fab.isShown)
@@ -66,6 +70,14 @@ class MainAddCardDrawerInstrumentedTest {
                 assertEquals(activity.getString(R.string.add_card), fab.text.toString())
                 assertNotNull(fab.icon)
                 assertEquals(activity.getColor(R.color.oneui_accent), fab.backgroundTintList?.defaultColor)
+                fun checkPress(pressed: Boolean, expectedScale: Float) {
+                    fab.isPressed = pressed
+                    fab.jumpDrawablesToCurrentState()
+                    assertEquals(expectedScale, fab.scaleX, .001f)
+                    assertEquals(expectedScale, fab.scaleY, .001f)
+                }
+                checkPress(true, .96f)
+                checkPress(false, 1f)
                 val rect = Rect()
                 assertTrue(fab.getGlobalVisibleRect(rect))
                 assertEquals(fab.height, rect.height())
@@ -99,7 +111,16 @@ class MainAddCardDrawerInstrumentedTest {
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
-                assertTrue(windowViews().any { it.isShown && it.contentDescription == activity.getString(R.string.add_cards_title) })
+                val catalogue = windowViews().first { it.isShown && it.contentDescription == activity.getString(R.string.add_cards_title) }
+                val window = catalogue.rootView.layoutParams as android.view.WindowManager.LayoutParams
+                val standard = requireNotNull(androidx.appcompat.app.AlertDialog.Builder(activity).create().window)
+                // Android applies the dialog theme's window attributes when decor is installed.
+                standard.decorView
+                assertNotEquals(0, standard.attributes.windowAnimations)
+                assertEquals(standard.attributes.windowAnimations, window.windowAnimations)
+                val sheet = catalogue.rootView.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
+                assertEquals(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED, behavior.state)
             }
             transition(false) { it.setEditMode(false) }
         }
@@ -148,8 +169,8 @@ class MainAddCardDrawerInstrumentedTest {
             event.recycle()
         }
         val context = instrumentation.targetContext
-        fun observeTransition(activity: MainActivity, appears: Boolean): java.util.concurrent.atomic.AtomicBoolean {
-            val observed = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun observeTransition(activity: MainActivity, appears: Boolean): CountDownLatch {
+            val observed = CountDownLatch(1)
             val grid = activity.findViewById<ViewGroup>(R.id.dashboard_content)
             // Only wrappers already on screen can animate a transition. A recycled
             // tile joining midway is bound directly in its destination state.
@@ -171,7 +192,7 @@ class MainAddCardDrawerInstrumentedTest {
                 // The shadow fades over 120ms, while the scale changes over 280ms.
                 if (cards.isNotEmpty() && cards.all { (intermediateFrames[it] ?: 0) >= 3 &&
                         (!appears || it in fadingShadows) }) {
-                    observed.set(true)
+                    observed.countDown()
                     grid.viewTreeObserver.removeOnPreDrawListener(listener)
                 }
                 true
@@ -186,7 +207,8 @@ class MainAddCardDrawerInstrumentedTest {
             prefs.edit().clear().putBoolean("onboarded", true).putString("username", "drawer_test")
                 .putBoolean("refresh_on_launch", false).commit()
             TwidgetStore.saveStats(context, ProfileStats("Preview account", "drawer_test", 7813, 344, 490, 17000))
-            val cards = TwidgetStore.DEFAULT_DASHBOARD_CARDS.filterNot {
+            // Include optional cards such as Unfollows so only the four fixtures are available.
+            val cards = TwidgetStore.AVAILABLE_DASHBOARD_CARDS.filterNot {
                 it in setOf(DashboardCardType.FOLLOWERS.id, DashboardCardType.FOLLOWING.id,
                     DashboardCardType.MILESTONE.id, DashboardCardType.DAILY_STREAK.id)
             }
@@ -270,7 +292,7 @@ class MainAddCardDrawerInstrumentedTest {
                         .setExpanded(false, animate = false)
                 }
                 instrumentation.waitForIdleSync()
-                lateinit var entryObserved: java.util.concurrent.atomic.AtomicBoolean
+                lateinit var entryObserved: CountDownLatch
                 var normalVerticalMargins = 0 to 0
                 scenario.onActivity {
                     assertTrue("Bottom edit button is available in normal mode",
@@ -283,7 +305,7 @@ class MainAddCardDrawerInstrumentedTest {
                     assertEquals(View.GONE, it.findViewById<View>(R.id.dashboard_edit_button).visibility)
                 }
                 SystemClock.sleep(400)
-                assertTrue("Every card animates size and shadow across several intermediate frames", entryObserved.get())
+                assertTrue("Every card animates size and shadow across several intermediate frames", entryObserved.await(2, TimeUnit.SECONDS))
                 scenario.onActivity {
                     val params = it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().layoutParams as ViewGroup.MarginLayoutParams
                     assertEquals("Edit mode adds no extra vertical spacing", normalVerticalMargins, params.topMargin to params.bottomMargin)
@@ -296,17 +318,15 @@ class MainAddCardDrawerInstrumentedTest {
                 }
                 var editContentClicks = 0
                 val editTapBounds = Rect()
+                scenario.onActivity { it.editModeController.setEditMode(true) }
+                // RecyclerView binds edit controls on the next layout, changing the child indices.
+                instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
-                    activity.editModeController.setEditMode(true)
                     val wrapper = activity.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first() as ViewGroup
-                    val content = wrapper.getChildAt(1)
+                    val content = wrapper.children.single { it.getTag(R.id.dashboard_card_content) == true }
                     content.setOnClickListener { editContentClicks++ }
                     assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, content.importantForAccessibility)
-                }
-                SystemClock.sleep(300)
-                scenario.onActivity { activity ->
-                    val wrapper = activity.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first() as ViewGroup
-                    assertTrue("Edited card has laid out before tapping", wrapper.getChildAt(1).getGlobalVisibleRect(editTapBounds))
+                    assertTrue("Edited card has laid out before tapping", content.getGlobalVisibleRect(editTapBounds))
                 }
                 touch(MotionEvent.ACTION_DOWN, editTapBounds.centerX().toFloat(), editTapBounds.centerY().toFloat())
                 touch(MotionEvent.ACTION_UP, editTapBounds.centerX().toFloat(), editTapBounds.centerY().toFloat())
@@ -318,6 +338,15 @@ class MainAddCardDrawerInstrumentedTest {
                 var anchoredBottom = 0
                 var compactHeight = 0
                 var intermediateHeight = 0
+                // Sample the actual section animator even if the emulator skips a frame.
+                fun sectionMotion() = windowViews().first { it.transitionName == "catalogue_content" }
+                    .getTag(R.id.dashboard_mode_transition) as ValueAnimator
+                fun pauseSectionOpening() {
+                    val motion = sectionMotion()
+                    assertTrue(motion.isStarted)
+                    motion.pause()
+                    motion.setCurrentFraction(.25f)
+                }
                 instrumentation.runOnMainSync {
                     val initialSheet = windowViews().first { it.id == com.google.android.material.R.id.design_bottom_sheet }
                     anchoredBottom = initialSheet.bottom
@@ -331,30 +360,34 @@ class MainAddCardDrawerInstrumentedTest {
                     assertEquals("All added", (tweetsRow.getChildAt(tweetsRow.childCount - 1) as android.widget.TextView).text.toString())
                     captureDrawer("figma-drawer-collapsed.png", (244 * context.resources.displayMetrics.density).toInt())
                     windowViews().first { it.contentDescription?.toString()?.startsWith("Your Brief,") == true }.performClick()
+                    pauseSectionOpening()
                     assertTrue(windowViews().any { it.contentDescription?.toString() == "Add Your Brief" && it.isShown })
                 }
-                SystemClock.sleep(120)
+                instrumentation.waitForIdleSync()
                 instrumentation.runOnMainSync {
                     intermediateHeight = windowViews().first { it.id == com.google.android.material.R.id.design_bottom_sheet }.height
                     assertTrue("Drawer height moves gradually", intermediateHeight > compactHeight)
+                    sectionMotion().end()
                 }
-                SystemClock.sleep(400)
+                instrumentation.waitForIdleSync()
                 instrumentation.runOnMainSync {
                     val sheet = windowViews().first { it.id == com.google.android.material.R.id.design_bottom_sheet }
                     assertTrue("Drawer does not snap immediately to its final height", sheet.height > intermediateHeight)
                     assertEquals("Expanded drawer stays anchored to the bottom", anchoredBottom, sheet.bottom)
                     val row = windowViews().first { it.contentDescription?.toString()?.startsWith("Account and audience,") == true }
                     assertTrue(row.performClick())
+                    pauseSectionOpening()
                 }
-                SystemClock.sleep(120)
+                instrumentation.waitForIdleSync()
                 instrumentation.runOnMainSync {
                     val closing = windowViews().first { it.transitionName == "catalogue_section_BRIEF" }
                     val opening = windowViews().first { it.transitionName == "catalogue_section_METRICS" }
                     assertTrue("Old category folds shut while the new category opens", closing.height > 0 && opening.height > 0)
                     assertEquals("Category previews retain full opacity", 1f, opening.alpha)
                     captureDrawer("figma-drawer-accordion-midpoint.png")
+                    sectionMotion().end()
                 }
-                SystemClock.sleep(400)
+                instrumentation.waitForIdleSync()
                 instrumentation.runOnMainSync {
                     val sheet = windowViews().first { it.id == com.google.android.material.R.id.design_bottom_sheet }
                     assertEquals("Switching categories keeps the drawer anchored", anchoredBottom, sheet.bottom)
@@ -368,7 +401,7 @@ class MainAddCardDrawerInstrumentedTest {
                     catalogueScroll.scrollTo(0, 0)
                     val preview = windowViews().first { it.contentDescription?.toString() == "Add Follower graph" }
                     assertTrue("Preview panel is visible", preview.isShown)
-                    val thumbnail = ((preview as ViewGroup).getChildAt(1) as ViewGroup).getChildAt(0)
+                    val thumbnail = (preview as ViewGroup).getChildAt(0)
                     val bitmap = Bitmap.createBitmap(thumbnail.width, thumbnail.height, Bitmap.Config.ARGB_8888)
                     thumbnail.draw(Canvas(bitmap))
                     assertEquals("Card preview corners are transparent", 0, Color.alpha(bitmap.getPixel(0, 0)))
@@ -394,29 +427,46 @@ class MainAddCardDrawerInstrumentedTest {
                 scenario.onActivity { activity ->
                     activity.editModeController.addDashboardCard(DashboardCardType.FOLLOWERS)
                     assertEquals(1, TwidgetStore.dashboardCards(context).count { it == DashboardCardType.FOLLOWERS.id })
+                    // Adding a card scrolls to the end. Bring the intended drop target back into view.
+                    activity.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content).scrollToPosition(0)
                 }
+                instrumentation.waitForIdleSync()
                 val drawerPickup = Rect()
+                val compressed = CountDownLatch(1)
                 instrumentation.runOnMainSync {
-                    val panel = windowViews().first { it.contentDescription?.toString() == "Add Following" && it.isShown } as ViewGroup
-                    (panel.getChildAt(1) as ViewGroup).getChildAt(0).getGlobalVisibleRect(drawerPickup)
+                    val option = windowViews().first {
+                        it.transitionName == "catalogue_variant_following_1" && it.isShown
+                    } as ViewGroup
+                    val preview = option.getChildAt(0)
+                    assertTrue(preview.getGlobalVisibleRect(drawerPickup))
+                    preview.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw(): Boolean {
+                            if (preview.scaleX < 1f) {
+                                preview.viewTreeObserver.removeOnPreDrawListener(this)
+                                compressed.countDown()
+                            }
+                            return true
+                        }
+                    })
                 }
                 val beforeDrawerDrag = TwidgetStore.dashboardCards(context)
                 touch(MotionEvent.ACTION_DOWN, drawerPickup.centerX().toFloat(), drawerPickup.centerY().toFloat())
-                SystemClock.sleep(120)
-                instrumentation.runOnMainSync {
-                    val panel = windowViews().first { it.contentDescription?.toString() == "Add Following" && it.isShown } as ViewGroup
-                    assertTrue("Drawer hold animates the preview before pickup", panel.getChildAt(1).scaleX < 1f)
-                }
-                SystemClock.sleep(300)
+                assertTrue("Drawer hold animates the preview before pickup", compressed.await(2, TimeUnit.SECONDS))
+                SystemClock.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 250L)
                 scenario.onActivity {
                     assertEquals("Holding a drawer preview picks up its card", DashboardCardType.FOLLOWING.id, it.editModeController.draggedCardId)
                     assertEquals("Pickup does not persist a card before drop", beforeDrawerDrag, TwidgetStore.dashboardCards(context))
                 }
                 assertFalse("Pickup dismisses the drawer", windowViews().any { it.contentDescription?.toString() == "Add cards" && it.isShown })
                 val firstSlot = Rect()
-                scenario.onActivity { it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().getGlobalVisibleRect(firstSlot) }
-                val dropX = (firstSlot.left + 16 * context.resources.displayMetrics.density)
-                val dropY = (firstSlot.top + 16 * context.resources.displayMetrics.density)
+                scenario.onActivity {
+                    val target = it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren()
+                        .first { card -> card.tag == beforeDrawerDrag.first() }
+                    assertTrue("First slot is visible", target.getGlobalVisibleRect(firstSlot))
+                }
+                // The preview was picked up at its centre. Overlap the destination tile fully.
+                val dropX = firstSlot.exactCenterX()
+                val dropY = firstSlot.exactCenterY()
                 touch(MotionEvent.ACTION_MOVE, dropX, dropY)
                 SystemClock.sleep(220)
                 touch(MotionEvent.ACTION_UP, dropX, dropY)
@@ -452,19 +502,20 @@ class MainAddCardDrawerInstrumentedTest {
                     scrollView.getGlobalVisibleRect(viewport)
                     dashboard.dashboardCardChildren().first().getGlobalVisibleRect(pickup)
                 }
-                lateinit var exitObserved: java.util.concurrent.atomic.AtomicBoolean
+                instrumentation.waitForIdleSync()
+                lateinit var exitObserved: CountDownLatch
                 scenario.onActivity {
                     exitObserved = observeTransition(it, appears = false)
                     it.editModeController.setEditMode(false)
                 }
                 SystemClock.sleep(400)
-                assertTrue("Exit smoothly restores card size", exitObserved.get())
+                assertTrue("Exit smoothly restores card size", exitObserved.await(2, TimeUnit.SECONDS))
                 scenario.onActivity {
                     val card = it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first() as ViewGroup
                     assertFalse("Normal mode cards have no shadow", card.getChildAt(0) is com.tjg.twidget.ui.CardShadowView)
                     card.getGlobalVisibleRect(pickup)
                 }
-                lateinit var heldEntryObserved: java.util.concurrent.atomic.AtomicBoolean
+                lateinit var heldEntryObserved: CountDownLatch
                 scenario.onActivity { heldEntryObserved = observeTransition(it, appears = true) }
                 touch(MotionEvent.ACTION_DOWN, pickup.centerX().toFloat(), pickup.centerY().toFloat())
                 SystemClock.sleep(120)
@@ -476,7 +527,7 @@ class MainAddCardDrawerInstrumentedTest {
                 scenario.onActivity { assertTrue("Holding enters edit mode within 420ms", it.editModeController.editMode) }
                 touch(MotionEvent.ACTION_UP, pickup.centerX().toFloat(), pickup.centerY().toFloat())
                 SystemClock.sleep(250)
-                assertTrue("Unheld cards animate over several frames when a held card enters editing", heldEntryObserved.get())
+                assertTrue("Unheld cards animate over several frames when a held card enters editing", heldEntryObserved.await(2, TimeUnit.SECONDS))
                 scenario.onActivity {
                     it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().getGlobalVisibleRect(pickup)
                 }

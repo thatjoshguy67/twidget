@@ -39,34 +39,43 @@
         android:visibility="invisible"
         app:layout_location="root">
 
-        <!-- SESL9's extended FAB requires a MaterialComponents theme. Keep it local to the button. -->
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/dashboard_add_card"
-            android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
+        <!-- The parent handles edit/drag motion so SESL owns the button's pressed scale. -->
+        <FrameLayout
+            android:id="@+id/dashboard_add_card_motion"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginHorizontal="16dp"
-            android:gravity="center"
-            android:minHeight="50dp"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="@string/add_card"
-            android:textAllCaps="false"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:letterSpacing="0"
-            app:backgroundTint="@color/oneui_accent"
-            app:cornerRadius="40dp"
-            app:elevation="4dp"
-            app:icon="@drawable/ic_oui_add"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconSize="22dp"
-            app:iconTint="@android:color/white" />
+            android:clipChildren="false">
+
+            <!-- SESL9's extended FAB requires a MaterialComponents theme. Keep it local to the button. -->
+            <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+                android:id="@+id/dashboard_add_card"
+                android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:stateListAnimator="?attr/seslSmallTouchAnimator"
+                android:gravity="center"
+                android:minHeight="50dp"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="10dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/add_card"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:letterSpacing="0"
+                app:backgroundTint="@color/oneui_accent"
+                app:cornerRadius="40dp"
+                app:elevation="4dp"
+                app:icon="@drawable/ic_oui_add"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="22dp"
+                app:iconTint="@android:color/white" />
+        </FrameLayout>
     </FrameLayout>
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

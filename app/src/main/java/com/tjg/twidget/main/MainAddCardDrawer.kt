@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -95,8 +96,9 @@ internal class MainAddCardDrawer(
 
     private fun maxSheetHeight(): Int = minOf(activity.dp(746), (activity.resources.displayMetrics.heightPixels * 0.84f).toInt())
     private var expandedGroup: DashboardCardGroup? = null
-    private var drawerRoot: LinearLayout? = null
-    private var heightAnimator: ValueAnimator? = null
+    private var heightAnimator: ValueAnimator?
+        get() = content.getTag(R.id.dashboard_mode_transition) as? ValueAnimator
+        set(value) = content.setTag(R.id.dashboard_mode_transition, value)
     private val pendingPanels = mutableMapOf<DashboardCardGroup, () -> Unit>()
     private val sections = linkedMapOf<DashboardCardGroup, AccordionSection>()
 
@@ -132,7 +134,6 @@ internal class MainAddCardDrawer(
             background = rounded(activity.getColor(R.color.oneui_drawer_bg), 28)
             clipToOutline = true
         }
-        drawerRoot = root
         dialog.setOnDismissListener {
             heightAnimator?.cancel()
             dragTouch.dispose()
@@ -150,8 +151,20 @@ internal class MainAddCardDrawer(
         })
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        dialog.behavior.maxWidth = sheetWidth()
+        // Start at the final height. Only the themed dialog window should animate on open.
+        dialog.behavior.apply {
+            maxWidth = sheetWidth()
+            maxHeight = maxSheetHeight()
+            peekHeight = activity.dp(244).coerceAtMost(maxHeight)
+            isFitToContents = true
+            state = BottomSheetBehavior.STATE_EXPANDED
+        }
         dialog.setContentView(root)
+        val animation = android.util.TypedValue()
+        val theme = AlertDialog.Builder(activity).context.theme
+        if (theme.resolveAttribute(android.R.attr.windowAnimationStyle, animation, true)) {
+            dialog.window?.setWindowAnimations(animation.resourceId)
+        }
         dialog.setOnShowListener {
             val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet) ?: return@setOnShowListener
             sheet.transitionName = "catalogue_sheet"
@@ -160,17 +173,9 @@ internal class MainAddCardDrawer(
             // The catalogue is built programmatically in its own dialog window,
             // so it does not pass through the AppCompat text-view inflater hook.
             com.tjg.twidget.ui.TwidgetFonts.observeWindow(sheet.rootView)
-            val height = maxSheetHeight()
-            sheet.layoutParams = sheet.layoutParams.apply { this.height = ViewGroup.LayoutParams.WRAP_CONTENT }
-            dialog.behavior.apply {
-                peekHeight = activity.dp(244).coerceAtMost(height)
-                maxWidth = sheetWidth()
-                maxHeight = height
-                isFitToContents = true
-                state = BottomSheetBehavior.STATE_EXPANDED
-            }
         }
-        dialog.setDismissWithAnimation(true)
+        // Back and outside taps use the dialog exit. Swiping still follows the finger.
+        dialog.setDismissWithAnimation(false)
         rebuild()
         dialog.show()
         dragTouch.install()

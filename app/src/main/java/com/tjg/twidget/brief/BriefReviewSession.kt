@@ -200,14 +200,19 @@ internal class BriefReviewSession(application: Application) : AndroidViewModel(a
         val previousSubject = mutableState.value.subject
         generation = viewModelScope.launch {
             try {
-                val algorithm = withContext(Dispatchers.IO) { BriefAlgorithmContext.current(context) }
-                val saved = withContext(Dispatchers.IO) {
-                    if (target.fromDashboard || BriefSettingsStore.contentEnabled(context, BriefContentCategory.TWEET_REVIEWS))
+                // Finish the local lookup in one pass while the activity lays out its first frame.
+                val (algorithm, saved, ready) = withContext(Dispatchers.IO) {
+                    val algorithm = BriefAlgorithmContext.current(context)
+                    val saved = if (target.fromDashboard || BriefSettingsStore.contentEnabled(context, BriefContentCategory.TWEET_REVIEWS))
                         BriefPublishedReviewStore.read(context, target) else null
+                    val ready = if (saved != null && !force && BriefReviewFreshness.canReuse(saved, language, algorithmVersion = algorithm.key)) {
+                        val ranked = BriefReviewSubjects.withRanking(context, saved.subject, previousSubject)
+                        BriefReviewState(ranked, BriefReviewPhase.COMPLETE, saved.result, saved.savedAt)
+                    } else null
+                    Triple(algorithm, saved, ready)
                 }
-                if (saved != null && !force && BriefReviewFreshness.canReuse(saved, language, algorithmVersion = algorithm.key)) {
-                    val ranked = withContext(Dispatchers.IO) { BriefReviewSubjects.withRanking(context, saved.subject, previousSubject) }
-                    mutableState.value = BriefReviewState(ranked, BriefReviewPhase.COMPLETE, saved.result, saved.savedAt)
+                if (ready != null) {
+                    mutableState.value = ready
                     // A daily guide check must never hold the saved review behind a network request.
                     if (BriefReviewPolicy.blocked(route.mode, BriefSettingsStore.cloudConfigured(context)) == null)
                         kotlinx.coroutines.runInterruptible(Dispatchers.IO) { BriefAlgorithmContext.refresh(context) }

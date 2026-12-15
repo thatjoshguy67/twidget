@@ -16,6 +16,30 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TweetMediaInstrumentedTest {
+    @Test fun reviewReservesTheFinalPhotoHeightBeforeDecoding() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            for ((width, height) in listOf(80 to 20, 20 to 80)) {
+                val media = PostMedia("photo", "", "Preview", width.toLong(), height.toLong())
+                val view = TweetMediaView.create(context, listOf(media), 172) as MediaAspectImageView
+                view.visibility = View.VISIBLE
+                fun measureHeight(): Int {
+                    view.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                    return view.measuredHeight
+                }
+                val reserved = measureHeight()
+                assertEquals(minOf(400 * height / width, view.maximumMediaHeightPx), reserved)
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                view.setImageBitmap(bitmap)
+                assertEquals("The review below the image must stay put", reserved, measureHeight())
+                view.setImageDrawable(null)
+                bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun tallMediaCropsAtCapAndShortMediaKeepsAspectRatio() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

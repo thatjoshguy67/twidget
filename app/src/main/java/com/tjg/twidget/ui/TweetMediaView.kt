@@ -19,7 +19,9 @@ internal object TweetMediaView {
     fun create(context: Context, media: List<PostMedia>, maximumHeightDp: Int = MAX_HEIGHT_DP): View {
         require(media.isNotEmpty())
         fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
-        fun image(item: PostMedia) = MediaAspectImageView(context).apply {
+        fun image(item: PostMedia) = MediaAspectImageView(context,
+            pendingRatio = if (item.width > 0 && item.height > 0) item.width.toFloat() / item.height else 0f
+        ).apply {
             maximumMediaHeightPx = dp(maximumHeightDp)
             contentDescription = item.alt.ifBlank { context.getString(R.string.post_media) }
             ProfileImageLoader.loadMediaInto(context, this, item.url, dp(14))

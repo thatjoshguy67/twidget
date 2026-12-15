@@ -74,7 +74,14 @@ class ImageCacheInstrumentedTest {
                     if (!loaded) Thread.sleep(50)
                 } while (!loaded && android.os.SystemClock.uptimeMillis() < deadline)
                 assertTrue("A full queue must not permanently discard a photo", loaded)
-                instrumentation.runOnMainSync { assertEquals(android.view.View.VISIBLE, image!!.visibility) }
+                instrumentation.runOnMainSync {
+                    assertEquals(android.view.View.VISIBLE, image!!.visibility)
+                    val review = MediaAspectImageView(context)
+                    ProfileImageLoader.loadMediaInto(context, review, url, 0)
+                    assertSame("Opening a review must reuse decoded media before the first layout",
+                        (image!!.drawable as android.graphics.drawable.BitmapDrawable).bitmap,
+                        (review.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap)
+                }
             }
         } finally { release.countDown(); file.delete() }
     }

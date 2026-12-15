@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -47,6 +49,9 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
         val toolbar = BriefPageChrome.review(findViewById(R.id.review_root),
             if (target.draftId != null) R.string.review_draft_title else R.string.review_title) { onBackPressedDispatcher.onBackPressed() }
         session = ViewModelProvider(this)[BriefReviewSession::class.java]
+        if (savedInstanceState == null && BriefReviewPageBackground.fromBrief(this)) {
+            waitForInitialReviewLayout()
+        }
         screen = BriefReviewScreen(this, BriefReviewCallbacks(
             retry = { session.open(target, force = true) },
             info = { AlertDialog.Builder(this).setTitle(R.string.review_stat_info_title)
@@ -86,6 +91,24 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
                 launch { while (true) { delay(60_000); session.open(target) } }
             }
         }
+    }
+
+    private fun waitForInitialReviewLayout() {
+        // Let a local lookup fill the first frame without waiting for a slow refresh or generation.
+        val root = findViewById<android.view.View>(R.id.review_root)
+        root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            private var deadline = 0L
+
+            override fun onPreDraw(): Boolean {
+                if (session.state.value.phase == BriefReviewPhase.LOADING) {
+                    val now = SystemClock.uptimeMillis()
+                    if (deadline == 0L) deadline = now + 120L
+                    if (now < deadline) return false
+                }
+                root.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
     }
 
     private fun changeMode() {

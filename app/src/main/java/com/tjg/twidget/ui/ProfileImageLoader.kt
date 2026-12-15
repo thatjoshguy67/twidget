@@ -26,20 +26,24 @@ import java.util.concurrent.FutureTask
 object ProfileImageLoader {
     private const val MAX_IMAGE_BYTES = 12 * 1024 * 1024L
     private const val MAX_IMAGE_CACHE_BYTES = 32 * 1024 * 1024L
+    private const val MEDIA_DIMENSION = 1600
     private val bitmaps = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
     private val requests = mutableMapOf<String, FutureTask<Bitmap?>>()
+
+    private fun bitmapKey(url: String, media: Boolean, maxDimension: Int) =
+        "${if (media) "media" else "avatar"}:$url@$maxDimension"
 
     private fun sharedBitmap(
         context: Context,
         url: String,
         media: Boolean,
         download: Boolean,
-        maxDimension: Int = if (media) 1600 else 400,
+        maxDimension: Int = if (media) MEDIA_DIMENSION else 400,
     ): Bitmap? {
         if (url.isBlank()) return null
-        val key = "${if (media) "media" else "avatar"}:$url@$maxDimension"
+        val key = bitmapKey(url, media, maxDimension)
         bitmaps.get(key)?.let { return it }
         val requestKey = "$key:download=$download"
         val request = synchronized(requests) {
@@ -138,6 +142,12 @@ object ProfileImageLoader {
             return
         }
         imageView.visibility = View.VISIBLE
+        // A review often opens from a card already displaying this exact image.
+        // Bind it before measurement without going through the disk/network queue.
+        bitmaps.get(bitmapKey(imageUrl, media = true, maxDimension = MEDIA_DIMENSION))?.let {
+            imageView.setImageBitmap(it)
+            return
+        }
         imageView.setImageDrawable(null)
         fun enqueue(attempt: Int) {
             if (imageView.getTag(R.id.profile_image_request) != requestToken) return
@@ -333,7 +343,7 @@ object ProfileImageLoader {
             ?: sharedBitmap(context, imageUrl, media = false, download = true, maxDimension = target)
 
     private fun memoryAvatar(url: String, maxDimension: Int): Bitmap? =
-        bitmaps.get("avatar:$url@$maxDimension")
+        bitmaps.get(bitmapKey(url, media = false, maxDimension = maxDimension))
 
     private fun decodeSampledBitmap(file: File, maxDimension: Int, config: Bitmap.Config): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

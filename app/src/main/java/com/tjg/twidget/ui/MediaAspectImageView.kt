@@ -3,17 +3,19 @@ package com.tjg.twidget.ui
 import android.content.Context
 import kotlin.math.roundToInt
 
-/** Keeps decoded aspect ratio until the configured height cap requires cropping. */
-class MediaAspectImageView(context: Context) : BoundedMediaImageView(context) {
+/** Reserve the media's space while loading, then prefer the decoded dimensions. */
+class MediaAspectImageView(context: Context, private val pendingRatio: Float = 0f) : BoundedMediaImageView(context) {
     var maximumMediaHeightPx: Int = Int.MAX_VALUE
         set(value) { field = value; requestLayout() }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val image = drawable
-        if (image == null || image.intrinsicWidth <= 0 || image.intrinsicHeight <= 0) {
+        val ratio = if (image != null && image.intrinsicWidth > 0 && image.intrinsicHeight > 0) {
+            image.intrinsicWidth.toFloat() / image.intrinsicHeight
+        } else pendingRatio
+        if (ratio <= 0f) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             return
         }
-        val ratio = image.intrinsicWidth.toFloat() / image.intrinsicHeight
         when {
             MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY &&
                 MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.EXACTLY -> {

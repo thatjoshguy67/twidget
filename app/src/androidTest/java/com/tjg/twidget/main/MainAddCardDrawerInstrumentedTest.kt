@@ -12,6 +12,7 @@ import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.TextView
@@ -23,6 +24,7 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import com.tjg.twidget.R
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.ui.DashboardRecyclerView
 import com.tjg.twidget.ui.setCardCornerRadius
 import org.junit.Assert.*
 import org.junit.Test
@@ -176,29 +178,33 @@ class MainAddCardDrawerInstrumentedTest {
             // tile joining midway is bound directly in its destination state.
             val original = grid.dashboardCardChildren().filterIsInstance<ViewGroup>()
                 .filter { it.getGlobalVisibleRect(Rect()) }.associateWith { it.tag }
-            val intermediateFrames = mutableMapOf<View, Int>()
+            val sampled = mutableSetOf<View>()
+            val target = if (appears) .97f else 1f
             val fadingShadows = mutableSetOf<View>()
             lateinit var listener: android.view.ViewTreeObserver.OnPreDrawListener
             listener = android.view.ViewTreeObserver.OnPreDrawListener {
                 val cards = original.keys.filter { it.parent === grid && it.tag == original[it] &&
                     it.getTag(R.id.dashboard_card_held) != true }
                 for (card in cards) {
-                    if (card.scaleX > 0.9701f && card.scaleX < 0.9999f)
-                        intermediateFrames[card] = (intermediateFrames[card] ?: 0) + 1
+                    if (card.getTag(R.id.dashboard_motion_editing) != appears) continue
+                    val motion = card.getTag(R.id.dashboard_mode_transition) as? ValueAnimator
+                    if (card !in sampled && motion?.isRunning == true && movesSmoothly(card, motion, target)) {
+                        sampled.add(card)
+                    }
                     val shadow = card.getChildAt(0)
                     if (shadow is com.tjg.twidget.ui.CardShadowView && shadow.alpha in 0.001f..0.999f)
                         fadingShadows.add(card)
                 }
-                // The shadow fades over 120ms, while the scale changes over 280ms.
-                if (cards.isNotEmpty() && cards.all { (intermediateFrames[it] ?: 0) >= 3 &&
-                        (!appears || it in fadingShadows) }) {
+                if (cards.isNotEmpty() && cards.all { it in sampled && it.scaleX == target &&
+                        it.scaleY == target && (!appears || it in fadingShadows) }) {
                     observed.countDown()
                     grid.viewTreeObserver.removeOnPreDrawListener(listener)
                 }
                 true
             }
             grid.viewTreeObserver.addOnPreDrawListener(listener)
-            grid.postDelayed({ if (grid.viewTreeObserver.isAlive) grid.viewTreeObserver.removeOnPreDrawListener(listener) }, 1000)
+            grid.postDelayed({ if (grid.viewTreeObserver.isAlive) grid.viewTreeObserver.removeOnPreDrawListener(listener) },
+                ViewConfiguration.getLongPressTimeout() + 2000L)
             return observed
         }
         val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
@@ -304,8 +310,7 @@ class MainAddCardDrawerInstrumentedTest {
                     assertTrue("Bottom button enters edit mode", it.editModeController.editMode)
                     assertEquals(View.GONE, it.findViewById<View>(R.id.dashboard_edit_button).visibility)
                 }
-                SystemClock.sleep(400)
-                assertTrue("Every card animates size and shadow across several intermediate frames", entryObserved.await(2, TimeUnit.SECONDS))
+                assertTrue("Every card shrinks smoothly and fades in its shadow", entryObserved.await(2, TimeUnit.SECONDS))
                 scenario.onActivity {
                     val params = it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().layoutParams as ViewGroup.MarginLayoutParams
                     assertEquals("Edit mode adds no extra vertical spacing", normalVerticalMargins, params.topMargin to params.bottomMargin)
@@ -493,59 +498,75 @@ class MainAddCardDrawerInstrumentedTest {
                 SystemClock.sleep(250)
                 assertEquals("Drawer card lands in the chosen slot", DashboardCardType.FOLLOWING.id, TwidgetStore.dashboardCards(context).first())
                 assertEquals(1, TwidgetStore.dashboardCards(context).count { it == DashboardCardType.FOLLOWING.id })
-                val viewport = Rect()
-                val pickup = Rect()
-                scenario.onActivity { activity ->
-                    val dashboard = activity.findViewById<ViewGroup>(R.id.dashboard_content)
-                    val scrollView = activity.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)
-                    scrollView.scrollToPosition(0)
-                    scrollView.getGlobalVisibleRect(viewport)
-                    dashboard.dashboardCardChildren().first().getGlobalVisibleRect(pickup)
+                lateinit var activity: MainActivity
+                lateinit var dashboard: DashboardRecyclerView
+                scenario.onActivity {
+                    activity = it
+                    dashboard = it.findViewById(R.id.dashboard_content)
+                    dashboard.scrollToPosition(0)
                 }
-                instrumentation.waitForIdleSync()
+                // The edit jiggle runs continuously. Wait for the specific UI state
+                // instead of waiting for the whole main queue to become idle.
+                fun awaitDashboard(message: String, condition: () -> Boolean) {
+                    val deadline = SystemClock.uptimeMillis() + 3000
+                    do {
+                        var ready = false
+                        instrumentation.runOnMainSync { ready = condition() }
+                        if (ready) return
+                        SystemClock.sleep(32)
+                    } while (SystemClock.uptimeMillis() < deadline)
+                    fail(message)
+                }
+                val following = DashboardCardType.FOLLOWING.id
+                awaitDashboard("The dropped card settles at the top") {
+                    !dashboard.isLayoutRequested && dashboard.findViewWithTag<View>(following)?.scaleX == .97f
+                }
                 lateinit var exitObserved: CountDownLatch
-                scenario.onActivity {
-                    exitObserved = observeTransition(it, appears = false)
-                    it.editModeController.setEditMode(false)
+                instrumentation.runOnMainSync {
+                    exitObserved = observeTransition(activity, appears = false)
+                    activity.editModeController.setEditMode(false)
                 }
-                SystemClock.sleep(400)
                 assertTrue("Exit smoothly restores card size", exitObserved.await(2, TimeUnit.SECONDS))
-                scenario.onActivity {
-                    val card = it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first() as ViewGroup
-                    assertFalse("Normal mode cards have no shadow", card.getChildAt(0) is com.tjg.twidget.ui.CardShadowView)
-                    card.getGlobalVisibleRect(pickup)
-                }
+                val pickup = Rect()
+                val viewport = Rect()
                 lateinit var heldEntryObserved: CountDownLatch
-                scenario.onActivity { heldEntryObserved = observeTransition(it, appears = true) }
-                touch(MotionEvent.ACTION_DOWN, pickup.centerX().toFloat(), pickup.centerY().toFloat())
-                SystemClock.sleep(120)
-                scenario.onActivity {
-                    assertFalse("Press feedback precedes edit mode", it.editModeController.editMode)
-                    assertTrue("Holding visibly compresses the tile", it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().scaleX < 1f)
+                instrumentation.runOnMainSync {
+                    val card = dashboard.findViewWithTag<ViewGroup>(following)
+                    assertFalse("Normal mode cards have no shadow", card.getChildAt(0) is com.tjg.twidget.ui.CardShadowView)
+                    assertTrue(card.getGlobalVisibleRect(pickup))
+                    heldEntryObserved = observeTransition(activity, appears = true)
                 }
-                SystemClock.sleep(300)
-                scenario.onActivity { assertTrue("Holding enters edit mode within 420ms", it.editModeController.editMode) }
-                touch(MotionEvent.ACTION_UP, pickup.centerX().toFloat(), pickup.centerY().toFloat())
-                SystemClock.sleep(250)
-                assertTrue("Unheld cards animate over several frames when a held card enters editing", heldEntryObserved.await(2, TimeUnit.SECONDS))
-                scenario.onActivity {
-                    it.findViewById<ViewGroup>(R.id.dashboard_content).dashboardCardChildren().first().getGlobalVisibleRect(pickup)
+                touch(MotionEvent.ACTION_DOWN, pickup.exactCenterX(), pickup.exactCenterY())
+                val holdTimeout = ViewConfiguration.getLongPressTimeout().toLong()
+                assertTrue("Unheld cards animate when a hold enters editing",
+                    heldEntryObserved.await(holdTimeout + 2000, TimeUnit.MILLISECONDS))
+                instrumentation.runOnMainSync {
+                    assertTrue("Holding enters edit mode", activity.editModeController.editMode)
+                    assertNull("A stationary hold opens actions without dragging", activity.editModeController.draggedCardId)
+                    assertTrue(windowViews().any { it.id == R.id.popup_item_layout && it.isShown })
                 }
-                touch(MotionEvent.ACTION_DOWN, pickup.centerX().toFloat(), pickup.centerY().toFloat())
-                SystemClock.sleep(750)
-                scenario.onActivity { assertNotNull("Long press starts dragging", it.editModeController.draggedCardId) }
-                val x = viewport.centerX().toFloat()
+                touch(MotionEvent.ACTION_UP, pickup.exactCenterX(), pickup.exactCenterY())
+                instrumentation.runOnMainSync {
+                    assertTrue("Actions stay open after release", activity.dashboardBinder.dismissCardMenu())
+                }
+                awaitDashboard("Dismissal returns the card to the grid") {
+                    val card = dashboard.findViewWithTag<View>(following)
+                    card.scaleX == .97f && card.getGlobalVisibleRect(pickup) && dashboard.getGlobalVisibleRect(viewport)
+                }
+                touch(MotionEvent.ACTION_DOWN, pickup.exactCenterX(), pickup.exactCenterY())
+                awaitDashboard("Holding in edit mode lifts the card") {
+                    dashboard.findViewWithTag<View>(following).getTag(R.id.dashboard_card_held) == true
+                }
+                val x = viewport.exactCenterX()
                 touch(MotionEvent.ACTION_MOVE, x, (viewport.bottom - 12).toFloat())
-                SystemClock.sleep(600)
                 var downScroll = 0
-                scenario.onActivity {
-                    downScroll = it.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content).computeVerticalScrollOffset()
-                    assertTrue("Holding still near bottom keeps scrolling", downScroll > 0)
+                awaitDashboard("Moving after the hold starts dragging and scrolls near the bottom") {
+                    downScroll = dashboard.computeVerticalScrollOffset()
+                    activity.editModeController.draggedCardId == following && downScroll > activity.dp(100)
                 }
                 touch(MotionEvent.ACTION_MOVE, x, (viewport.top + 12).toFloat())
-                SystemClock.sleep(350)
-                scenario.onActivity {
-                    assertTrue("Holding near top scrolls back up", it.findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content).computeVerticalScrollOffset() < downScroll)
+                awaitDashboard("Holding near the top scrolls back up") {
+                    dashboard.computeVerticalScrollOffset() < downScroll
                 }
                 touch(MotionEvent.ACTION_UP, x, (viewport.top + 12).toFloat())
             }
@@ -561,6 +582,25 @@ class MainAddCardDrawerInstrumentedTest {
                     is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
                 } }
             }.commit()
+        }
+    }
+
+    // A busy Fold may render fewer than three frames. Sample the running animator
+    // before drawing and restore its play time so it still has to finish naturally.
+    private fun movesSmoothly(card: View, motion: ValueAnimator, target: Float): Boolean {
+        val time = motion.currentPlayTime
+        try {
+            val shrinking = target < 1f
+            var previous = if (shrinking) 1f else .97f
+            for (fraction in floatArrayOf(.2f, .45f, .7f)) {
+                motion.setCurrentFraction(fraction)
+                val scale = card.scaleX
+                if (card.scaleY != scale || scale <= minOf(previous, target) || scale >= maxOf(previous, target)) return false
+                previous = scale
+            }
+            return true
+        } finally {
+            motion.currentPlayTime = time
         }
     }
 

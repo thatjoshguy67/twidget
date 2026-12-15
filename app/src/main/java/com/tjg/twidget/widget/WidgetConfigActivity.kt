@@ -489,6 +489,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                 setImageBitmap(
                     BriefWidgetArtworkRenderer.render(
                         context = com.tjg.twidget.core.AppLocales.wrap(this@WidgetConfigActivity, language),
+                        strings = com.tjg.twidget.brief.BriefStrings.from(this@WidgetConfigActivity, language),
                         widthPx = dp(widthDp),
                         heightPx = dp(heightDp),
                         account = selectedAccount,

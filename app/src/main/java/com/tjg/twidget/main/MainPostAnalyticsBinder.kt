@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import com.tjg.twidget.R
+import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.analytics.PostSummary
 import com.tjg.twidget.banger.BangerClient
 import com.tjg.twidget.banger.BangerScanWorker
@@ -125,10 +126,10 @@ internal class MainPostAnalyticsBinder(
                     button.setTag(R.id.dashboard_design_line_height, 16f)
                     (button as? TextView)?.apply {
                         typeface = TwidgetFonts.forApp(activity, 700)
-                        val icon = AppCompatResources.getDrawable(activity, R.drawable.dashboard_review_icon)?.mutate()
-                        icon?.setTint(activity.getColor(R.color.oneui_text_primary))
-                        icon?.setBounds(0,0,cardDp(16),cardDp(16))
-                        setCompoundDrawablesRelative(icon,null,null,null)
+                        com.tjg.twidget.brief.BriefReviewViews.reviewIcon(this, cardDp(16))
+                        val destination = com.tjg.twidget.brief.BriefSettingsStore.reviewDestination(activity)
+                        contentDescription = "$text. $destination"
+                        androidx.appcompat.widget.TooltipCompat.setTooltipText(this, destination)
                     }
                     button.setOnClickListener {
                         openReview(post, account)
@@ -166,7 +167,7 @@ internal class MainPostAnalyticsBinder(
             }, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = cardDp(10) })
             copy.addView(com.tjg.twidget.ui.DashboardFadingTextView(activity).apply {
                 id = R.id.dashboard_post_body
-                text = post?.let(::formattedPostText) ?: body.ifBlank { "--" }
+                text = post?.let(::formattedPostText) ?: body.ifBlank { "—" }
                 includeFontPadding = false
                 setTextColor(activity.getColor(R.color.oneui_text_primary))
                 textSize = 14f
@@ -308,24 +309,27 @@ internal class MainPostAnalyticsBinder(
         LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addMetric(OneUiIconR.drawable.ic_oui_equalizer_2, post.views.takeIf { post.viewsKnown }, R.string.post_metric_views)
-            addMetric(OneUiIconR.drawable.ic_oui_message_outline, post.replies.takeIf { post.repliesKnown }, R.string.post_metric_replies)
-            addMetric(OneUiIconR.drawable.ic_oui_repeat, post.reposts.takeIf { post.repostsKnown }, R.string.post_metric_reposts)
-            addMetric(OneUiIconR.drawable.ic_oui_heart_outline, post.likes.takeIf { post.likesKnown }, R.string.post_metric_likes)
+            addMetric(OneUiIconR.drawable.ic_oui_eyes, post.views.takeIf { post.viewsKnown }, R.string.interaction_views)
+            addMetric(OneUiIconR.drawable.ic_oui_message_outline, post.replies.takeIf { post.repliesKnown }, R.string.interaction_replies)
+            addMetric(OneUiIconR.drawable.ic_oui_repeat, post.reposts.takeIf { post.repostsKnown }, R.string.interaction_reposts)
+            addMetric(OneUiIconR.drawable.ic_oui_heart_outline, post.likes.takeIf { post.likesKnown }, R.string.likes)
         }
 
     private fun LinearLayout.addMetric(iconRes: Int, value: Long?, labelRes: Int) {
         val formattedValue = value?.let { TwidgetStore.compactNumber(it) } ?: "—"
         val tint = when (labelRes) {
-            R.string.post_metric_likes -> R.color.interaction_likes_color
-            R.string.post_metric_replies -> R.color.interaction_replies_color
-            R.string.post_metric_reposts -> R.color.interaction_reposts_color
+            R.string.interaction_views -> R.color.compare_views_color
+            R.string.likes -> R.color.interaction_likes_color
+            R.string.interaction_replies -> R.color.interaction_replies_color
+            R.string.interaction_reposts -> R.color.interaction_reposts_color
             else -> R.color.oneui_text_primary
         }
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            contentDescription = activity.getString(labelRes, formattedValue)
+            contentDescription = activity.getString(labelRes) + ": " +
+                (value?.let { AppLocales.integer(it, AppLocales.applicationLocale()) }
+                    ?: activity.getString(R.string.milestone_unavailable))
             addView(ImageView(activity).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setImageDrawable(AppCompatResources.getDrawable(activity, iconRes))

@@ -65,6 +65,13 @@ internal object BriefReviewViews {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         layoutParams = LinearLayout.LayoutParams(dp(context, size), dp(context, size))
     }
+    fun reviewIcon(button: TextView, size: Int) = with(button) {
+        val icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.dashboard_review_icon)?.mutate()
+        icon?.setTint(context.getColor(R.color.oneui_text_primary))
+        icon?.setBounds(0, 0, size, size)
+        setCompoundDrawablesRelative(icon, null, null, null)
+    }
+
     fun button(context: Context, label: Int, primary: Boolean = true, click: () -> Unit): AppCompatButton =
         (LayoutInflater.from(context).inflate(R.layout.view_review_button, null) as AppCompatButton).apply {
             setText(label)
@@ -73,6 +80,8 @@ internal object BriefReviewViews {
                 backgroundTintList = null
                 androidx.core.view.ViewCompat.setBackgroundTintList(this, null)
                 setBackgroundResource(R.drawable.dashboard_report_chip)
+                reviewIcon(this, dp(context, 18))
+                compoundDrawablePadding = dp(context, 6)
                 setTextColor(context.getColor(R.color.oneui_text_primary))
             }
             if (!primary) {

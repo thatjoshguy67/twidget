@@ -10,7 +10,7 @@
     <string name="settings_self_hosted_bridge">Puente de Twidget autohospedado</string>
     <string name="settings_widget_defaults">Valores predeterminados del widget</string>
     <string name="settings_system_default">Predeterminado del sistema</string>
-    <string name="settings_analytics_import">Importar estadísticas de X</string>
+    <string name="settings_analytics_import">Importar X Analytics</string>
     <string name="settings_import_pending">Pendiente</string>
     <string name="settings_imported">Importado</string>
     <string name="settings_connected">Conectado</string>

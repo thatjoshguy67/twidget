@@ -58,11 +58,20 @@ class StreakCardPolicyTest {
     }
 
     @Test
+    fun unmeasuredActivityDoesNotOfferRevival() {
+        val empty = StreakSnapshot(0, false, null)
+        assertEquals(StreakCardState.UNKNOWN, StreakCardPolicy.state(empty))
+        val stale = empty.copy(activityComplete = true, activityWindowStartAt = 1, activityCheckedAt = 2)
+        assertEquals(StreakCardState.UNKNOWN, StreakCardPolicy.state(stale))
+    }
+
+    @Test
     fun zeroStreakOffersRevival() {
         assertEquals(
             StreakCardState.REVIVE,
             StreakCardPolicy.state(
-                StreakSnapshot(streak = 0, activeToday = false, lastActiveDay = null),
+                StreakSnapshot(streak = 0, activeToday = false, lastActiveDay = null,
+                    activityComplete = true, activityWindowStartAt = 1, activityCheckedAt = System.currentTimeMillis()),
                 LocalTime.NOON,
             ),
         )

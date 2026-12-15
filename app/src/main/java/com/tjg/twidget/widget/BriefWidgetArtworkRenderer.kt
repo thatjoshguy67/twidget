@@ -125,18 +125,15 @@ internal object BriefWidgetArtworkRenderer {
                 if (height / density <= 110) height / 2f else dp(context, 26f))
         }
         val presentation = BriefStore.presentation(context, account, snapshot, strings)
-        val card = BriefCard(
-            id = "empty",
-            type = presentation?.heroType ?: BriefCardType.SUMMARY,
-            title = context.getString(R.string.brief_widget_empty_title),
-            body = context.getString(R.string.brief_widget_empty_body),
+        val type = presentation?.heroType ?: BriefCardType.SUMMARY
+        val summary = presentation?.summary() ?: com.tjg.twidget.brief.BriefHomeCardCopy.empty(context)
+        val displayCard = BriefCard(
+            id = "home",
+            type = type,
+            title = summary.title,
+            body = if (presentation == null) summary.body else com.tjg.twidget.brief.BriefHomeCardCopy.description(
+                context, type, com.tjg.twidget.data.DailyStreakStore.snapshot(context, account)),
             score = 0,
-        )
-        val summary = presentation?.summary()
-        val displayCard = card.copy(
-            title = summary?.title ?: card.title,
-            body = if (summary != null) com.tjg.twidget.brief.BriefHomeCardCopy.description(context, card.type,
-                com.tjg.twidget.data.DailyStreakStore.snapshot(context, account)) else card.body,
         )
         val artworkCard = displayCard.copy(type = com.tjg.twidget.brief.BriefHomeIconPolicy.artworkType(
             displayCard.type, snapshot?.followersToday ?: 0L, snapshot?.followersWeek ?: 0L,

@@ -1,7 +1,7 @@
 package com.tjg.twidget.analytics
 
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -9,7 +9,7 @@ import org.junit.Test
 class InteractionAggregationTest {
     private val today = LocalDate.of(2026, 6, 10)
     private fun post(id: String, date: LocalDate, likes: Long?, reply: Boolean = false) = InteractionPost(
-        id, date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), 100, reply,
+        id, date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), 100, reply,
         InteractionCounts(likes = likes, reposts = 1, replies = 1, quotes = 1),
     )
     @Test fun csvWinsAndMissingDaysRemainGaps() {
@@ -25,11 +25,14 @@ class InteractionAggregationTest {
         val data = InteractionData(posts = listOf(post("1", today, 10), post("2", today, null)))
         assertNull(InteractionAggregation.series(data, InteractionMetric.LIKES, 1, today).single().value)
     }
-    @Test fun mergeKeepsLargestCountersAndNewestMetadata() {
+    @Test fun mergeUsesNewestKnownCountersEvenWhenTheyDecrease() {
         val original = post("1", today, 10)
         val later = original.copy(capturedAt = 200, counts = InteractionCounts(likes = 3, views = 0))
         val merged = mergeInteractions(InteractionData(posts = listOf(original)), InteractionData(posts = listOf(later))).posts.single()
-        assertEquals(10L, merged.counts.likes)
+        assertEquals(3L, merged.counts.likes)
+        assertEquals(1L, merged.counts.replies)
+        assertEquals(merged, mergeInteractions(InteractionData(posts = listOf(later)),
+            InteractionData(posts = listOf(original))).posts.single())
         assertEquals(0L, merged.counts.views)
         assertEquals(200L, merged.capturedAt)
     }

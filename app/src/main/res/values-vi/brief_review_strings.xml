@@ -3,9 +3,7 @@
     <string name="brief_content_tweet_reviews">Đánh giá tweet</string>
     <string name="review_title">Đánh giá tweet</string>
     <string name="review_draft_title">Bản nháp đánh giá</string>
-    <string name="review_content_explainer">Tính năng đánh giá tweet sử dụng nhà cung cấp đám mây ở
-        chế độ Tự động hoặc Đám mây. Mở một thẻ để xem hiệu suất đo lường, lý giải tiềm năng và gợi
-        ý.</string>
+    <string name="review_content_explainer">Hiện đánh giá tweet trong Tóm tắt. Bạn vẫn có thể mở đánh giá trên bảng điều khiển tài khoản chính. Cả hai dùng nhà cung cấp đám mây ở chế độ Tự động hoặc Đám mây.</string>
     <string name="review_view">Xem đánh giá</string>
     <string name="review_generating">Đang tạo bản đánh giá</string>
     <string name="review_intro_post">Đánh giá hiệu suất, ngữ cảnh và các bước tiếp theo khả thi cho

@@ -4,13 +4,13 @@
     <string name="onboarding_confirm_yes">Sí</string>
     <string name="onboarding_confirm_no">No, canvia-ho</string>
     <string name="onboarding_optional_import">Opcional</string>
-    <string name="onboarding_import_title">Importació d’analítiques de Twitter/X</string>
-    <string name="onboarding_import_summary">Obté una visió més completa del teu historial de Twitter/X amb una importació única.</string>
+    <string name="onboarding_import_title">Importa X Analytics</string>
+    <string name="onboarding_import_summary">Importa l’historial d’X Analytics per veure més activitat anterior.</string>
     <string name="onboarding_ai_title">Funcions d’IA</string>
     <string name="onboarding_ai_brief">El teu resum</string>
     <string name="onboarding_ai_brief_summary">Un resum personalitzat basat en les analítiques del teu perfil que canvia al llarg del dia.</string>
-    <string name="onboarding_ai_review">Anàlisi de piulades</string>
-    <string name="onboarding_ai_review_summary">Obté informació sobre les teves publicacions, les reaccions del públic, què funciona i on pots millorar.</string>
+    <string name="onboarding_ai_review">Anàlisi del tuit</string>
+    <string name="onboarding_ai_review_summary">Les anàlisis de tuits fan servir un proveïdor al núvol per explicar el rendiment de les publicacions.</string>
     <string name="onboarding_ai_checking">Comprovant la compatibilitat amb la IA local…</string>
     <string name="onboarding_ai_checking_summary">Comprovant la disponibilitat de Gemini Nano en aquest dispositiu. Pots continuar mentre acaba.</string>
     <string name="onboarding_ai_ready">El teu dispositiu admet IA local</string>

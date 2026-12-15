@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Atreu seguidors verificats i augmenta les impressions</string>
     <string name="milestone_metric_engagement">Interacció</string>
     <string name="milestone_metric_engagement_summary">Segueix la taxa d\'interacció i assoleix el percentatge objectiu</string>
-    <string name="milestone_metric_impressions">Impressions</string>
-    <string name="milestone_metric_impressions_summary">Aconsegueix el màxim nombre de visualitzacions possible</string>
+    <string name="milestone_metric_impressions">Impressions d’X · 7 dies</string>
+    <string name="milestone_metric_impressions_summary">Importa X Analytics per veure les impressions dels darrers 7 dies.</string>
     <string name="milestone_continue">Continua</string>
     <string name="milestone_save_goal">Desa l\'objectiu</string>
     <string name="milestone_next_goal">Objectiu següent</string>

@@ -95,6 +95,8 @@ data class PostAnalytics(
     val historicalPosts: List<PostSummary> = emptyList(),
     val historicalCheckedAt: Long = 0L,
     val archiveCoverage: ArchiveCoverage = ArchiveCoverage(),
+    val totalViewsKnown: Boolean = true,
+    val totalEngagementsKnown: Boolean = true,
 )
 
 enum class TweetPerformanceDirection { STRONG, QUIET }

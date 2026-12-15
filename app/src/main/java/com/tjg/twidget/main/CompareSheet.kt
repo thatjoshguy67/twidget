@@ -42,8 +42,8 @@ internal class CompareSheet(private val activity: MainActivity) {
     }
     private fun row() = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun rounded(color: Int, radius: Int = 22) = GradientDrawable().apply { setColor(activity.getColor(color)); cornerRadius = dp(radius).toFloat() }
-    private fun count(value: Long?) = value?.let { CompareLogic.compact(it, locale) } ?: activity.getString(R.string.compare_missing)
-    private fun percent(value: Double?) = value?.let { AppLocales.percent(it, 1, locale) } ?: activity.getString(R.string.compare_missing)
+    private fun count(value: Long?) = value?.let { AppLocales.compact(it, locale) } ?: activity.getString(R.string.compare_missing)
+    private fun percent(value: Double?) = value?.let { AppLocales.percent(it, 2, locale) } ?: activity.getString(R.string.compare_missing)
 
     fun show() {
         val outer = LinearLayout(activity).apply {
@@ -119,7 +119,10 @@ internal class CompareSheet(private val activity: MainActivity) {
 
     private fun choose(index: Int) {
         val options = tracked.distinctBy { it.lowercase(java.util.Locale.US) }
-        val labels = options.map { "@$it" } + activity.getString(R.string.compare_type_handle)
+        val labels = options.map { handle ->
+            val stats = TwidgetStore.currentStats(activity, handle)
+            com.tjg.twidget.ui.VerifiedBadge.decorate(activity, "@$handle", stats.isVerified, stats.isPrivate, dp(17))
+        } + activity.getString(R.string.compare_type_handle)
         AlertDialog.Builder(activity).setTitle(R.string.compare_choose).setItems(labels.toTypedArray()) { _, selected ->
             if (selected == options.size) enterHandle(index) else select(index, options[selected])
         }.setNegativeButton(R.string.compare_cancel, null).show()
@@ -179,7 +182,10 @@ internal class CompareSheet(private val activity: MainActivity) {
         val avatar = ImageView(activity)
         button.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)))
         ProfileImageLoader.loadInto(activity, avatar, profile?.profileImage.orEmpty())
-        button.addView(text(profile?.fullName?.ifBlank { slot.handle } ?: slot.handle.ifBlank { activity.getString(R.string.compare_choose) }, 15f, true).apply {
+        button.addView(text(profile?.let {
+            com.tjg.twidget.ui.VerifiedBadge.decorate(activity, it.fullName.ifBlank { slot.handle },
+                it.isVerified, it.isPrivate, dp(17))
+        } ?: slot.handle.ifBlank { activity.getString(R.string.compare_choose) }, 15f, true).apply {
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
         val handle = row().apply { gravity = Gravity.CENTER }
@@ -214,11 +220,13 @@ internal class CompareSheet(private val activity: MainActivity) {
         }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
         heading.addView(text(activity.getString(title), 14f, true).apply { setTextColor(activity.getColor(color)) })
         card.addView(heading)
-        val emphasis = CompareLogic.emphasis(left?.toDouble(), right?.toDouble())
+        fun format(value: Number?) = if (isRate) percent(value?.toDouble()) else count(value?.toLong())
+        val tiedDisplay = left != null && right != null && left != right && format(left) == format(right)
+        val emphasis = if (tiedDisplay && isRate) CompareEmphasis.BOTH else CompareLogic.emphasis(left?.toDouble(), right?.toDouble())
         val values = row()
         listOf(left, right).forEachIndexed { index, value ->
             val strong = when (emphasis) { CompareEmphasis.BOTH -> true; CompareEmphasis.LEFT -> index == 0; CompareEmphasis.RIGHT -> index == 1; CompareEmphasis.NEITHER -> false }
-            val display = if (isRate) percent(value?.toDouble()) else count(value?.toLong())
+            val display = if (tiedDisplay && !isRate && value != null) AppLocales.integer(value.toLong(), locale) else format(value)
             val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; if (index == 1) gravity = Gravity.END }
             column.addView(text(display, 22f, strong, secondary = !strong).apply { maxLines = 1 })
             val delta = if (index == 0) leftDelta else rightDelta

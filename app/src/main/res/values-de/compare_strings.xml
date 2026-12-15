@@ -13,11 +13,11 @@
     <string name="compare_analytics_error">Beitragsstatistiken nicht verfügbar.</string>
     <string name="compare_retry">Erneut versuchen</string>
     <string name="compare_followers">Follower</string>
-    <string name="compare_engagement">Interaktion</string>
+    <string name="compare_engagement">Interaktionsrate</string>
     <string name="compare_likes">Gefällt mir</string>
     <string name="compare_reposts">Reposts</string>
     <string name="compare_views">Aufrufe</string>
-    <string name="compare_weekly_delta">%1$s diese Woche</string>
+    <string name="compare_weekly_delta">%1$s in 7 Tagen</string>
     <string name="compare_pick_description">Konto auswählen: %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Letzte 7 Tage beobachteter Originalbeiträge; Gesamtzahlen sind bisherige Werte und können auf einer Stichprobe beruhen.</string>

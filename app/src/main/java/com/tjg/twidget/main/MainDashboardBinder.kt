@@ -31,16 +31,14 @@ import androidx.appcompat.content.res.AppCompatResources
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.ActivityClient
-import com.tjg.twidget.analytics.AnalyticsBlendPolicy
+import com.tjg.twidget.analytics.MetricSample
 import com.tjg.twidget.analytics.AnalyticsClient
-import com.tjg.twidget.analytics.BlendedAnalytics
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
-import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.XAnalyticsMovement
 import com.tjg.twidget.brief.BriefHomeRefresh
 import com.tjg.twidget.brief.BriefEngine
 import com.tjg.twidget.brief.BriefCardType
-import com.tjg.twidget.brief.BriefEditorialSummary
+import com.tjg.twidget.brief.BriefHomeCardCopy
 import com.tjg.twidget.brief.BriefStrings
 import com.tjg.twidget.brief.BriefStore
 import com.tjg.twidget.brief.BriefSettingsStore
@@ -497,14 +495,8 @@ internal class MainDashboardBinder(
     private fun updateBriefCardData(root: View, account: String) {
         val snapshot = BriefEngine.rebuild(activity, account)
         val presentation = BriefStore.presentation(activity, account, snapshot)
-        val summary = presentation?.summary() ?: run {
-            BriefEditorialSummary(
-                activity.getString(R.string.brief_widget_empty_title),
-                activity.getString(R.string.brief_widget_empty_body),
-                activity.getString(R.string.brief_widget_empty_body),
-            )
-        }
-        val heroType = presentation?.heroType ?: snapshot.cards.firstOrNull()?.type ?: BriefCardType.SUMMARY
+        val summary = presentation?.summary() ?: BriefHomeCardCopy.empty(activity)
+        val heroType = presentation?.heroType ?: BriefCardType.SUMMARY
         val streak = com.tjg.twidget.data.DailyStreakStore.snapshot(activity, account)
         (root as? com.tjg.twidget.ui.BriefDashboardCardLayout)?.setGlowType(heroType,
             snapshot.followersToday, snapshot.followersWeek, streak.streak)
@@ -515,11 +507,12 @@ internal class MainDashboardBinder(
                 account, activity.dp(60), activity.getColor(R.color.brief_explore_title)))
         }
         val headline = summary.title
-        val description = com.tjg.twidget.brief.BriefHomeCardCopy.description(activity, heroType, streak)
+        val description = if (presentation == null) summary.body
+            else BriefHomeCardCopy.description(activity, heroType, streak)
         root.findViewById<TextView>(R.id.brief_dashboard_title)?.text = headline
         root.findViewById<TextView>(R.id.brief_dashboard_message)?.text = description
         root.contentDescription =
-            "${activity.getString(R.string.brief_title)}. $headline. $description"
+            listOf(activity.getString(R.string.brief_title), headline, description).distinct().joinToString(". ")
     }
 
     fun updateBriefGeneration(generating: Boolean) {
@@ -833,7 +826,7 @@ internal class MainDashboardBinder(
             }
             frame.bind(
                 samples, dates, losses, ranges, detail, delta,
-                if (stats.followersKnown) fullCount(stats.followersCount) else "--",
+                if (stats.followersKnown) fullCount(stats.followersCount) else "—",
             )
             if (METRIC_HISTORY_DRILL_DOWN_ENABLED) chart.onChartTapListener = {
                 if (!editModeController.editMode) activity.startActivity(MetricChartActivity.intent(activity, account, "followers"))
@@ -855,7 +848,7 @@ internal class MainDashboardBinder(
                 R.id.following_value,
                 R.id.following_delta,
                 R.id.following_chart,
-                if (stats.followingKnown) fullCount(stats.followingsCount) else "--",
+                if (stats.followingKnown) fullCount(stats.followingsCount) else "—",
                 { it.followingKnown },
             ) { it.following }
             DashboardCardType.POSTS -> ChartBinding(
@@ -863,7 +856,7 @@ internal class MainDashboardBinder(
                 R.id.posts_value,
                 R.id.posts_delta,
                 R.id.posts_chart,
-                if (stats.postsKnown) fullCount(stats.statusesCount) else "--",
+                if (stats.postsKnown) fullCount(stats.statusesCount) else "—",
                 { it.postsKnown },
             ) { it.posts }
             DashboardCardType.LIKES -> ChartBinding(
@@ -871,7 +864,7 @@ internal class MainDashboardBinder(
                 R.id.likes_value,
                 R.id.likes_delta,
                 R.id.likes_chart,
-                if (stats.likesKnown) fullCount(stats.likeCount) else "--",
+                if (stats.likesKnown) fullCount(stats.likeCount) else "—",
                 { it.likesKnown },
             ) { it.likes }
             else -> error("Compact cards do not have chart layouts.")
@@ -1184,8 +1177,10 @@ internal class MainDashboardBinder(
         known: (HistorySample) -> Boolean,
         selector: (HistorySample) -> Long,
     ) {
-        root.contentDescription = listOf(root.findViewById<TextView>(R.id.metric_label).text, value,
-            if (value == "--" || delta == null) "—" else TwidgetStore.signedNumber(delta)).joinToString(". ")
+        root.contentDescription = listOfNotNull(root.findViewById<TextView>(R.id.metric_label).text,
+            if (value == "—") activity.getString(R.string.milestone_unavailable) else value,
+            if (value == "—") null else delta?.let { TwidgetStore.signedNumber(it) }
+                ?: activity.getString(R.string.comparison_pending)).joinToString(". ")
         root.findViewById<TextView>(valueId)?.apply {
             text = value
             // textStyle="bold" renders Samsung's lighter bold cut; force the
@@ -1194,7 +1189,7 @@ internal class MainDashboardBinder(
         }
         root.findViewById<TextView>(deltaId)?.apply {
             (this as? com.tjg.twidget.ui.CardValueTextView)?.configure(24f, 60)
-            text = if (value == "--" || delta == null) "—" else TwidgetStore.signedNumber(delta)
+            text = if (value == "—" || delta == null) "—" else TwidgetStore.signedNumber(delta)
             setTextColor(activity.getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_delta }))
             visibility = View.VISIBLE
         }
@@ -1216,7 +1211,7 @@ internal class MainDashboardBinder(
                 val observed = points.mapNotNull { it.net }
                 val period = "${AppLocales.formatDate(points.first().timestamp, "MMMd")}–${AppLocales.formatDate(points.last().timestamp, "MMMd")}"
                 InsightSpec(label = activity.getString(R.string.post_rate),
-                    value = if (observed.isNotEmpty()) decimal(observed.average(), "") else "--",
+                    value = if (observed.isNotEmpty()) decimal(observed.average(), "") else "—",
                     detail = if (observed.isNotEmpty()) activity.getString(
                         if (observed.size == 7) R.string.dashboard_period_net else R.string.dashboard_observed_net_period,
                         TwidgetStore.signedNumber(observed.sum()), period)
@@ -1224,13 +1219,12 @@ internal class MainDashboardBinder(
                     accent = activity.getColor(R.color.metric_green))
             }
             DashboardCardType.LIKES_PER_POST -> {
-                val sample = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)
-                    ?.recentPosts.orEmpty().filter { it.likesKnown }
+                val sample = activity.dashboardAnalytics.posts.filter { it.likesKnown }
                 InsightSpec(
                     label = activity.getString(R.string.likes_per_post),
                     value = if (sample.isEmpty()) "—" else decimal(sample.map { it.likes }.average(), ""),
                     detail = if (sample.isEmpty()) activity.syncController.postStatus() else
-                        activity.getString(R.string.likes_sample, fullCount(sample.sumOf { it.likes }), fullCount(sample.size.toLong())),
+                        coverage(sample.size, 0),
                     accent = activity.getColor(R.color.interaction_likes_color),
                 )
             }
@@ -1286,14 +1280,14 @@ internal class MainDashboardBinder(
                     label = activity.getString(R.string.insight_growth),
                     value = TwidgetStore.signedNumber(followersDelta),
                     detail = activity.getString(R.string.per_day, signedDecimal(daily)),
-                    accent = if (followersDelta < 0) activity.getColor(R.color.metric_red) else activity.getColor(R.color.metric_green),
+                    accent = if (followersDelta < 0) activity.getColor(R.color.metric_red) else activity.getColor(R.color.dashboard_count_delta),
                 )
             }
             DashboardCardType.BEST_DAY -> {
                 val best = bestRecentDay(history)
                 InsightSpec(
                     label = activity.getString(R.string.insight_best_day),
-                    value = if (best == null) "--" else TwidgetStore.signedNumber(best.second),
+                    value = if (best == null) "—" else TwidgetStore.signedNumber(best.second),
                     detail = best?.first ?: activity.getString(R.string.no_recent_gain),
                     accent = activity.getColor(R.color.metric_green),
                 )
@@ -1322,128 +1316,46 @@ internal class MainDashboardBinder(
                 }),
                 accent = activity.getColor(R.color.oneui_text_secondary),
             )
-            DashboardCardType.ENGAGEMENT_RATE -> blendedAnalyticsSpec(
-                activity.getString(R.string.engagement_rate),
-                activity.getColor(R.color.oneui_accent),
-                { blend -> blend.engagementRate?.let(::percent) },
-                { blend -> blend.usesImportedRate },
-            )
-            DashboardCardType.AVG_VIEWS -> blendedAnalyticsSpec(
-                activity.getString(R.string.avg_views),
-                activity.getColor(R.color.metric_green),
-                { blend -> blend.avgViews?.roundToLong()?.let(TwidgetStore::compactNumber) },
-                { blend -> blend.usesImportedViews },
-            )
-            DashboardCardType.TOTAL_VIEWS -> analyticsSpec(
-                activity.getString(R.string.total_views),
-                activity.getColor(R.color.oneui_accent),
-                { TwidgetStore.compactNumber(it.totalViews) },
-                { analyticsCoverage(it) },
-            )
-            DashboardCardType.AVG_ENGAGEMENTS -> blendedAnalyticsSpec(
-                activity.getString(R.string.avg_engagements),
-                activity.getColor(R.color.metric_green),
-                { blend -> blend.avgEngagements?.roundToLong()?.let(TwidgetStore::compactNumber) },
-                { blend -> blend.usesImportedEngagements },
-            )
-            DashboardCardType.MEDIAN_ENGAGEMENTS -> analyticsSpec(
-                activity.getString(R.string.median_engagements),
-                activity.getColor(R.color.oneui_accent),
-                { TwidgetStore.compactNumber(it.medianEngagements.roundToLong()) },
-                { analyticsCoverage(it) },
-            )
-            DashboardCardType.X_IMPRESSIONS -> importedAnalyticsSpec(
-                activity.getString(R.string.x_impressions),
-                activity.getColor(R.color.oneui_accent),
-            ) { it.impressions }
-            DashboardCardType.X_ENGAGEMENTS -> importedAnalyticsSpec(
-                activity.getString(R.string.x_engagements),
-                activity.getColor(R.color.metric_green),
-            ) { it.engagements }
-            DashboardCardType.X_PROFILE_VISITS -> importedAnalyticsSpec(
-                activity.getString(R.string.x_profile_visits),
-                activity.getColor(R.color.oneui_accent),
-            ) { it.profileVisits }
-            DashboardCardType.X_LIKES_RECEIVED -> importedAnalyticsSpec(
-                activity.getString(R.string.x_likes_received),
-                activity.getColor(R.color.metric_green),
-            ) { it.likes }
+            DashboardCardType.ENGAGEMENT_RATE, DashboardCardType.AVG_VIEWS, DashboardCardType.TOTAL_VIEWS,
+            DashboardCardType.AVG_ENGAGEMENTS, DashboardCardType.MEDIAN_ENGAGEMENTS -> analyticsSpec(card)
+            DashboardCardType.X_IMPRESSIONS, DashboardCardType.X_ENGAGEMENTS,
+            DashboardCardType.X_PROFILE_VISITS, DashboardCardType.X_LIKES_RECEIVED -> {
+                val values = activity.importedAnalytics.mapNotNull { card.importedValue(it) }
+                InsightSpec(activity.getString(card.labelRes),
+                    if (values.isEmpty()) "—" else TwidgetStore.compactNumber(values.sum()),
+                    if (values.isEmpty()) activity.getString(R.string.import_x_analytics_hint)
+                    else activity.getString(R.string.csv_coverage, values.size),
+                    activity.getColor(card.trendColor))
+            }
             else -> error("Chart cards do not have insight specs.")
         }
     }
 
-    private fun importedAnalyticsSpec(
-        label: String,
-        accent: Int,
-        selector: (XAnalyticsMovement) -> Long?,
-    ): InsightSpec {
-        val values = activity.importedAnalytics.mapNotNull(selector)
-        return InsightSpec(
-            label = label,
-            value = values.takeIf { it.isNotEmpty() }?.sum()?.let(TwidgetStore::compactNumber) ?: "--",
-            detail = if (values.isEmpty()) {
-                activity.getString(R.string.import_x_analytics_hint)
-            } else {
-                activity.getString(R.string.x_analytics_days, values.size)
-            },
-            accent = accent,
-        )
+    private fun coverage(posts: Int, days: Int): String = when {
+        days > 0 && posts > 0 -> activity.getString(R.string.mixed_coverage, posts, days)
+        days > 0 -> activity.getString(R.string.csv_coverage, days)
+        posts > 0 -> activity.getString(R.string.post_coverage, posts)
+        activity.analytics == null -> activity.syncController.postStatus()
+        else -> activity.getString(R.string.stats_empty)
     }
 
-    private fun blendedAnalyticsSpec(
-        label: String,
-        accent: Int,
-        value: (BlendedAnalytics) -> String?,
-        usesImported: (BlendedAnalytics) -> Boolean,
-    ): InsightSpec {
-        val blend = AnalyticsBlendPolicy.blend(activity.analytics, activity.importedAnalytics)
-        return InsightSpec(
-            label = label,
-            value = value(blend) ?: "--",
-            detail = when {
-                activity.analytics?.historicalPosts?.isNotEmpty() == true && !usesImported(blend) ->
-                    activity.getString(R.string.analytics_historical_sample, blend.livePosts)
-                usesImported(blend) -> activity.getString(
-                    R.string.analytics_blended_coverage,
-                    blend.livePosts,
-                    blend.importedDays,
-                )
-                activity.analytics?.recentReplies?.isNotEmpty() == true -> activity.getString(
-                    R.string.analytics_posts_replies_coverage, blend.livePosts)
-                activity.analytics != null -> analyticsCoverage(requireNotNull(activity.analytics))
-                else -> activity.syncController.postStatus()
-            },
-            accent = accent,
-        )
-    }
-
-    private fun analyticsCoverage(data: PostAnalytics): String =
-        if (data.historicalPosts.isNotEmpty()) {
-            activity.getString(R.string.analytics_historical_originals, data.postsAnalyzed)
-        } else if (data.isSampled) {
-            activity.getString(R.string.posts_from_capped_status_sample, data.postsAnalyzed, data.statusesInspected)
-        } else {
-            activity.getString(R.string.across_posts, data.postsAnalyzed)
+    private fun analyticsSpec(card: DashboardCardType): InsightSpec {
+        val data = activity.dashboardAnalytics
+        val sample: MetricSample = when (card) {
+            DashboardCardType.ENGAGEMENT_RATE -> data.rate
+            DashboardCardType.AVG_VIEWS, DashboardCardType.TOTAL_VIEWS -> data.views
+            else -> data.engagements
         }
-
-    // Analytics cards fall back to a placeholder until the timeline fetch lands.
-    private fun analyticsSpec(
-        label: String,
-        accent: Int,
-        value: (PostAnalytics) -> String,
-        detail: (PostAnalytics) -> String,
-    ): InsightSpec {
-        val data = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)
-        return InsightSpec(
-            label = label,
-            value = data?.let(value) ?: "--",
-            detail = data?.let(detail) ?: activity.syncController.postStatus(),
-            accent = accent,
-        )
+        val publicOnly = card == DashboardCardType.TOTAL_VIEWS || card == DashboardCardType.MEDIAN_ENGAGEMENTS
+        val value = when (card) {
+            DashboardCardType.TOTAL_VIEWS -> data.totalViews?.let(TwidgetStore::compactNumber)
+            DashboardCardType.MEDIAN_ENGAGEMENTS -> data.medianEngagements?.roundToLong()?.let(TwidgetStore::compactNumber)
+            DashboardCardType.ENGAGEMENT_RATE -> data.engagementRate?.let { AppLocales.percent(it, 2) }
+            else -> sample.value?.roundToLong()?.let(TwidgetStore::compactNumber)
+        }
+        return InsightSpec(activity.getString(card.labelRes), value ?: "—",
+            coverage(sample.publicCount, if (publicOnly) 0 else sample.csv.size), activity.getColor(card.trendColor))
     }
-
-    private fun percent(fraction: Double): String =
-        AppLocales.percent(fraction, 2)
 
     // Average per real elapsed day — samples can have gaps, so count days
     // between the first and last sample rather than counting samples.
@@ -1520,4 +1432,12 @@ internal fun DashboardCardType.requiresAnalyticsImport(): Boolean = when (this) 
     DashboardCardType.X_LIKES_RECEIVED,
     -> true
     else -> false
+}
+
+internal fun DashboardCardType.importedValue(day: XAnalyticsMovement): Long? = when (this) {
+    DashboardCardType.X_IMPRESSIONS -> day.impressions
+    DashboardCardType.X_ENGAGEMENTS -> day.engagements
+    DashboardCardType.X_PROFILE_VISITS -> day.profileVisits
+    DashboardCardType.X_LIKES_RECEIVED -> day.likes
+    else -> error("No imported metric for $this")
 }

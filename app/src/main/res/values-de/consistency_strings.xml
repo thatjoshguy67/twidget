@@ -1,0 +1,7 @@
+<resources>
+    <string name="post_coverage">Beiträge und Antworten · %1$d</string>
+    <string name="plot_coverage">Letzte Beiträge und Antworten · %1$d</string>
+    <string name="csv_coverage">X Analytics · %1$d/7 Tage</string>
+    <string name="mixed_coverage">Beiträge und Antworten · %1$d · CSV %2$d/7 Tage</string>
+    <string name="brief_unavailable_title">Dein Briefing ist noch nicht verfügbar</string>
+</resources>

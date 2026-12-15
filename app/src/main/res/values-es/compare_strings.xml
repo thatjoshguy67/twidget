@@ -13,11 +13,11 @@
     <string name="compare_analytics_error">Estadísticas no disponibles.</string>
     <string name="compare_retry">Reintentar</string>
     <string name="compare_followers">Seguidores</string>
-    <string name="compare_engagement">Interacción</string>
+    <string name="compare_engagement">Tasa de interacción</string>
     <string name="compare_likes">Me gusta</string>
     <string name="compare_reposts">Republicaciones</string>
     <string name="compare_views">Vistas</string>
-    <string name="compare_weekly_delta">%1$s esta semana</string>
+    <string name="compare_weekly_delta">%1$s en 7 días</string>
     <string name="compare_pick_description">Elegir cuenta: %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Últimos 7 días de publicaciones originales observadas; los totales son acumulados y pueden ser una muestra.</string>

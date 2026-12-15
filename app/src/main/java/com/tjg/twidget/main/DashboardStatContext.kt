@@ -79,20 +79,19 @@ internal object DashboardStatContext {
             }, LinearLayout.LayoutParams(-1, 0, 1f))
             return true
         }
-        val data = com.tjg.twidget.analytics.HistoricalPostArchive.forStats(activity.analytics)
-        val posts = data?.recentPosts.orEmpty().sortedBy { it.timestamp }
+        val data by lazy { activity.dashboardAnalytics }
         val real = history.filterNot { it.estimated }.sortedBy { it.timestamp }
         val period = DashboardPeriods.label(real)
         when (card) {
             DashboardCardType.FOLLOWER_RATIO, DashboardCardType.AUDIENCE_BALANCE -> {
                 val maximum = maxOf(stats.followersCount, stats.followingsCount, 1L)
                 fun comparison(label: String, known: Boolean, amount: Long) {
-                    descriptions += "$label: ${if (known) amount else "--"}"
+                    descriptions += "$label: ${if (known) amount else "—"}"
                     val group = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
                     group.addView(LinearLayout(activity).apply {
                         gravity = Gravity.CENTER_VERTICAL; isBaselineAligned = true
                         addView(text(label, 14f), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
-                        addView(text(if (known) count(amount) else "--", 16f, true), LinearLayout.LayoutParams(-2, -2))
+                        addView(text(if (known) count(amount) else "—", 16f, true), LinearLayout.LayoutParams(-2, -2))
                     })
                     if (known && activity.resources.configuration.fontScale < 1.6f) {
                         group.addView(ComparisonBar(activity, amount.toFloat() / maximum,
@@ -114,8 +113,7 @@ internal object DashboardStatContext {
                     gravity = Gravity.CENTER_VERTICAL
                     week.forEach { day ->
                         val active = day.toString() in days
-                        val known = active || snapshot.activityComplete && day.atStartOfDay(java.time.ZoneId.systemDefault())
-                            .toInstant().toEpochMilli() >= snapshot.activityWindowStartAt
+                        val known = active || StreakCardPolicy.covers(snapshot, day)
                         addView(LinearLayout(activity).apply {
                             orientation = LinearLayout.VERTICAL
                             gravity = Gravity.CENTER
@@ -135,7 +133,8 @@ internal object DashboardStatContext {
                         }, LinearLayout.LayoutParams(0, -2, 1f))
                     }
                 }, LinearLayout.LayoutParams(-1, -2))
-                val best = "${string(R.string.dashboard_best_streak)} ${snapshot.longestStreak}"
+                val best = if (snapshot.longestStreak == 0 && StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN)
+                    string(R.string.streak_day_unknown) else "${string(R.string.dashboard_best_streak)} ${snapshot.longestStreak}"
                 descriptions += best
                 root.setTag(R.id.dashboard_stat_detail_expanded, best)
             }
@@ -146,38 +145,42 @@ internal object DashboardStatContext {
                 descriptions += range
                 val hasPlot = trend(points.map { it.net }, dates)
                 val observed = points.mapNotNull { it.net }
-                val net = if (observed.isNotEmpty()) TwidgetStore.signedNumber(observed.sum()) else "--"
+                val net = if (observed.isNotEmpty()) TwidgetStore.signedNumber(observed.sum()) else "—"
                 descriptions += "${string(R.string.dashboard_net_posts)}: $net"
                 if (!hasPlot) { caption(range); row(string(R.string.dashboard_net_posts), net) }
             }
             DashboardCardType.ENGAGEMENT_RATE, DashboardCardType.AVG_ENGAGEMENTS, DashboardCardType.MEDIAN_ENGAGEMENTS -> {
-                caption(if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts))
-                if (posts.isNotEmpty()) {
-                    row(string(R.string.dashboard_likes), if (posts.all { it.likesKnown }) count(posts.sumOf { it.likes }) else "—")
-                    row(string(R.string.dashboard_replies), if (posts.all { it.repliesKnown }) count(posts.sumOf { it.replies }) else "—")
-                    row(string(R.string.dashboard_reposts), if (posts.all { it.repostsKnown && it.quotesKnown }) count(posts.sumOf { it.reposts + it.quotes }) else "—")
-                }
+                val sample = if (card == DashboardCardType.ENGAGEMENT_RATE) data.rate else data.engagements
+                val posts = sample.posts
+                if (card != DashboardCardType.MEDIAN_ENGAGEMENTS && sample.csv.isNotEmpty()) {
+                    caption(string(R.string.dashboard_imported))
+                    row(string(R.string.x_engagements), count(sample.csv.sumOf { requireNotNull(it.engagements) }))
+                    if (card == DashboardCardType.ENGAGEMENT_RATE)
+                        row(string(R.string.x_impressions), count(sample.csv.sumOf { requireNotNull(it.impressions) }))
+                    else row(string(R.string.posts), count(sample.csv.sumOf { requireNotNull(it.postsCreated) }))
+                } else if (posts.isNotEmpty()) {
+                    row(string(R.string.dashboard_likes), count(posts.sumOf { it.likes }))
+                    row(string(R.string.dashboard_replies), count(posts.sumOf { it.replies }))
+                    row(string(R.string.dashboard_reposts), count(posts.sumOf { it.reposts + it.quotes }))
+                } else caption(compactDetail.toString())
             }
             DashboardCardType.AVG_VIEWS -> {
-                val source = if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts)
-                descriptions += source
-                val recent = posts.takeLast(14)
-                val hasPlot = trend(recent.map { if (it.viewsKnown) it.views else null }, recent.map { AppLocales.formatDate(it.timestamp, "MMMd") })
-                val observedViews = posts.filter { it.viewsKnown }.map { it.views }.sorted()
-                val median = if (observedViews.isEmpty()) null else if (observedViews.size % 2 == 1) observedViews[observedViews.size / 2]
-                    else ((observedViews[observedViews.size / 2 - 1].toDouble() + observedViews[observedViews.size / 2]) / 2).toLong()
-                val value = median?.let(::count) ?: "--"
-                descriptions += "${string(R.string.dashboard_median)}: $value"
-                if (hasPlot) footerContext("${string(R.string.dashboard_median)} $value")
-                else { caption(source); row(string(R.string.dashboard_median), value) }
+                val recent = data.views.posts.takeLast(14)
+                if (recent.isNotEmpty()) {
+                    caption(activity.getString(R.string.plot_coverage, recent.size))
+                    trend(recent.map { it.views }, recent.map { AppLocales.formatDate(it.timestamp, "MMMd") })
+                } else if (data.views.csv.isNotEmpty()) {
+                    row(string(R.string.x_impressions), count(data.views.csv.sumOf { requireNotNull(it.impressions) }))
+                    row(string(R.string.posts), count(data.views.csv.sumOf { requireNotNull(it.postsCreated) }))
+                } else caption(compactDetail.toString())
             }
             DashboardCardType.TOTAL_VIEWS -> {
-                caption(if (data == null) activity.syncController.postStatus() else string(R.string.dashboard_recent_posts))
-                val top = posts.filter { it.viewsKnown }.sortedByDescending { it.views }.take(3)
+                val top = data.views.posts.sortedByDescending { it.views }.take(3)
+                if (top.isEmpty()) caption(compactDetail.toString())
                 top.forEachIndexed { i, post -> row(post.timestamp.takeIf { it > 0 }?.let { AppLocales.formatDate(it, "MMMd") } ?: activity.getString(R.string.dashboard_post_rank, i + 1), count(post.views)) }
             }
             DashboardCardType.LIKES_PER_POST -> {
-                val sample = posts.filter { it.likesKnown }
+                val sample = data.posts.filter { it.likesKnown }
                 if (sample.isEmpty()) caption(activity.syncController.postStatus()) else {
                     row(string(R.string.x_likes_received), count(sample.sumOf { it.likes }))
                     row(string(R.string.posts), count(sample.size.toLong()))
@@ -185,10 +188,10 @@ internal object DashboardStatContext {
             }
             DashboardCardType.X_IMPRESSIONS, DashboardCardType.X_ENGAGEMENTS,
             DashboardCardType.X_PROFILE_VISITS, DashboardCardType.X_LIKES_RECEIVED -> {
-                val imports = activity.importedAnalytics.sortedBy { it.date }
+                val imports = activity.importedAnalytics.filter { card.importedValue(it) != null }.sortedBy { it.date }
                 caption(string(R.string.dashboard_imported))
                 row(string(R.string.dashboard_days), imports.size.toString())
-                imports.lastOrNull()?.let { caption(it.date.toString()) }
+                imports.lastOrNull()?.let { caption(AppLocales.date(it.date)) }
             }
             else -> {
                 val known = real.filter { it.followersKnown }

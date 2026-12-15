@@ -38,7 +38,7 @@
     <string name="chart_history_subtitle">%1$s-Ansicht · %2$d Tage erfasst</string>
     <string name="chart_range_locked">Du benötigst mindestens %1$d Tage Verlauf, um %2$s anzuzeigen.</string>
     <string name="follower_ratio">Follower-Quote</string>
-    <string name="post_rate">Posts / Tag</string>
+    <string name="post_rate">Nettobeiträge pro Tag</string>
     <string name="likes_per_post">Erhaltene Likes / Beitrag</string>
     <string name="engagement_rate">Engagement-Rate</string>
     <string name="avg_views">Ø Aufrufe</string>
@@ -54,14 +54,13 @@
     <string name="analytics_syncing">Post-Analysen synchronisieren</string>
     <string name="avg_per_post">%1$s Ø / Post</string>
     <string name="median_value">%1$s Median</string>
-    <string name="across_posts">%1$d Posts analysiert</string>
     <string name="posts_from_capped_status_sample">%1$d Posts aus einer begrenzten %2$d-Status-Probe</string>
     <string name="analytics_blended_coverage">Kombinert: %1$d Posts + %2$d CSV-Tage</string>
     <string name="per_follower_pct">%1$s / Follower</string>
     <string name="post_analytics">Aktuelle Posts</string>
-    <string name="best_post">Bester Tweet dieser Woche</string>
-    <string name="only_post">Einziger Tweet dieser Woche</string>
-    <string name="worst_post">Ruhigster Tweet dieser Woche</string>
+    <string name="best_post">Bester Beitrag · 7 Tage</string>
+    <string name="only_post">Einziger Beitrag · 7 Tage</string>
+    <string name="worst_post">Ruhigster Beitrag · 7 Tage</string>
     <string name="all_time_banger">Allzeit-Banger</string>
     <string name="best_banger_found">Bester Banger gefunden</string>
     <string name="finding_banger">Allzeit-Banger wird gesucht</string>
@@ -70,11 +69,6 @@
     <string name="preview_follower_count">7.671</string>
     <string name="preview_followers_large">Sieben Tausend, Sechs\nHundert und Ein\nund Siebzig Follower</string>
     <string name="preview_followers_square">Sieben Tausend,\nSechs Hundert und\nEin und Siebzig\nFollower</string>
-    <string name="tweet_metrics">%1$s Aufrufe · %2$s Antworten · %3$s Likes</string>
-    <string name="post_metric_views">%1$s Aufrufe</string>
-    <string name="post_metric_replies">%1$s Antworten</string>
-    <string name="post_metric_reposts">%1$s Reposts</string>
-    <string name="post_metric_likes">%1$s Likes</string>
     <string name="post_media">Post-Medien</string>
     <string name="open_post">Post öffnen</string>
     <string name="customize_cards">Karten bearbeiten</string>
@@ -125,7 +119,7 @@
     <string name="milestone_edit_button">Bearbeiten</string>
     <string name="milestone_show_percent">Fortschritt in Prozent anzeigen</string>
     <string name="milestone_unknown_followers">Follower-Count nicht verfügbar</string>
-    <string name="daily_streak">Streak</string>
+    <string name="daily_streak">Beitragsserie</string>
     <string name="daily_streak_active_today">Heute aktiv</string>
     <string name="daily_streak_keep_going">Tweete auf X um deinen Streak zu erhalten</string>
     <string name="daily_streak_last_active">Zul. aktiv %1$s</string>
@@ -213,8 +207,8 @@
     <string name="widget_account">Widget-Account</string>
     <string name="tracked_accounts">Getrackte Accounts</string>
     <string name="account_added">Account hinzugefügt</string>
-    <string name="set_as_default">Als Standard einstellen</string>
-    <string name="import_x_analytics">X-Analysedaten importieren</string>
+    <string name="set_as_default">Als Hauptkonto festlegen</string>
+    <string name="import_x_analytics">X Analytics importieren</string>
     <string name="import_data_from_x">Daten von X importieren</string>
     <string name="import_get_stats_title">Daten von X-Analytics erhalten</string>
     <string name="import_get_stats_summary">Erhalte bis zu 1 Jahr Analysedaten von analytics.x.com</string>
@@ -557,12 +551,12 @@
     <string name="schedule_add">+</string>
     <string name="post_scheduling">Posts planen</string>
     <string name="post_scheduling_summary">Wähle lokale Erinnerungen oder verbinde Buffer</string>
-    <string name="top_followers">Deine Top-Follower</string>
+    <string name="top_followers">Top-Follower</string>
     <string name="top_followers_question">Wer ist dein</string>
     <string name="top_followers_hero">Top-Follower?</string>
     <string name="top_followers_find_with_bridge">Top-Follower finden</string>
     <string name="top_followers_bridge_scan_requested">Dein erstes Ranking wird vorbereitet. Twidget hält es täglich aktuell, solange der gemeinsame Verlauf aktiviert ist.</string>
-    <string name="top_followers_results_title">Deine Top-Follower</string>
+    <string name="top_followers_results_title">Top-Follower</string>
     <string name="top_follower_accessibility">Nummer %1$d, %2$s, @%3$s, mit %4$s Followern. Öffnet das X-Profil.</string>
     <string name="top_follower_row">%1$d. @%2$s · %3$s Follower</string>
     <string name="top_followers_ready">Bereit, deine größten Follower zu finden</string>
@@ -580,8 +574,8 @@
     <string name="post_card_waiting">Noch kein Ergebnis für @%1$s</string>
     <string name="top_followers_notifications">Top-Follower-Benachrichtigungen</string>
     <string name="top_followers_notifications_description">Benachrichtigt bei neuen Top-Followern</string>
-    <string name="top_followers_new_high_ranking_title">Neuer Top-Follower bei @%1$s</string>
-    <string name="top_followers_new_high_ranking_detail">@%1$s folgt dir jetzt und ist Platz %2$d deiner Top-Follower</string>
+    <string name="top_followers_new_high_ranking_title">Top-Follower von @%1$s</string>
+    <string name="top_followers_new_high_ranking_detail">@%1$s ist jetzt auf Platz %2$d deiner Follower</string>
     <string name="top_followers_last_scan">Zul. gescannt: %1$s · %2$d Follower auf %3$d Seiten</string>
     <string name="top_followers_view_all">Mehr ansehen</string>
     <string name="top_followers_browse_title">Alle Follower</string>
@@ -608,11 +602,11 @@
     <string name="brief_refresh_on_home_summary">Das Briefing wird beim Öffnen der App aktualisiert, mit denselben Regeln wie beim Öffnen des Briefings.</string>
     <string name="brief_settings_ai_intro">Das Briefing nutzt eine Datenaggregations-Engine sowie wahlweise lokale oder cloudbasierte Modelle. Lokal benutzt auf unterstützten Geräten Gemini Nano, während bei der Option Cloud die Google AI Studio API für Gemini-Modelle genutzt wird.</string>
     <string name="brief_manage_content">Inhalte zum Einbeziehen verwalten</string>
-    <string name="brief_content_top_tweet">Top-Tweet dieser Woche</string>
-    <string name="brief_content_worst_tweet">Schlechtester Tweet dieser Woche</string>
+    <string name="brief_content_top_tweet">Herausragende Beiträge</string>
+    <string name="brief_content_worst_tweet">Schwächer als üblich</string>
     <string name="brief_content_followers">Follower</string>
     <string name="brief_content_top_followers">Top-Follower</string>
-    <string name="brief_content_tweet_activity">Posting-Rhythmus</string>
+    <string name="brief_content_tweet_activity">Beitragsserie</string>
     <string name="brief_content_scheduled_tweets">Geplante Tweets</string>
     <string name="brief_content_schedule_health">Zeitplan-Vorschläge</string>
     <string name="brief_content_post_follow_through">Performance geplanter Tweets</string>
@@ -706,7 +700,7 @@
     <string name="brief_metric_retweets">Retweets</string>
     <string name="brief_action_review_schedule">Zeitplan prüfen</string>
     <string name="brief_action_draft_tweet">Tweet entwerfen</string>
-    <string name="brief_action_open_tweet">Tweet öffnen</string>
+    <string name="brief_action_open_tweet">Post öffnen</string>
     <string name="brief_goal_progress_heading">Du bist bei %1$d%% deines Ziels</string>
     <string name="brief_goal_heading">Dein %1$s-Ziel</string>
     <string name="brief_goal_close_heading">Du bist kurz vor deinem %1$s-Ziel</string>
@@ -737,7 +731,7 @@
     <string name="brief_summary_title_reset">Ein Moment zum Neustart</string>
     <string name="brief_summary_title_next_move">Dein nächster Schritt</string>
     <string name="brief_summary_title_week">Deine Wochenübersicht</string>
-    <string name="brief_summary_title_default">Dein Twidget-Briefing</string>
+    <string name="brief_summary_title_default">Dein Briefing</string>
     <string name="brief_summary_goal_closer">Dieser Fortschritt bringt dich deinem Ziel näher.</string>
     <string name="brief_summary_goal_in_view">Dein Ziel bleibt in Sicht.</string>
     <string name="brief_summary_post_both">Ein aktueller Tweet ist herausgestochen, ein anderer bietet etwas zum Lernen.</string>
@@ -1033,7 +1027,7 @@
     <string name="onboarding_permission_notifications_summary">Zeigt den Scanfortschritt und Benachrichtigungen zu App-Updates.</string>
     <string name="debug_test_review_provider_summary">Ausgewählten Tweet mit Kontext und Medien an die Cloud senden. Validierung und untersuchte Medien anzeigen, ohne die gespeicherte Analyse zu ersetzen.</string>
     <string name="debug_review_subject">Tweet zum Prüfen</string>
-    <string name="brief_api_key_dialog_body">Erstelle und kopiere einen API-Key in Google AI Studio und füge ihn hier ein. Dieser Schlüssel ermöglicht Cloud-Reviews für Tweets sowie Cloud-Zusammenfassungen, wenn du sie für deinen Brief auswählst. In der <annotation link="privacy">Datenschutzerklärung</annotation> erfährst du, wie diese Daten verwendet und geschützt werden.</string>
+    <string name="brief_api_key_dialog_body">Erstelle und kopiere einen API-Key in Google AI Studio und füge ihn hier ein. Dieser Schlüssel ermöglicht Tweet-Reviews in der Cloud sowie Cloud-Zusammenfassungen, wenn du sie für deinen Brief auswählst. In der <annotation link="privacy">Datenschutzerklärung</annotation> erfährst du, wie diese Daten verwendet und geschützt werden.</string>
     <string name="about_damanmikey_summary">Ins Niederländische übersetzt und lokale KI über AICore auf weiteren Geräten verfügbar gemacht</string>
     <string name="about_wigettagaming_summary">Danke für die spanische und katalanische Übersetzung.</string>
 </resources>

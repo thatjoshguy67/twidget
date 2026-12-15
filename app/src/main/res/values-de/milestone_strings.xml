@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Erreiche verifizierte Follower und steigere deine Aufrufe</string>
     <string name="milestone_metric_engagement">Engagement-Rate</string>
     <string name="milestone_metric_engagement_summary">Verfolge deine Engagement-Rate und steuere auf einen bestimmten Prozentsatz hin</string>
-    <string name="milestone_metric_impressions">Aufrufe</string>
-    <string name="milestone_metric_impressions_summary">Strebe so viele Aufrufe wie möglich an</string>
+    <string name="milestone_metric_impressions">X-Impressionen · 7 Tage</string>
+    <string name="milestone_metric_impressions_summary">Importiere X Analytics für die Impressionen der letzten 7 Tage.</string>
     <string name="milestone_continue">Weiter</string>
     <string name="milestone_save_goal">Ziel speichern</string>
     <string name="milestone_next_goal">Nächstes Ziel</string>

@@ -40,7 +40,7 @@
     <string name="chart_history_subtitle">%1$s view · %2$d days tracked</string>
     <string name="chart_range_locked">You need at least %1$d days of history to view %2$s.</string>
     <string name="follower_ratio">Follower ratio</string>
-    <string name="post_rate">Posts / day</string>
+    <string name="post_rate">Net posts per day</string>
     <string name="likes_per_post">Likes received / post</string>
     <string name="engagement_rate">Engagement rate</string>
     <string name="avg_views">Avg views</string>
@@ -56,14 +56,13 @@
     <string name="analytics_syncing">Syncing post analytics</string>
     <string name="avg_per_post">%1$s avg / post</string>
     <string name="median_value">%1$s median</string>
-    <string name="across_posts">%1$d posts analyzed</string>
     <string name="posts_from_capped_status_sample">%1$d posts from a capped %2$d-status sample</string>
     <string name="analytics_blended_coverage">Blended: %1$d live posts + %2$d CSV days</string>
     <string name="per_follower_pct">%1$s / follower</string>
     <string name="post_analytics">Recent posts</string>
-    <string name="best_post">Best tweet this week</string>
-    <string name="only_post">Only tweet this week</string>
-    <string name="worst_post">Quietest tweet this week</string>
+    <string name="best_post">Best post · 7 days</string>
+    <string name="only_post">Only post · 7 days</string>
+    <string name="worst_post">Quietest post · 7 days</string>
     <string name="all_time_banger">All-time banger</string>
     <string name="best_banger_found">Best banger found</string>
     <string name="finding_banger">Finding all-time banger</string>
@@ -76,11 +75,6 @@
     <string name="preview_account_handle" translatable="false">\@thatjoshguy</string>
     <string name="preview_followers_large">Seven Thousand, Six\nHundred and Seventy\nOne Followers</string>
     <string name="preview_followers_square">Seven Thousand,\nSix Hundred and\nSeventy One\nFollowers</string>
-    <string name="tweet_metrics">%1$s views · %2$s replies · %3$s likes</string>
-    <string name="post_metric_views">%1$s views</string>
-    <string name="post_metric_replies">%1$s replies</string>
-    <string name="post_metric_reposts">%1$s reposts</string>
-    <string name="post_metric_likes">%1$s likes</string>
     <string name="post_media">Post media</string>
     <string name="open_post">Open post</string>
     <string name="customize_cards">Customize cards</string>
@@ -131,7 +125,7 @@
     <string name="milestone_edit_button">Edit</string>
     <string name="milestone_show_percent">Show progress percentage</string>
     <string name="milestone_unknown_followers">Follower count unavailable</string>
-    <string name="daily_streak">Daily streak</string>
+    <string name="daily_streak">Posting streak</string>
     <string name="daily_streak_active_today">Active today</string>
     <string name="daily_streak_keep_going">Tweet on X to keep your streak</string>
     <string name="daily_streak_last_active">Last active %1$s</string>
@@ -223,8 +217,8 @@
     <string name="widget_account">Widget account</string>
     <string name="tracked_accounts">Tracked accounts</string>
     <string name="account_added">Account added</string>
-    <string name="set_as_default">Set as default</string>
-    <string name="import_x_analytics">Import X analytics</string>
+    <string name="set_as_default">Set as main account</string>
+    <string name="import_x_analytics">Import X Analytics</string>
     <string name="import_data_from_x">Import data from X</string>
     <string name="import_get_stats_title">Get stats from X Analytics</string>
     <string name="import_get_stats_summary">Get up to 1 year of analytics from analytics.x.com</string>
@@ -589,12 +583,12 @@
     <string name="schedule_add">Add</string>
     <string name="post_scheduling">Post scheduling</string>
     <string name="post_scheduling_summary">Choose local reminders or connect Buffer</string>
-    <string name="top_followers">Your Top Followers</string>
+    <string name="top_followers">Top followers</string>
     <string name="top_followers_question">Who is your</string>
     <string name="top_followers_hero">Top follower?</string>
     <string name="top_followers_find_with_bridge">Find top follower</string>
     <string name="top_followers_bridge_scan_requested">Your first ranking is being prepared. Twidget will keep it refreshed daily while shared history is enabled.</string>
-    <string name="top_followers_results_title">Your top followers</string>
+    <string name="top_followers_results_title">Top followers</string>
     <string name="top_follower_accessibility">Number %1$d, %2$s, at %3$s, %4$s followers. Opens X profile.</string>
     <string name="top_follower_row">%1$d. @%2$s · %3$s followers</string>
     <string name="top_followers_ready">Ready to find your biggest followers</string>
@@ -613,8 +607,8 @@
     <string name="post_card_waiting">No result yet for @%1$s</string>
     <string name="top_followers_notifications">Top follower updates</string>
     <string name="top_followers_notifications_description">Notifies when a new high-ranking follower appears</string>
-    <string name="top_followers_new_high_ranking_title">New top follower for @%1$s</string>
-    <string name="top_followers_new_high_ranking_detail">@%1$s followed you and is now your #%2$d top follower</string>
+    <string name="top_followers_new_high_ranking_title">Top followers for @%1$s</string>
+    <string name="top_followers_new_high_ranking_detail">@%1$s now ranks #%2$d among your followers</string>
     <string name="top_followers_last_scan">Last scanned %1$s · %2$d followers across %3$d pages</string>
     <string name="top_followers_view_all">See more</string>
     <string name="top_followers_browse_title">All followers</string>
@@ -641,11 +635,11 @@
     <string name="brief_refresh_on_home_summary">Update Your Brief when you open the app, reducing waiting time for generation.</string>
     <string name="brief_settings_ai_intro">Your Brief combines your account statistics with your choice of AI provider. Use Gemini Nano on supported devices, Gemini with an AI Studio API key, or ChatGPT with your account or an OpenAI API key.</string>
     <string name="brief_manage_content">Manage content to include</string>
-    <string name="brief_content_top_tweet">Top tweet this week</string>
-    <string name="brief_content_worst_tweet">Worst tweet this week</string>
+    <string name="brief_content_top_tweet">Standout posts</string>
+    <string name="brief_content_worst_tweet">Below usual performance</string>
     <string name="brief_content_followers">Followers</string>
     <string name="brief_content_top_followers">Top followers</string>
-    <string name="brief_content_tweet_activity">Posting rhythm</string>
+    <string name="brief_content_tweet_activity">Posting streak</string>
     <string name="brief_content_scheduled_tweets">Scheduled tweets</string>
     <string name="brief_content_schedule_health">Schedule suggestions</string>
     <string name="brief_content_post_follow_through">Scheduled tweet performance</string>
@@ -726,7 +720,7 @@
     <string name="brief_prepare_local">Prepare local AI</string>
     <string name="brief_widget_label">Your Brief</string>
     <string name="brief_widget_description">A changing message based on your latest account activity</string>
-    <string name="brief_widget_empty_title">Your brief is getting ready</string>
+    <string name="brief_widget_empty_title">Your Brief is getting ready</string>
     <string name="brief_loading_status_analyzing">Your recent posts are being analysed&#8230;</string>
     <string name="brief_loading_status_insights">Finding your most useful insights&#8230;</string>
     <string name="brief_loading_status_preparing">Preparing your personal Brief&#8230;</string>
@@ -739,7 +733,7 @@
     <string name="brief_metric_retweets">Reposts</string>
     <string name="brief_action_review_schedule">Review schedule</string>
     <string name="brief_action_draft_tweet">Draft a tweet</string>
-    <string name="brief_action_open_tweet">Open tweet</string>
+    <string name="brief_action_open_tweet">Open post</string>
     <string name="brief_goal_progress_heading">You’re %1$d%% to your goal</string>
     <string name="brief_goal_heading">Your %1$s goal</string>
     <string name="brief_goal_close_heading">You’re close to your %1$s goal</string>
@@ -771,7 +765,7 @@
     <string name="brief_summary_title_reset">A moment to reset</string>
     <string name="brief_summary_title_next_move">Your next move</string>
     <string name="brief_summary_title_week">Your week at a glance</string>
-    <string name="brief_summary_title_default">Your Twidget Brief</string>
+    <string name="brief_summary_title_default">Your Brief</string>
     <string name="brief_summary_goal_closer">That progress brings your goal closer.</string>
     <string name="brief_summary_goal_in_view">Your goal is still in view.</string>
     <string name="brief_summary_post_both">One recent tweet stood out, while another gives you something to learn from.</string>
@@ -813,9 +807,9 @@
     <string name="brief_card_growth_title_taking_off">Your audience is taking off</string>
     <string name="brief_card_growth_body_today_week">You gained %1$s today and %2$s over the last week.</string>
     <string name="brief_card_growth_body_week">You gained %1$s over the last week.</string>
-    <string name="brief_card_post_views_likes">This tweet got %1$s views and %2$s likes.</string>
-    <string name="brief_card_post_views">This tweet got %1$s views.</string>
-    <string name="brief_card_post_likes">This tweet got %1$s likes.</string>
+    <string name="brief_card_post_views_likes">Views · %1$s, likes · %2$s</string>
+    <string name="brief_card_post_views">Views · %1$s</string>
+    <string name="brief_card_post_likes">Likes · %1$s</string>
     <string name="brief_card_slowdown_title">Growth has slowed down</string>
     <string name="brief_card_slowdown_body">Your recent pace is %1$s behind the previous few days. A fresh post could help restart it.</string>
     <string name="brief_card_streak_start_title">Start a posting streak</string>
@@ -898,7 +892,7 @@
     <string name="widget_style">Widget style</string>
     <string name="widget_style_one_ui">One UI</string>
     <string name="widget_style_material">Material 3 Expressive</string>
-    <string name="brief_api_key_dialog_body">Create and copy an API key in Google AI Studio, then paste it here. This key enables cloud Tweet Reports and cloud summaries when selected for Your Brief. Read the <annotation link="privacy">Privacy Policy</annotation> for information on how this data is used and secured.</string>
+    <string name="brief_api_key_dialog_body">Create and copy an API key in Google AI Studio, then paste it here. This key enables cloud tweet reviews and cloud summaries when selected for Your Brief. Read the <annotation link="privacy">Privacy Policy</annotation> for information on how this data is used and secured.</string>
     <string name="brief_api_key_studio_link">Tap here to go to Google AI Studio</string>
     <string name="brief_api_key_privacy_open_failed">Couldn’t open the privacy policy.</string>
     <string name="widget_contained_footer">Contained username</string>

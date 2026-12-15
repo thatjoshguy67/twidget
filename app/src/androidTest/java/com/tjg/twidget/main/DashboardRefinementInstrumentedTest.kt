@@ -140,7 +140,7 @@ class DashboardRefinementInstrumentedTest {
             fun field(name: String) = com.tjg.twidget.ui.MetricChartView::class.java.getDeclaredField(name).apply { isAccessible = true }.get(chart)
             assertEquals(7, (field("labels") as List<*>).size)
             assertEquals(false, (field("known") as List<*>).first())
-            assertTrue(chart.contentDescription.contains("Day 1: --"))
+            assertTrue(chart.contentDescription.contains("Day 1: ${context.getString(R.string.milestone_unavailable)}"))
             val plot = field("plotRect") as android.graphics.RectF
             val bar = field("barRect") as android.graphics.RectF
             assertTrue("Numeric scale has its own visible gutter", plot.left > 0)

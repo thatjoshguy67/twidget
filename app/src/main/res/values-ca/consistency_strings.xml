@@ -1,0 +1,7 @@
+<resources>
+    <string name="post_coverage">Publicacions i respostes · %1$d</string>
+    <string name="plot_coverage">Publicacions i respostes recents · %1$d</string>
+    <string name="csv_coverage">X Analytics · %1$d/7 dies</string>
+    <string name="mixed_coverage">Publicacions i respostes · %1$d · CSV %2$d/7 dies</string>
+    <string name="brief_unavailable_title">El teu resum encara no està disponible</string>
+</resources>

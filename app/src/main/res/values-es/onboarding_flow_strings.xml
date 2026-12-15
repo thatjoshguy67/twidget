@@ -4,13 +4,13 @@
     <string name="onboarding_confirm_yes">Sí</string>
     <string name="onboarding_confirm_no">No, cambiar</string>
     <string name="onboarding_optional_import">Opcional</string>
-    <string name="onboarding_import_title">Importación de estadísticas de Twitter/X</string>
-    <string name="onboarding_import_summary">Obtén una visión más completa de tus datos anteriores de Twitter/X con una importación única.</string>
+    <string name="onboarding_import_title">Importar X Analytics</string>
+    <string name="onboarding_import_summary">Importa tu historial de X Analytics para ver más actividad anterior.</string>
     <string name="onboarding_ai_title">Funciones de IA</string>
     <string name="onboarding_ai_brief">Tu resumen</string>
     <string name="onboarding_ai_brief_summary">Un resumen personalizado basado en las estadísticas de tu perfil que cambia a lo largo del día.</string>
-    <string name="onboarding_ai_review">Análisis de tuits</string>
-    <string name="onboarding_ai_review_summary">Obtén información sobre tus publicaciones, las reacciones del público, qué funciona y dónde puedes mejorar.</string>
+    <string name="onboarding_ai_review">Análisis del tuit</string>
+    <string name="onboarding_ai_review_summary">Los análisis de tuits usan un proveedor en la nube para explicar el rendimiento de tus publicaciones.</string>
     <string name="onboarding_ai_checking">Comprobando la compatibilidad con la IA local…</string>
     <string name="onboarding_ai_checking_summary">Comprobando la disponibilidad de Gemini Nano en este dispositivo. Puedes continuar mientras termina.</string>
     <string name="onboarding_ai_ready">Tu dispositivo admite IA local</string>

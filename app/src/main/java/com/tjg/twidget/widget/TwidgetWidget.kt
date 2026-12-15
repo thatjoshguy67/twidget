@@ -21,7 +21,6 @@ import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
-import com.tjg.twidget.main.MainActivity
 import com.tjg.twidget.providers.RettiwtClient
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.TwidgetFonts
@@ -229,6 +228,8 @@ open class TwidgetWidget : AppWidgetProvider() {
                         bitmapBudgetBytes = artworkBudget,
                     )
                 }
+                setContentDescription(android.R.id.background, widgetSettings.followerDescription(
+                    context, stats, delta, account))
                 setOnClickPendingIntent(android.R.id.background, tapIntent(context, appWidgetId, widgetSettings.tapAction, account))
             }
         }
@@ -333,7 +334,7 @@ open class TwidgetWidget : AppWidgetProvider() {
                 TwidgetStore.TAP_APP -> PendingIntent.getActivity(
                     context,
                     3000 + appWidgetId,
-                    Intent(context, MainActivity::class.java),
+                    com.tjg.twidget.main.dashboardIntent(context, accountUsername),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 else -> PendingIntent.getBroadcast(

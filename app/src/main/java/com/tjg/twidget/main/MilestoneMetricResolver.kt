@@ -1,11 +1,14 @@
 package com.tjg.twidget.main
 
 import android.content.Context
+import com.tjg.twidget.analytics.inWindow
 import com.tjg.twidget.analytics.AnalyticsBlendPolicy
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.XAnalyticsMovement
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
+import com.tjg.twidget.followers.TopFollower
+import com.tjg.twidget.followers.TopFollowersState
 import com.tjg.twidget.followers.TopFollowersArchiveStore
 import com.tjg.twidget.followers.TopFollowersStore
 
@@ -16,6 +19,14 @@ internal data class MilestoneMetricSnapshot(
 )
 
 internal object MilestoneMetricResolver {
+    internal fun verifiedFollowers(scan: TopFollowersState, archived: List<TopFollower>): Int? {
+        if (!scan.complete || scan.scanned <= 0 || archived.size != scan.scanned) return null
+        fun identity(user: TopFollower) = user.id.ifBlank { user.username.lowercase() }
+        val ids = archived.mapTo(hashSetOf(), ::identity)
+        if (ids.size != scan.scanned || "" in ids || scan.top.any { identity(it) !in ids }) return null
+        return archived.count { it.verified }
+    }
+
     fun resolve(
         context: Context,
         account: String,
@@ -27,22 +38,22 @@ internal object MilestoneMetricResolver {
     ): MilestoneMetricSnapshot = when (metric) {
         MilestoneMetric.FOLLOWERS -> MilestoneMetricSnapshot(
             value = stats.followersCount.toDouble().takeIf { stats.followersKnown },
-            history = history.filter { it.followersKnown }.map { it.followers.toDouble() },
+            history = history.filter { it.followersKnown && !it.estimated }.map { it.followers.toDouble() },
             available = stats.followersKnown,
         )
         MilestoneMetric.VERIFIED_FOLLOWERS -> {
             val scan = TopFollowersStore.read(context, account)
             val archived = TopFollowersArchiveStore.readAll(context, account)
-            val complete = scan.complete && archived.isNotEmpty()
+            val verified = verifiedFollowers(scan, archived)
             MilestoneMetricSnapshot(
-                value = archived.count { it.verified }.toDouble().takeIf { complete },
+                value = verified?.toDouble(),
                 history = emptyList(),
-                available = complete,
+                available = verified != null,
             )
         }
         MilestoneMetric.ENGAGEMENT_RATE -> {
             val blend = AnalyticsBlendPolicy.blend(analytics, imported)
-            val daily = imported.mapNotNull { row ->
+            val daily = blend.rate.csv.mapNotNull { row ->
                 val impressions = row.impressions ?: return@mapNotNull null
                 val engagements = row.engagements ?: return@mapNotNull null
                 if (impressions <= 0L) null else engagements.toDouble() / impressions
@@ -54,13 +65,12 @@ internal object MilestoneMetricResolver {
             )
         }
         MilestoneMetric.IMPRESSIONS -> {
-            val daily = imported.mapNotNull { it.impressions?.toDouble() }
+            val daily = imported.inWindow().mapNotNull { it.impressions?.toDouble() }
             val importedTotal = daily.takeIf { it.isNotEmpty() }?.sum()
-            val serverTotal = analytics?.totalViews?.toDouble()?.takeIf { it > 0.0 }
             MilestoneMetricSnapshot(
-                value = importedTotal ?: serverTotal,
+                value = importedTotal,
                 history = daily,
-                available = importedTotal != null || serverTotal != null,
+                available = importedTotal != null,
             )
         }
     }

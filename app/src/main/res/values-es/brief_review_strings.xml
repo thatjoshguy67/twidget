@@ -3,7 +3,7 @@
     <string name="brief_content_tweet_reviews">Análisis de tuits</string>
     <string name="review_title">Análisis del tuit</string>
     <string name="review_draft_title">Análisis del borrador</string>
-    <string name="review_content_explainer">Los análisis de tuits usan tu proveedor en la nube en modo Auto o Nube. Abre una tarjeta para ver datos, posibles explicaciones y sugerencias.</string>
+    <string name="review_content_explainer">Muestra análisis de tuits en Tu resumen. Siguen disponibles en el panel de la cuenta principal. Ambos usan tu proveedor en modo automático o nube.</string>
     <string name="review_view">Ver análisis</string>
     <string name="review_generating">Generando tu análisis</string>
     <string name="review_intro_post">Analiza el rendimiento, el contexto y los posibles próximos pasos de este tuit.</string>
@@ -27,7 +27,7 @@
     <string name="review_observed_at">Observado: %1$s</string>
     <string name="review_reply">Respuesta</string>
     <string name="review_replies">Respuestas</string>
-    <string name="review_error_cloud_key">Conecta un proveedor en la nube para generar este análisis. Tu Resumen puede seguir funcionando de forma local.</string>
+    <string name="review_error_cloud_key">Conecta un proveedor en la nube para generar este análisis. Tu resumen puede seguir funcionando de forma local.</string>
     <string name="review_error_cloud">No se pudo completar el análisis. Inténtalo de nuevo.</string>
     <string name="review_more">Más tuits</string>
     <string name="review_more_saved">Más análisis guardados</string>
@@ -44,7 +44,7 @@
     <string name="review_library_body">Echa un vistazo a tus tuits recientes y comprueba su rendimiento.</string>
     <string name="review_error_local">Tu resumen está configurado en modo Solo local. Los análisis de tuits necesitan IA en la nube. Cambia al modo Automático o Nube para generar este análisis.</string>
     <string name="review_change_mode">Cambiar modo de IA</string>
-    <string name="review_mode_explainer">Auto mantiene la IA local para Tu Resumen y usa tu proveedor en la nube para los análisis. Nube usa tu proveedor en la nube para ambos.</string>
+    <string name="review_mode_explainer">Auto mantiene la IA local para Tu resumen y usa tu proveedor en la nube para los análisis. Nube usa tu proveedor en la nube para ambos.</string>
     <string name="review_refresh">Actualizar análisis</string>
     <string name="review_previous_kept">Tu análisis anterior sigue disponible abajo.</string>
     <string name="review_error_authentication">Tu proveedor en la nube rechazó las credenciales o los permisos. Comprueba la conexión de tu cuenta o la clave de API e inténtalo de nuevo.</string>

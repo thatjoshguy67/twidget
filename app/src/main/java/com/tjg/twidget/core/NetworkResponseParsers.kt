@@ -165,6 +165,8 @@ internal object NetworkResponseParsers {
             isSampled = json.optBoolean("isSampled", false),
             windowDays = json.optInt("windowDays", 7),
             totalViews = reach.optLong("totalViews"),
+            totalViewsKnown = !reach.isNull("totalViews") && reach.has("totalViews"),
+            totalEngagementsKnown = !engagement.isNull("totalEngagements") && engagement.has("totalEngagements"),
             avgViews = reach.optDouble("avgViews", 0.0),
             medianViews = reach.optDouble("medianViews", 0.0),
             avgViewsPerFollower = reach.optDouble("avgViewsPerFollower", 0.0),

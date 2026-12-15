@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Get the attention of verified followers, and boost your impressions</string>
     <string name="milestone_metric_engagement">Engagement rate</string>
     <string name="milestone_metric_engagement_summary">Track your engagement rate, and aim for a certain percentage</string>
-    <string name="milestone_metric_impressions">Impressions</string>
-    <string name="milestone_metric_impressions_summary">Aim to get as many views as possible</string>
+    <string name="milestone_metric_impressions">X impressions · 7 days</string>
+    <string name="milestone_metric_impressions_summary">Import X Analytics to track impressions over the last 7 days.</string>
     <string name="milestone_continue">Continue</string>
     <string name="milestone_save_goal">Save goal</string>
     <string name="milestone_next_goal">Next goal</string>

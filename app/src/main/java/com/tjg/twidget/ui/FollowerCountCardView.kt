@@ -30,7 +30,8 @@ internal class FollowerCountCardView(context: Context) : View(context) {
             context.getColor(R.color.oneui_text_primary), context.getColor(R.color.oneui_text_secondary),
             context.getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_editorial_delta }))
         val change = words.getOrNull(countWordCount + 1)
-        contentDescription = words.joinToString(" ") + if (change != null)
+        contentDescription = if (!stats.followersKnown) context.getString(R.string.milestone_unknown_followers)
+            else words.take(countWordCount + 1).joinToString(" ") + if (change != null)
             ". " + context.getString(R.string.followers_net_today, change) else ""
         fitted = null
         invalidate()

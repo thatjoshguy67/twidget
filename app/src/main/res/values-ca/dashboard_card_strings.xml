@@ -4,5 +4,5 @@
     <string name="dashboard_expand_card">Amplia %1$s</string>
     <string name="dashboard_shrink_card">Redueix %1$s</string>
     <string name="card_catalogue_add_size">Afegeix %1$s, %2$s</string>
-    <string name="dashboard_tweet_streak">Ratxa de tuits</string>
+    <string name="dashboard_tweet_streak">Ratxa de publicacions</string>
 </resources>

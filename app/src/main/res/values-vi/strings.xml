@@ -39,7 +39,7 @@
     <string name="chart_history_subtitle">Chế độ xem %1$s · đã theo dõi %2$d ngày</string>
     <string name="chart_range_locked">Bạn cần ít nhất %1$d ngày lịch sử để xem %2$s.</string>
     <string name="follower_ratio">Tỷ lệ người theo dõi</string>
-    <string name="post_rate">Bài đăng / ngày</string>
+    <string name="post_rate">Số bài thay đổi ròng mỗi ngày</string>
     <string name="likes_per_post">Lượt thích / bài</string>
     <string name="engagement_rate">Tỷ lệ tương tác</string>
     <string name="avg_views">Lượt xem TB</string>
@@ -55,14 +55,13 @@
     <string name="analytics_syncing">Đang đồng bộ phân tích bài đăng</string>
     <string name="avg_per_post">TB %1$s / bài</string>
     <string name="median_value">Trung vị %1$s</string>
-    <string name="across_posts">Đã phân tích %1$d bài đăng</string>
     <string name="posts_from_capped_status_sample">%1$d bài đăng từ mẫu giới hạn %2$d trạng thái</string>
     <string name="analytics_blended_coverage">Kết hợp: %1$d bài trực tiếp + %2$d ngày từ CSV</string>
     <string name="per_follower_pct">%1$s / người theo dõi</string>
     <string name="post_analytics">Bài đăng gần đây</string>
-    <string name="best_post">Tweet nổi bật tuần này</string>
-    <string name="only_post">Tweet duy nhất tuần này</string>
-    <string name="worst_post">Tweet ít tương tác nhất tuần này</string>
+    <string name="best_post">Bài nổi bật nhất · 7 ngày</string>
+    <string name="only_post">Bài duy nhất · 7 ngày</string>
+    <string name="worst_post">Bài ít tương tác nhất · 7 ngày</string>
     <string name="all_time_banger">Tweet đỉnh nhất mọi thời đại</string>
     <string name="best_banger_found">Đã tìm thấy tweet đỉnh nhất</string>
     <string name="finding_banger">Đang tìm tweet đỉnh nhất mọi thời đại</string>
@@ -72,11 +71,6 @@
     <string name="preview_follower_count">7,671</string>
     <string name="preview_followers_large">Bảy Nghìn Sáu\nTrăm Bảy Mươi\nMốt Người Theo Dõi</string>
     <string name="preview_followers_square">Bảy Nghìn,\nSáu Trăm Bảy\nMươi Mốt Người\nTheo Dõi</string>
-    <string name="tweet_metrics">%1$s lượt xem · %2$s phản hồi · %3$s lượt thích</string>
-    <string name="post_metric_views">%1$s lượt xem</string>
-    <string name="post_metric_replies">%1$s phản hồi</string>
-    <string name="post_metric_reposts">%1$s đăng lại</string>
-    <string name="post_metric_likes">%1$s lượt thích</string>
     <string name="post_media">Phương tiện bài đăng</string>
     <string name="open_post">Mở bài đăng</string>
     <string name="customize_cards">Tùy chỉnh thẻ</string>
@@ -130,7 +124,7 @@
     <string name="milestone_edit_button">Sửa</string>
     <string name="milestone_show_percent">Hiện phần trăm tiến độ</string>
     <string name="milestone_unknown_followers">Không có số người theo dõi</string>
-    <string name="daily_streak">Chuỗi hằng ngày</string>
+    <string name="daily_streak">Chuỗi ngày đăng bài</string>
     <string name="daily_streak_active_today">Hoạt động hôm nay</string>
     <string name="daily_streak_keep_going">Đăng tweet trên X để giữ chuỗi</string>
     <string name="daily_streak_last_active">Hoạt động lần cuối %1$s</string>
@@ -241,8 +235,8 @@
     <string name="widget_account">Tài khoản widget</string>
     <string name="tracked_accounts">Tài khoản đang theo dõi</string>
     <string name="account_added">Đã thêm tài khoản</string>
-    <string name="set_as_default">Đặt làm mặc định</string>
-    <string name="import_x_analytics">Nhập phân tích X</string>
+    <string name="set_as_default">Đặt làm tài khoản chính</string>
+    <string name="import_x_analytics">Nhập X Analytics</string>
     <string name="import_data_from_x">Nhập dữ liệu từ X</string>
     <string name="import_get_stats_title">Lấy thống kê từ X Analytics</string>
     <string name="import_get_stats_summary">Lấy tối đa 1 năm dữ liệu phân tích từ analytics.x.com</string>
@@ -666,7 +660,7 @@
     <string name="top_followers_find_with_bridge">Tìm người theo dõi hàng đầu</string>
     <string name="top_followers_bridge_scan_requested">Bảng xếp hạng đầu tiên đang được chuẩn bị.
         Twidget sẽ tự động làm mới hằng ngày khi bật lịch sử dùng chung.</string>
-    <string name="top_followers_results_title">Người theo dõi hàng đầu của bạn</string>
+    <string name="top_followers_results_title">Người theo dõi hàng đầu</string>
     <string name="top_follower_accessibility">Hạng %1$d, %2$s, tại %3$s, %4$s người theo dõi. Mở hồ
         sơ X.</string>
     <string name="top_follower_row">%1$d. @%2$s · %3$s người theo dõi</string>
@@ -691,9 +685,8 @@
     <string name="top_followers_notifications">Cập nhật người theo dõi hàng đầu</string>
     <string name="top_followers_notifications_description">Thông báo khi có người theo dõi thứ hạng
         cao mới xuất hiện</string>
-    <string name="top_followers_new_high_ranking_title">Người theo dõi hàng đầu mới cho @%1$s</string>
-    <string name="top_followers_new_high_ranking_detail">@%1$s đã theo dõi bạn và hiện xếp hạng
-        #%2$d trong nhóm người theo dõi hàng đầu</string>
+    <string name="top_followers_new_high_ranking_title">Người theo dõi hàng đầu của @%1$s</string>
+    <string name="top_followers_new_high_ranking_detail">@%1$s hiện đứng thứ %2$d trong số người theo dõi bạn</string>
     <string name="top_followers_last_scan">Quét lần cuối %1$s · %2$d người theo dõi qua %3$d trang</string>
     <string name="top_followers_view_all">Xem thêm</string>
     <string name="top_followers_browse_title">Tất cả người theo dõi</string>
@@ -727,11 +720,11 @@
         bạn chọn. Dùng Gemini Nano trên thiết bị được hỗ trợ, Gemini với khóa API AI Studio, hoặc
         ChatGPT với tài khoản hay khóa API OpenAI.</string>
     <string name="brief_manage_content">Quản lý nội dung hiển thị</string>
-    <string name="brief_content_top_tweet">Tweet nổi bật tuần này</string>
-    <string name="brief_content_worst_tweet">Tweet kém nhất tuần này</string>
+    <string name="brief_content_top_tweet">Bài nổi bật</string>
+    <string name="brief_content_worst_tweet">Hiệu suất dưới mức thường lệ</string>
     <string name="brief_content_followers">Người theo dõi</string>
     <string name="brief_content_top_followers">Người theo dõi hàng đầu</string>
-    <string name="brief_content_tweet_activity">Nhịp độ đăng bài</string>
+    <string name="brief_content_tweet_activity">Chuỗi ngày đăng bài</string>
     <string name="brief_content_scheduled_tweets">Tweet đã lên lịch</string>
     <string name="brief_content_schedule_health">Gợi ý lịch đăng</string>
     <string name="brief_content_post_follow_through">Hiệu suất tweet đã lên lịch</string>
@@ -848,7 +841,7 @@
     <string name="brief_metric_retweets">Retweet</string>
     <string name="brief_action_review_schedule">Xem lại lịch</string>
     <string name="brief_action_draft_tweet">Soạn bản nháp</string>
-    <string name="brief_action_open_tweet">Mở tweet</string>
+    <string name="brief_action_open_tweet">Mở bài đăng</string>
     <string name="brief_goal_progress_heading">Bạn đã đạt %1$d%% mục tiêu</string>
     <string name="brief_goal_heading">Mục tiêu %1$s</string>
     <string name="brief_goal_close_heading">Bạn sắp đạt mục tiêu %1$s</string>
@@ -884,7 +877,7 @@
     <string name="brief_summary_title_reset">Khoảng lặng để làm mới</string>
     <string name="brief_summary_title_next_move">Bước đi tiếp theo</string>
     <string name="brief_summary_title_week">Toàn cảnh tuần qua</string>
-    <string name="brief_summary_title_default">Tóm tắt Twidget của bạn</string>
+    <string name="brief_summary_title_default">Tóm tắt của bạn</string>
     <string name="brief_summary_goal_closer">Tiến triển đó đưa mục tiêu của bạn đến gần hơn.</string>
     <string name="brief_summary_goal_in_view">Mục tiêu của bạn vẫn nằm trong tầm tay.</string>
     <string name="brief_summary_post_both">Một tweet gần đây nổi bật rõ rệt, trong khi một tweet
@@ -1039,7 +1032,7 @@
     <string name="widget_style_one_ui">One UI</string>
     <string name="widget_style_material">Material 3 Expressive</string>
     <string name="brief_api_key_dialog_body">Tạo và sao chép khóa API trong Google AI Studio, rồi
-        dán vào đây. Khóa này kích hoạt Báo cáo Tweet đám mây và tóm tắt đám mây khi được chọn cho
+        dán vào đây. Khóa này kích hoạt đánh giá tweet đám mây và tóm tắt đám mây khi được chọn cho
         Tóm tắt của bạn. Đọc <annotation link="privacy">Chính sách quyền riêng tư</annotation> để
         biết cách dữ liệu này được sử dụng và bảo mật.</string>
     <string name="brief_api_key_studio_link">Nhấn vào đây để mở Google AI Studio</string>

@@ -243,7 +243,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
         }
         add(BriefReviewViews.column(context).apply {
             addView(statsRow(listOf(Triple(R.string.interaction_views,
-                if (evidence.post.viewsKnown) evidence.post.views else null, OneUiIconR.drawable.ic_oui_equalizer_2),
+                if (evidence.post.viewsKnown) evidence.post.views else null, OneUiIconR.drawable.ic_oui_eyes),
                 Triple(R.string.interactions_title, evidence.interactions, R.drawable.ic_interaction_total))))
             addView(statsRow(listOf(Triple(R.string.likes, evidence.post.likes.takeIf { evidence.post.likesKnown }, OneUiIconR.drawable.ic_oui_heart_outline),
                 Triple(R.string.review_replies, evidence.post.replies.takeIf { evidence.post.repliesKnown }, OneUiIconR.drawable.ic_oui_message_outline))), BriefReviewViews.params(context, 10))
@@ -268,6 +268,7 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                     gravity = Gravity.CENTER
                     addView(BriefReviewViews.icon(context, icon, 16).apply {
                         val color = when (label) {
+                            R.string.interaction_views, R.string.review_subject_views, R.string.review_peer_median -> R.color.compare_views_color
                             R.string.likes -> R.color.interaction_likes_color
                             R.string.review_replies -> R.color.interaction_replies_color
                             R.string.interaction_reposts -> R.color.interaction_reposts_color
@@ -292,8 +293,8 @@ internal class BriefReviewScreen(private val context: Context, private val callb
 
     private fun history(evidence: BriefReviewEvidence) {
         heading(R.string.review_history_comparison)
-        add(statsRow(listOf(Triple(R.string.review_subject_views, evidence.post.views, OneUiIconR.drawable.ic_oui_equalizer_2),
-            Triple(R.string.review_peer_median, evidence.medianPeerViews, OneUiIconR.drawable.ic_oui_equalizer_2))))
+        add(statsRow(listOf(Triple(R.string.review_subject_views, evidence.post.views, OneUiIconR.drawable.ic_oui_eyes),
+            Triple(R.string.review_peer_median, evidence.medianPeerViews, OneUiIconR.drawable.ic_oui_eyes))))
     }
 
     private fun trend(evidence: BriefReviewEvidence) {

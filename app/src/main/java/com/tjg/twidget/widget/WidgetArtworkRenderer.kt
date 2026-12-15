@@ -17,6 +17,27 @@ import com.tjg.twidget.data.TwidgetWidgetSettings
 import com.tjg.twidget.ui.TwidgetFonts
 import java.util.Locale
 
+internal fun TwidgetWidgetSettings.followerDescription(
+    context: Context, stats: ProfileStats, delta: Long?, account: String? = null,
+): String {
+    val local = AppLocales.wrap(context, language)
+    val locale = AppLocales.resolve(language)
+    val count = if (stats.followersKnown) local.resources.getQuantityString(R.plurals.brief_follower_count,
+        com.tjg.twidget.brief.BriefStrings.quantity(stats.followersCount), AppLocales.integer(stats.followersCount, locale))
+        else local.getString(R.string.milestone_unknown_followers)
+    val change = if (!showDelta || !stats.followersKnown) null else delta?.let {
+        local.getString(R.string.followers_net_today, TwidgetStore.signedNumber(it, locale))
+    } ?: local.getString(R.string.comparison_pending)
+    val action = when {
+        account == null -> R.string.widget_settings
+        tapAction == TwidgetStore.TAP_PROFILE -> R.string.tap_profile
+        tapAction == TwidgetStore.TAP_APP -> R.string.tap_twidget
+        else -> R.string.tap_refresh
+    }
+    return listOfNotNull(account?.let { local.getString(R.string.account_handle, it.trimStart('@')) },
+        count, change, local.getString(action)).joinToString(". ")
+}
+
 internal fun TwidgetWidgetSettings.followerDeltaText(stats: ProfileStats, delta: Long?, locale: Locale): String? =
     delta?.takeIf { showDelta && stats.followersKnown && it != 0L }?.let { TwidgetStore.signedNumber(it, locale) }
 
@@ -89,7 +110,7 @@ object WidgetArtworkRenderer {
         delta: Long?): Pair<List<String>, Int> {
         val locale = AppLocales.resolve(settings.language)
         val localizedContext = AppLocales.wrap(context, settings.language)
-        val countWords = (if (stats.followersKnown) TwidgetWidget.followersInWords(stats.followersCount, locale) else "--")
+        val countWords = (if (stats.followersKnown) TwidgetWidget.followersInWords(stats.followersCount, locale) else "—")
             .split(Regex("\\s+")).filter { it.isNotBlank() }
         val followerNoun = if (locale.language in setOf("es", "ca") && stats.followersCount >= 1_000_000 && stats.followersCount % 1_000_000 == 0L)
             localizedContext.getString(R.string.l10n_widget_followers_of) else localizedContext.resources.getQuantityString(
@@ -168,7 +189,7 @@ object WidgetArtworkRenderer {
         if (drawBackground) drawWidgetBackground(context, canvas, width, height, settings, dark)
         val colors = WidgetColors.resolve(context, settings, dark)
         val locale = AppLocales.resolve(settings.language)
-        val value = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "--"
+        val value = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "—"
         val label = AppLocales.wrap(context, settings.language).getString(R.string.followers)
         val deltaText = settings.followerDeltaText(stats, delta, locale).orEmpty()
         fun paint(weight: Int, color: Int, size: Float, axisWidth: Int, roundness: Int) =

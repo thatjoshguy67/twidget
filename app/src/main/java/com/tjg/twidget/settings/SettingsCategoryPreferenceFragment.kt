@@ -370,8 +370,10 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             key = "analytics_import"
             setTitle(R.string.settings_analytics_import)
             setIcon(R.drawable.ic_settings_download)
-            summary = getString(if (TwidgetStore.currentStats(context, settings.username).history.any { it.imported })
-                R.string.settings_imported else R.string.settings_import_pending)
+            val last = com.tjg.twidget.analytics.ImportedAnalyticsStore.all(context, settings.username).lastOrNull()
+            summary = last?.let {
+                getString(R.string.settings_imported) + " · " + com.tjg.twidget.core.AppLocales.date(it.date)
+            } ?: getString(R.string.settings_import_pending)
             setOnPreferenceClickListener { beginAnalyticsImport(settings.username); true }
         })
         val others = TwidgetStore.accounts(context).filter {
@@ -396,17 +398,13 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         val row = CardItemView(context).apply {
             minimumHeight = resources.getDimensionPixelSize(R.dimen.settings_account_min_height)
             gravity = android.view.Gravity.CENTER_VERTICAL
-            title = stats.fullName.ifBlank { username }
+            title = com.tjg.twidget.ui.VerifiedBadge.decorate(context, stats.fullName.ifBlank { username },
+                stats.isVerified, stats.isPrivate, dp(17))
             summary = getString(R.string.account_handle, username.trimStart('@'))
             iconSize = dp(34)
             icon = context.getDrawable(R.drawable.avatar_twidget)
             ProfileImageLoader.loadInto(context, getIconImageView(), stats.profileImage)
-            setOnClickListener {
-                if (isDefault) showAccountActions(this, username, true) else {
-                    save(settings.copy(username = username))
-                    buildScreen()
-                }
-            }
+            setOnClickListener { showAccountActions(this, username, isDefault) }
         }
         fun attachLongClick(view: View) {
             view.setOnLongClickListener { showAccountActions(row, username, isDefault); true }

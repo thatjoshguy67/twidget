@@ -784,7 +784,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 setImageDrawable(AppCompatResources.getDrawable(this@TwidgetBriefActivity, OneUiIconR.drawable.ic_oui_community))
                 imageTintList = ColorStateList.valueOf(getColor(R.color.oneui_text_primary))
             }, LinearLayout.LayoutParams(dp(24), dp(24)))
-            addView(primaryText(if (previewHistory != null || stats.followersKnown) format(previewHistory?.lastOrNull()?.followers ?: stats.followersCount) else "--", 22f, true).apply {
+            addView(primaryText(if (previewHistory != null || stats.followersKnown) format(previewHistory?.lastOrNull()?.followers ?: stats.followersCount) else "—", 22f, true).apply {
                 setPadding(dp(20), 0, 0, 0)
             })
             val delta = previewHistory?.let { (it.lastOrNull()?.followers ?: 0) - (it.firstOrNull()?.followers ?: 0) }
@@ -793,7 +793,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 contentDescription = delta?.let { getString(R.string.followers_net_today, TwidgetStore.signedNumber(it)) }
                     ?: getString(R.string.comparison_pending)
                 setPadding(dp(6), 0, 0, 0)
-                setTextColor(getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.metric_green }))
+                setTextColor(getColor(when { delta == null || delta == 0L -> R.color.oneui_text_secondary; delta < 0 -> R.color.metric_red; else -> R.color.dashboard_count_delta }))
             })
         })
         val full = (previewHistory ?: account.history).filter { it.followersKnown }

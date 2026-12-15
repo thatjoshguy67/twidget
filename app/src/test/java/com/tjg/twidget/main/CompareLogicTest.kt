@@ -31,10 +31,10 @@ class CompareLogicTest {
         assertNull(CompareLogic.totals(listOf(post.copy(views = 0))).engagementRate)
         assertNull(CompareLogic.totals(emptyList()).likes)
     }
-    @Test fun compactFormattingUsesLocaleAndPromotesRoundedThousands() {
-        assertEquals("28K", CompareLogic.compact(28_000, Locale.US))
-        assertEquals("5.7K", CompareLogic.compact(5_700, Locale.US))
-        assertEquals("5,7K", CompareLogic.compact(5_700, Locale.GERMANY))
-        assertEquals("1M", CompareLogic.compact(999_950, Locale.US))
+    @Test fun incompleteObservationsDoNotInflateRates() {
+        val complete = ComparePostCounts(10, 0, 0, 0, 100)
+        val totals = CompareLogic.totals(listOf(complete, complete.copy(likes = 5, views = null)))
+        assertEquals(0.1, totals.engagementRate!!, 0.00001)
+        assertNull(totals.views)
     }
 }

@@ -1013,12 +1013,16 @@ async function computeWeeklyAnalytics(username, signal) {
     activity.archiveCandidates || activity.bestCandidates || posts, null, null, signal);
   signal.throwIfAborted();
   const postCount = posts.length;
-  const views = posts.map((post) => post.views);
-  const engagements = posts.map((post) => post.engagements);
-  const likes = posts.map((post) => post.likes);
-  const replies = posts.map((post) => post.replies);
-  const totalViews = sum(views);
-  const totalEngagements = sum(engagements);
+  const dashboard = dashboardStats(posts, activity.bestCandidates || posts, activity.complete);
+  const views = posts.filter(post => post.viewsKnown).map(post => post.views);
+  const engaged = posts.filter(post => post.likesKnown && post.repliesKnown && post.repostsKnown && post.quotesKnown);
+  const engagements = engaged.map(post => post.engagements);
+  const likes = posts.filter(post => post.likesKnown).map(post => post.likes);
+  const replies = posts.filter(post => post.repliesKnown).map(post => post.replies);
+  const totalViews = dashboard.totals.views;
+  const totalEngagements = engaged.length && engaged.length === posts.length ? sum(engagements) : null;
+  const paired = engaged.filter(post => post.viewsKnown && post.views > 0);
+  const rateViews = sum(paired.map(post => post.views));
   const { best, worst } = weeklyWinners(posts, activity.bestCandidates || posts);
 
   return {
@@ -1029,24 +1033,24 @@ async function computeWeeklyAnalytics(username, signal) {
     postsAnalyzed: postCount,
     statusesInspected: activity.statusesInspected ?? postCount,
     isSampled: !activity.complete,
-    dashboardStats: dashboardStats(posts, activity.bestCandidates || posts, activity.complete),
+    dashboardStats: dashboard,
     windowDays: 7,
     reach: {
       totalViews,
-      avgViews: mean(views),
-      medianViews: median(views),
-      avgViewsPerFollower: profile.followersCount > 0 && postCount > 0 ? totalViews / postCount / profile.followersCount : 0,
+      avgViews: views.length ? mean(views) : null,
+      medianViews: views.length ? median(views) : null,
+      avgViewsPerFollower: profile.followersCount > 0 && views.length ? mean(views) / profile.followersCount : null,
     },
     engagement: {
       totalEngagements,
-      avgEngagements: mean(engagements),
-      medianEngagements: median(engagements),
-      avgEngagementsPerFollower: profile.followersCount > 0 && postCount > 0 ? totalEngagements / postCount / profile.followersCount : 0,
-      engagementRate: totalViews > 0 ? totalEngagements / totalViews : 0,
+      avgEngagements: engagements.length ? mean(engagements) : null,
+      medianEngagements: engagements.length ? median(engagements) : null,
+      avgEngagementsPerFollower: profile.followersCount > 0 && engagements.length ? mean(engagements) / profile.followersCount : null,
+      engagementRate: rateViews > 0 ? sum(paired.map(post => post.engagements)) / rateViews : null,
     },
     benchmarks: {
-      medianLikes: median(likes),
-      medianReplies: median(replies),
+      medianLikes: likes.length ? median(likes) : null,
+      medianReplies: replies.length ? median(replies) : null,
     },
     // Require two posts with a full day of exposure before naming a quietest one.
     best,

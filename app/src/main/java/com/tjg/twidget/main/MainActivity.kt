@@ -45,13 +45,28 @@ import com.tjg.twidget.widget.TwidgetWidget
 import dev.oneuiproject.oneui.R as OneUiIconR
 import kotlinx.coroutines.launch
 
+internal fun dashboardAccount(accounts: List<String>, requested: String?, main: String): String {
+    fun tracked(name: String?) = accounts.firstOrNull { it.isNotBlank() && it.equals(name, true) }
+    return tracked(requested) ?: tracked(main) ?: accounts.firstOrNull().orEmpty()
+}
+
+internal fun dashboardIntent(context: Context, username: String) =
+    Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        .putExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME, username)
+
 class MainActivity : EdgeToEdgeActivity() {
     internal val dashboardTweetLauncher = DashboardTweetLauncher(this)
 
     internal var accounts = emptyList<String>()
     internal var selectedAccount: String = ""
+    private var sample: com.tjg.twidget.analytics.BlendedAnalytics? = null
     internal var analytics: PostAnalytics? = null
+        set(value) { field = value; sample = null }
     internal var importedAnalytics = emptyList<XAnalyticsMovement>()
+        set(value) { field = value; sample = null }
+    internal val dashboardAnalytics get() = sample ?: com.tjg.twidget.analytics.AnalyticsBlendPolicy
+        .blend(analytics, importedAnalytics).also { sample = it }
 
     internal lateinit var dashboardBinder: MainDashboardBinder
     internal lateinit var drawerController: MainDrawerController
@@ -122,9 +137,9 @@ class MainActivity : EdgeToEdgeActivity() {
         if (savedInstanceState == null) findViewById<dev.oneuiproject.oneui.layout.ToolbarLayout>(R.id.main_toolbar_layout)
             .setExpanded(expanded = false, animate = false)
         accounts = TwidgetStore.accounts(this)
-        selectedAccount = savedInstanceState?.getString(STATE_ACCOUNT)
-            ?.takeIf { saved -> accounts.any { it.equals(saved, ignoreCase = true) } }
-            ?: accounts.firstOrNull().orEmpty()
+        val requested = if (savedInstanceState != null) savedInstanceState.getString(STATE_ACCOUNT)
+            else intent.getStringExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME)
+        selectedAccount = dashboardAccount(accounts, requested, TwidgetStore.settings(this).username)
         if (selectedAccount.isNotBlank()) {
             drawerController.renderHeader()
         }
@@ -193,6 +208,17 @@ class MainActivity : EdgeToEdgeActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val requested = intent.getStringExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME) ?: return
+        val account = TwidgetStore.accounts(this).firstOrNull { it.equals(requested, true) } ?: return
+        if (!::editModeController.isInitialized || account.equals(selectedAccount, true)) return
+        if (editModeController.editMode) editModeController.setEditMode(false)
+        selectedAccount = account
+        render()
     }
 
     override fun onResume() {
@@ -396,7 +422,7 @@ class MainActivity : EdgeToEdgeActivity() {
             .filter { it.isNotBlank() }
         if (accounts.isEmpty()) return
         if (selectedAccount.isBlank() || accounts.none { it.equals(selectedAccount, ignoreCase = true) }) {
-            selectedAccount = accounts.first()
+            selectedAccount = dashboardAccount(accounts, null, TwidgetStore.settings(this).username)
         }
         val dashboard = findViewById<SwipeRefreshLayout>(R.id.main_refresh)
         dashboard.visibility = View.VISIBLE

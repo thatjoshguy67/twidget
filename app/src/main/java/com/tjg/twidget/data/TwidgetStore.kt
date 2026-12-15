@@ -991,12 +991,18 @@ object TwidgetStore {
         }
     }
 
+    private fun localDaysBefore(today: Long, days: Int): Long {
+        val zone = java.time.ZoneId.systemDefault()
+        return java.time.Instant.ofEpochMilli(today).atZone(zone).toLocalDate()
+            .minusDays(days.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
     private fun bucketEnds(all: List<HistorySample>, range: HistoryRange): List<Long> {
         val today = startOfDay(System.currentTimeMillis())
         return when (range) {
-            HistoryRange.WEEK -> (6 downTo 0).map { today - it * DAY_MILLIS }
-            HistoryRange.MONTH -> (5 downTo 0).map { today - it * 5 * DAY_MILLIS }
-            HistoryRange.THREE_MONTHS -> (5 downTo 0).map { today - it * 15 * DAY_MILLIS }
+            HistoryRange.WEEK -> (6 downTo 0).map { localDaysBefore(today, it) }
+            HistoryRange.MONTH -> (5 downTo 0).map { localDaysBefore(today, it * 5) }
+            HistoryRange.THREE_MONTHS -> (5 downTo 0).map { localDaysBefore(today, it * 15) }
             HistoryRange.YEAR -> {
                 (11 downTo 0).map { offset ->
                     val endOfMonth = Calendar.getInstance().apply {
@@ -1047,10 +1053,10 @@ object TwidgetStore {
     private fun rangeStart(all: List<HistorySample>, range: HistoryRange): Long {
         val today = startOfDay(System.currentTimeMillis())
         return when (range) {
-            HistoryRange.WEEK -> today - 6 * DAY_MILLIS
-            HistoryRange.MONTH -> today - 29 * DAY_MILLIS
-            HistoryRange.THREE_MONTHS -> today - 89 * DAY_MILLIS
-            HistoryRange.YEAR -> today - 364 * DAY_MILLIS
+            HistoryRange.WEEK -> localDaysBefore(today, 6)
+            HistoryRange.MONTH -> localDaysBefore(today, 29)
+            HistoryRange.THREE_MONTHS -> localDaysBefore(today, 89)
+            HistoryRange.YEAR -> localDaysBefore(today, 364)
             HistoryRange.ALL_TIME -> all
                 .minOfOrNull { startOfDay(it.timestamp) } ?: today
         }

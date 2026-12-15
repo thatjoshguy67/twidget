@@ -13,11 +13,11 @@
     <string name="compare_analytics_error">Statistiques indisponibles.</string>
     <string name="compare_retry">Réessayer</string>
     <string name="compare_followers">Abonnés</string>
-    <string name="compare_engagement">Engagement</string>
+    <string name="compare_engagement">Taux d’engagement</string>
     <string name="compare_likes">J’aime</string>
     <string name="compare_reposts">Reposts</string>
     <string name="compare_views">Vues</string>
-    <string name="compare_weekly_delta">%1$s cette semaine</string>
+    <string name="compare_weekly_delta">%1$s sur 7 jours</string>
     <string name="compare_pick_description">Choisir un compte : %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s : %3$s</string>
     <string name="compare_footnote">7 derniers jours de posts originaux observés ; les totaux sont cumulés et peuvent provenir d’un échantillon.</string>

@@ -27,9 +27,8 @@
     <string name="milestone_metric_engagement">Tỷ lệ tương tác</string>
     <string name="milestone_metric_engagement_summary">Theo dõi tỷ lệ tương tác và hướng tới mức
         phần trăm mục tiêu</string>
-    <string name="milestone_metric_impressions">Lượt hiển thị</string>
-    <string name="milestone_metric_impressions_summary">Đặt mục tiêu đạt được nhiều lượt xem nhất có
-        thể</string>
+    <string name="milestone_metric_impressions">Lượt hiển thị trên X · 7 ngày</string>
+    <string name="milestone_metric_impressions_summary">Nhập X Analytics để xem lượt hiển thị trong 7 ngày qua.</string>
     <string name="milestone_continue">Tiếp tục</string>
     <string name="milestone_save_goal">Lưu mục tiêu</string>
     <string name="milestone_next_goal">Mục tiêu tiếp theo</string>

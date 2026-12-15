@@ -56,12 +56,7 @@ export function mergeInteractionData(existing, incoming, { fillOnly = false, pro
     const keepMetadata = old && (fillOnly || (!provider && old.capturedAt > row.capturedAt));
     const next = { ...(keepMetadata ? old : row) };
     for (const field of interactionFields) {
-      if (fillOnly) next[field] = old?.[field] ?? row[field];
-      else if (provider) next[field] = row[field] ?? old?.[field] ?? null;
-      else {
-        const values = [row[field], old?.[field]].filter(value => value != null);
-        next[field] = values.length ? Math.max(...values) : null;
-      }
+      next[field] = keepMetadata ? old[field] ?? row[field] : row[field] ?? old?.[field] ?? null;
     }
     posts.set(row.id, next);
   }

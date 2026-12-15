@@ -25,7 +25,6 @@
     <string name="unfollows">Désabonnements</string>
     <string name="no_daily_losses">Pertes quotidiennes inconnues</string>
     <string name="peak_losses">Max. %1$s/j</string>
-    <string name="likes_sample">%1$s J’aime sur %2$s publications</string>
     <string name="profile_likes">J’aime du profil</string>
     <string name="verification_unknown">Vérification inconnue</string>
     <string name="replies_written">Envoyées</string>

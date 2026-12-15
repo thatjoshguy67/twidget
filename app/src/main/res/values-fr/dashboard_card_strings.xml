@@ -4,5 +4,5 @@
     <string name="dashboard_expand_card">Agrandir %1$s</string>
     <string name="dashboard_shrink_card">Réduire %1$s</string>
     <string name="card_catalogue_add_size">Ajouter %1$s, %2$s</string>
-    <string name="dashboard_tweet_streak">Série de tweets</string>
+    <string name="dashboard_tweet_streak">Série de publications</string>
 </resources>

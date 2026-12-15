@@ -3,7 +3,7 @@
     <string name="coach_title">Dein Tweet-Assistent</string>
     <string name="coach_intro">Prüfe einen Entwurf oder lerne aus einem kürzlich veröffentlichten Tweet. Lass dir von KI konkrete Änderungen auf Basis deines Texts und verfügbaren Verlaufs vorschlagen.</string>
     <string name="coach_drafts">Feedback zu Entwürfen</string>
-    <string name="coach_reviews">Tweet-Rückblicke</string>
+    <string name="coach_reviews">Tweet-Reviews</string>
     <string name="coach_draft_action">Feedback zum Entwurf</string>
     <string name="coach_review_action">Diesen Tweet analysieren</string>
     <string name="coach_reply_action">Diese Antwort analysieren</string>

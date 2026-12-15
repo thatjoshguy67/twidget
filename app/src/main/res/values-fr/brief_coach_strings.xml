@@ -3,7 +3,7 @@
     <string name="coach_title">Ton assistant de tweets</string>
     <string name="coach_intro">Examine un brouillon ou tire des leçons d’un tweet récent. Demande à l’IA des modifications précises fondées sur ton texte et ton historique disponible.</string>
     <string name="coach_drafts">Conseils sur les brouillons</string>
-    <string name="coach_reviews">Bilans des tweets</string>
+    <string name="coach_reviews">Analyses de tweets</string>
     <string name="coach_draft_action">Obtenir des conseils</string>
     <string name="coach_review_action">Analyser ce tweet</string>
     <string name="coach_reply_action">Analyser cette réponse</string>

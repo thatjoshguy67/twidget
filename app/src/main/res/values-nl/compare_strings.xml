@@ -14,11 +14,11 @@
     <string name="compare_analytics_error">Berichtstatistieken niet beschikbaar.</string>
     <string name="compare_retry">Opnieuw proberen</string>
     <string name="compare_followers">Volgers</string>
-    <string name="compare_engagement">Betrokkenheid</string>
+    <string name="compare_engagement">Betrokkenheidspercentage</string>
     <string name="compare_likes">Likes</string>
     <string name="compare_reposts">Reposts</string>
     <string name="compare_views">Weergaven</string>
-    <string name="compare_weekly_delta">%1$s deze week</string>
+    <string name="compare_weekly_delta">%1$s in 7 dagen</string>
     <string name="compare_pick_description">Account kiezen: %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Gemeten originele berichten uit de laatste 7 dagen. De cijfers zijn totalen tot nu toe en kunnen op een steekproef berusten.</string>

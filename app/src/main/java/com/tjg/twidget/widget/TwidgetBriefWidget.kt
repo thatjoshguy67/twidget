@@ -185,10 +185,10 @@ class TwidgetBriefWidget : AppWidgetProvider() {
                 }
                 setContentDescription(
                     android.R.id.background,
-                    listOfNotNull(summary?.title, summary?.let { com.tjg.twidget.brief.BriefHomeCardCopy.description(localizedContext,
-                        presentation?.heroType ?: com.tjg.twidget.brief.BriefCardType.SUMMARY,
-                        com.tjg.twidget.data.DailyStreakStore.snapshot(context, account)) }).joinToString(". ")
-                        .ifBlank { localizedContext.getString(R.string.brief_widget_empty_title) },
+                    if (summary == null) com.tjg.twidget.brief.BriefHomeCardCopy.empty(localizedContext)
+                        .let { "${it.title}. ${it.body}" }
+                    else summary.title + ". " + com.tjg.twidget.brief.BriefHomeCardCopy.description(localizedContext,
+                        presentation.heroType, com.tjg.twidget.data.DailyStreakStore.snapshot(context, account)),
                 )
                 if (account.isNotBlank()) {
                     setOnClickPendingIntent(

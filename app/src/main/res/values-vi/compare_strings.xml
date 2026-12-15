@@ -13,11 +13,11 @@
     <string name="compare_analytics_error">Không có số liệu bài đăng.</string>
     <string name="compare_retry">Thử lại</string>
     <string name="compare_followers">Người theo dõi</string>
-    <string name="compare_engagement">Tương tác</string>
+    <string name="compare_engagement">Tỷ lệ tương tác</string>
     <string name="compare_likes">Lượt thích</string>
     <string name="compare_reposts">Đăng lại</string>
     <string name="compare_views">Lượt xem</string>
-    <string name="compare_weekly_delta">%1$s tuần này</string>
+    <string name="compare_weekly_delta">%1$s trong 7 ngày</string>
     <string name="compare_pick_description">Chọn tài khoản: %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">7 ngày gần nhất của các bài đăng gốc đã ghi nhận; tổng số là số

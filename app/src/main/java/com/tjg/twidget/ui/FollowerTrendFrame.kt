@@ -61,7 +61,7 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
         TwidgetFonts.setRole(count, TwidgetFonts.Role.CHART_VALUE)
         val format = NumberFormat.getIntegerInstance(AppLocales.applicationLocale())
         val totals = values.mapIndexed { i, value ->
-            value?.let { (if (estimated[i]) "≈" else "") + format.format(it) } ?: "–"
+            value?.let { (if (estimated[i]) "≈" else "") + format.format(it) } ?: "—"
         }
         val days = dates.mapIndexed { i, date ->
             val label = when {
@@ -69,7 +69,7 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
                 i == 0 || dates[i - 1].month != date.month -> dateLabel(date)
                 else -> format.format(date.dayOfMonth)
             }
-            FollowerTrendPlot.Day(label, values[i], estimated[i], "${captions[i]}  ${totals[i]}")
+            FollowerTrendPlot.Day(label, values[i], estimated[i], "${captions[i]}  ${if (values[i] == null) context.getString(R.string.milestone_unavailable) else totals[i]}")
         }
         val latest = values.indexOfLast { it != null }
         chart.setTrend(days, lossesOnly)
@@ -78,6 +78,7 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
             val index = if (active >= 0) active else latest
             selectedIndex = index
             count.text = if (index < 0) fallback else totals[index]
+            count.contentDescription = if (count.text == "—") context.getString(R.string.milestone_unavailable) else null
             count.visibility = if (count.text.isEmpty()) GONE else VISIBLE
             val showDate = index >= 0 && (lossesOnly || active >= 0 || index != dates.lastIndex)
             detail.text = if (showDate) captions[index] else summary

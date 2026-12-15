@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Atrae seguidores verificados e impulsa tus impresiones</string>
     <string name="milestone_metric_engagement">Interacción</string>
     <string name="milestone_metric_engagement_summary">Haz seguimiento de tu tasa de interacción y alcanza tu porcentaje meta</string>
-    <string name="milestone_metric_impressions">Impresiones</string>
-    <string name="milestone_metric_impressions_summary">Consigue el mayor número de visualizaciones posible</string>
+    <string name="milestone_metric_impressions">Impresiones de X · 7 días</string>
+    <string name="milestone_metric_impressions_summary">Importa X Analytics para ver las impresiones de los últimos 7 días.</string>
     <string name="milestone_continue">Continuar</string>
     <string name="milestone_save_goal">Guardar objetivo</string>
     <string name="milestone_next_goal">Siguiente objetivo</string>

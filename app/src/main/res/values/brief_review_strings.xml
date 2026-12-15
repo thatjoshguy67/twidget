@@ -3,7 +3,7 @@
     <string name="brief_content_tweet_reviews">Tweet reviews</string>
     <string name="review_title">Tweet review</string>
     <string name="review_draft_title">Draft review</string>
-    <string name="review_content_explainer">Tweet reviews use your cloud provider in Auto or Cloud mode. Open a card for measured performance, possible explanations and suggestions.</string>
+    <string name="review_content_explainer">Show tweet reviews in Your Brief. You can still open reviews on the main account’s dashboard. Both use your cloud provider in Auto or Cloud mode.</string>
     <string name="review_view">View review</string>
     <string name="review_generating">Generating your review</string>
     <string name="review_intro_post">Review this tweet’s performance, context and possible next steps.</string>

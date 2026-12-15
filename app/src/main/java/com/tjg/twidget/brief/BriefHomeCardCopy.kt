@@ -6,6 +6,17 @@ import com.tjg.twidget.data.StreakSnapshot
 
 /** Compact entry points describe their subject; measurements belong to the Brief and stat cards. */
 internal object BriefHomeCardCopy {
+    fun empty(context: Context): BriefEditorialSummary {
+        val configured = BriefSettingsStore.enabled(context) && BriefSettingsStore.onboardingComplete(context)
+        val title = when {
+            !configured -> R.string.brief_title
+            BriefHomeRefresh.generating.value -> R.string.brief_widget_empty_title
+            else -> R.string.brief_unavailable_title
+        }
+        return BriefEditorialSummary(context.getString(title),
+            context.getString(if (configured) R.string.brief_open else R.string.brief_widget_empty_body))
+    }
+
     fun description(context: Context, type: BriefCardType, streak: StreakSnapshot): String = context.getString(when (type) {
         BriefCardType.STREAK -> when {
             streak.streak <= 0 -> R.string.brief_home_description_restart

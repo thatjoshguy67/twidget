@@ -134,8 +134,8 @@ class MetricChartView @JvmOverloads constructor(
     internal fun showSideTrend() {
         val days = labels.mapIndexed { index, label ->
             val value = values[index].takeIf { known[index] }
-            val amount = value?.let { (if (estimated[index]) "≈" else "") + numberFormat.format(it) } ?: "–"
-            FollowerTrendPlot.Day(label, value, estimated[index], "$label: $amount", amount)
+            val amount = value?.let { (if (estimated[index]) "≈" else "") + numberFormat.format(it) } ?: "—"
+            FollowerTrendPlot.Day(label, value, estimated[index], "$label: ${if (value == null) context.getString(R.string.milestone_unavailable) else amount}", amount)
         }
         setTrend(days, losses = false, sidePanel = true)
         val description = contentDescription
@@ -221,7 +221,7 @@ class MetricChartView @JvmOverloads constructor(
     internal fun setOptionalSeries(points: List<Pair<String, Long?>>) {
         setSeries(points.map { ImportedChartPoint(it.first, it.second ?: 0) })
         known = points.map { it.second != null }
-        contentDescription = points.joinToString(". ") { "${it.first}: ${it.second?.let(numberFormat::format) ?: "--"}" }
+        contentDescription = points.joinToString(". ") { "${it.first}: ${it.second?.let(numberFormat::format) ?: context.getString(R.string.milestone_unavailable)}" }
     }
 
     // The dashboard owns its single outer inset. Only the date glyphs and their
@@ -375,7 +375,7 @@ class MetricChartView @JvmOverloads constructor(
             barRect.set(x, seriesBottom - barHeight, x + barWidth, seriesBottom)
             barHitBounds[index].set(left + index * stride, top, left + index * stride + barSlot, chartBottom)
             if (!known.getOrElse(index) { true }) {
-                val dash = "–"
+                val dash = "—"
                 canvas.drawText(dash, x + barWidth / 2 - axisLabelPaint.measureText(dash) / 2,
                     seriesBottom - 4f * density, axisLabelPaint)
                 return@forEachIndexed
@@ -437,7 +437,7 @@ class MetricChartView @JvmOverloads constructor(
             val x = left + activeIndex * stride + (barSlot - barWidth) / 2f
             drawTooltip(
                 canvas = canvas,
-                label = "$label  ${if (estimated[activeIndex]) "~" else ""}${if (known.getOrElse(activeIndex) { true }) numberFormat.format(value) else "--"}",
+                label = "$label  ${if (estimated[activeIndex] && known.getOrElse(activeIndex) { true }) "≈" else ""}${if (known.getOrElse(activeIndex) { true }) numberFormat.format(value) else "—"}",
                 anchorX = x + barWidth / 2f,
                 anchorY = yFor(value),
                 chartLeft = left,

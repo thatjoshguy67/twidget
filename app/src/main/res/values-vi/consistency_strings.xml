@@ -1,0 +1,7 @@
+<resources>
+    <string name="post_coverage">Bài và phản hồi · %1$d</string>
+    <string name="plot_coverage">Bài và phản hồi mới · %1$d</string>
+    <string name="csv_coverage">X Analytics · %1$d/7 ngày</string>
+    <string name="mixed_coverage">Bài và phản hồi · %1$d · CSV %2$d/7 ngày</string>
+    <string name="brief_unavailable_title">Tóm tắt của bạn chưa có sẵn</string>
+</resources>

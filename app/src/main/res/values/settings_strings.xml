@@ -10,7 +10,7 @@
     <string name="settings_self_hosted_bridge">Self hosted Twidget bridge</string>
     <string name="settings_widget_defaults">Widget defaults</string>
     <string name="settings_system_default">System default</string>
-    <string name="settings_analytics_import">X analytics import</string>
+    <string name="settings_analytics_import">Import X Analytics</string>
     <string name="settings_import_pending">Pending</string>
     <string name="settings_imported">Imported</string>
     <string name="settings_connected">Connected</string>

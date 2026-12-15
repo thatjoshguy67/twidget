@@ -3,7 +3,7 @@
     <string name="brief_content_tweet_reviews">Tweetanalyses</string>
     <string name="review_title">Tweetanalyse</string>
     <string name="review_draft_title">Conceptanalyse</string>
-    <string name="review_content_explainer">Tweetanalyses gebruiken je cloudprovider in de modus Automatisch of Cloud. Open een kaart voor gemeten prestaties, mogelijke verklaringen en suggesties.</string>
+    <string name="review_content_explainer">Toon tweetanalyses in Jouw Overzicht. Ze blijven beschikbaar op het dashboard van je hoofdaccount. Beide gebruiken je cloudprovider in de automatische of cloudmodus.</string>
     <string name="review_view">Analyse bekijken</string>
     <string name="review_generating">Je analyse wordt gemaakt</string>
     <string name="review_intro_post">Bekijk de prestaties, de context en mogelijke vervolgstappen voor deze tweet.</string>

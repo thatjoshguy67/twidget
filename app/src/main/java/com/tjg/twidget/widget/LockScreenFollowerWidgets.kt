@@ -131,10 +131,12 @@ object LockScreenFollowerViews {
             setViewVisibility(R.id.lockscreen_follower_count, android.view.View.GONE)
             setViewVisibility(R.id.lockscreen_follower_delta, android.view.View.GONE)
             setViewVisibility(R.id.lockscreen_art, android.view.View.VISIBLE)
-            setImageViewBitmap(
-                R.id.lockscreen_art,
-                renderArt(context, wide, monotone, TwidgetStore.widgetSettings(context, appWidgetId, WidgetKind.LOCK_SCREEN)),
-            )
+            val settings = TwidgetStore.widgetSettings(context, appWidgetId, WidgetKind.LOCK_SCREEN)
+            val snapshot = followerSnapshot(context, settings)
+            setImageViewBitmap(R.id.lockscreen_art, renderArt(context, wide, monotone, settings, snapshot))
+            // Omit account identity on the lock screen, just like the visible artwork.
+            setContentDescription(R.id.lockscreen_follower_root, settings.followerDescription(context,
+                snapshot.stats, snapshot.todayDeltaOrNull({ it.followersKnown }) { it.followers }))
             setOnClickPendingIntent(
                 R.id.lockscreen_follower_root,
                 configPendingIntent(context, appWidgetId, wide),
@@ -159,7 +161,11 @@ object LockScreenFollowerViews {
         )
     }
 
-    private fun renderArt(context: Context, wide: Boolean, monotone: Boolean, widgetSettings: TwidgetWidgetSettings): Bitmap {
+    private fun followerSnapshot(context: Context, settings: TwidgetWidgetSettings) =
+        TwidgetStore.accountSnapshot(context, settings.accountUsername.ifBlank { TwidgetStore.settings(context).username })
+
+    private fun renderArt(context: Context, wide: Boolean, monotone: Boolean, widgetSettings: TwidgetWidgetSettings,
+        snapshot: TwidgetStore.AccountSnapshot = followerSnapshot(context, widgetSettings)): Bitmap {
         val density = context.resources.displayMetrics.density
         // The 1x1 art is a tight square so fitCenter scales it (and the count)
         // as large as the widget cell allows.
@@ -168,12 +174,10 @@ object LockScreenFollowerViews {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val account = widgetSettings.accountUsername.ifBlank { TwidgetStore.settings(context).username }
-        val snapshot = TwidgetStore.accountSnapshot(context, account)
         val stats = snapshot.stats
         val delta = snapshot.todayDeltaOrNull({ it.followersKnown }) { it.followers }
         val locale = AppLocales.resolve(widgetSettings.language)
-        val count = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "--"
+        val count = if (stats.followersKnown) AppLocales.integer(stats.followersCount, locale) else "—"
         val deltaText = widgetSettings.followerDeltaText(stats, delta, locale).orEmpty()
         // Transparent widget over the wallpaper, so text is white like the
         // system lock-screen widgets; AOD (monotone) drops the delta colors.

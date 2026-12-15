@@ -25,7 +25,6 @@
     <string name="unfollows">Unfollows</string>
     <string name="no_daily_losses">No daily loss data</string>
     <string name="peak_losses">Peak %1$s/day</string>
-    <string name="likes_sample">%1$s likes on %2$s posts</string>
     <string name="profile_likes">Profile likes</string>
     <string name="verification_unknown">Verification unknown</string>
     <string name="replies_written">Replies sent</string>

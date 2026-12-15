@@ -151,7 +151,7 @@ class DashboardCardVariantsInstrumentedTest {
                             touch(MotionEvent.ACTION_MOVE, .36f)
                             assertTrue(chart.contentDescription.endsWith("-2"))
                             touch(MotionEvent.ACTION_MOVE, .70f)
-                            assertTrue(chart.contentDescription.endsWith("–"))
+                            assertTrue(chart.contentDescription.endsWith(activity.getString(R.string.milestone_unavailable)))
                         }
                         touch(MotionEvent.ACTION_CANCEL, .52f)
                         assertEquals(summary, chart.contentDescription)

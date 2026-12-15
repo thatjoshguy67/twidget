@@ -25,7 +25,6 @@
     <string name="unfollows">Entfolgungen</string>
     <string name="no_daily_losses">Keine täglichen Verlustdaten</string>
     <string name="peak_losses">Max. %1$s/Tag</string>
-    <string name="likes_sample">%1$s Likes für %2$s Beiträge</string>
     <string name="profile_likes">Profil-Likes</string>
     <string name="verification_unknown">Verifizierung unbekannt</string>
     <string name="replies_written">Gesendet</string>

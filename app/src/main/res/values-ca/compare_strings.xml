@@ -13,11 +13,11 @@
     <string name="compare_analytics_error">Estadístiques no disponibles.</string>
     <string name="compare_retry">Torna-ho a provar</string>
     <string name="compare_followers">Seguidors</string>
-    <string name="compare_engagement">Interacció</string>
+    <string name="compare_engagement">Taxa d’interacció</string>
     <string name="compare_likes">M’agrada</string>
     <string name="compare_reposts">Republicacions</string>
     <string name="compare_views">Visualitzacions</string>
-    <string name="compare_weekly_delta">%1$s aquesta setmana</string>
+    <string name="compare_weekly_delta">%1$s en 7 dies</string>
     <string name="compare_pick_description">Tria un compte: %1$s</string>
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Últims 7 dies de publicacions originals observades; els totals són acumulats i poden ser una mostra.</string>

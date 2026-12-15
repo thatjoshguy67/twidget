@@ -4,5 +4,5 @@
     <color name="dashboard_brief_start">#B6DEFF</color>
     <color name="dashboard_brief_end">#E4F3FF</color>
     <color name="dashboard_count_delta">#2E7620</color>
-    <color name="dashboard_count_editorial_delta">#0CA256</color>
+    <color name="dashboard_count_editorial_delta">@color/dashboard_count_delta</color>
 </resources>

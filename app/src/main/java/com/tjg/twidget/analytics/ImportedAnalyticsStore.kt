@@ -37,8 +37,7 @@ object ImportedAnalyticsStore {
     }
 
     fun recent(context: Context, username: String, days: Long = 7): List<XAnalyticsMovement> {
-        val first = LocalDate.now().minusDays((days - 1).coerceAtLeast(0))
-        return all(context, username).filter { !it.date.isBefore(first) }
+        return all(context, username).inWindow(days = days.coerceIn(1, MAX_DAYS.toLong()).toInt())
     }
 
     fun all(context: Context, username: String): List<XAnalyticsMovement> {

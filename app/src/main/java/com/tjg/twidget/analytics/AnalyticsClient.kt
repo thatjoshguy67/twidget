@@ -380,12 +380,15 @@ object AnalyticsClient {
         bestCandidates: List<PostSummary> = posts,
         cachedAt: Long,
     ): PostAnalytics {
-        val views = posts.map { it.views }
-        val engagements = posts.map { it.engagements }
-        val likes = posts.map { it.likes }
-        val replies = posts.map { it.replies }
+        val views = posts.filter { it.viewsKnown }.map { it.views }
+        val engaged = posts.filter { it.interactionsKnown }
+        val engagements = engaged.map { it.engagements }
+        val paired = engaged.filter { it.viewsKnown && it.views > 0 }
+        val rateViews = paired.sumOf { it.views.toDouble() }
+        val likes = posts.filter { it.likesKnown }.map { it.likes }
+        val replies = posts.filter { it.repliesKnown }.map { it.replies }
         val totalViews = views.sum()
-        val totalEngagements = engagements.sum()
+        val totalEngagements = posts.sumOf { it.engagements }
         val count = posts.size
         val maturePosts = posts.filter { it.timestamp > 0L && cachedAt - it.timestamp >= WORST_POST_MATURITY_MS }
         return PostAnalytics(
@@ -396,16 +399,18 @@ object AnalyticsClient {
             isSampled = sampled,
             windowDays = 7,
             totalViews = totalViews,
+            totalViewsKnown = views.isNotEmpty() && views.size == count,
+            totalEngagementsKnown = engaged.isNotEmpty() && engaged.size == count,
             avgViews = mean(views),
             medianViews = median(views),
-            avgViewsPerFollower = if (followers > 0 && count > 0) totalViews.toDouble() / count / followers else 0.0,
+            avgViewsPerFollower = if (followers > 0 && views.isNotEmpty()) totalViews.toDouble() / views.size / followers else 0.0,
             totalEngagements = totalEngagements,
             avgEngagements = mean(engagements),
             medianEngagements = median(engagements),
-            avgEngagementsPerFollower = if (followers > 0 && count > 0) {
-                totalEngagements.toDouble() / count / followers
+            avgEngagementsPerFollower = if (followers > 0 && engagements.isNotEmpty()) {
+                mean(engagements) / followers
             } else 0.0,
-            engagementRate = if (totalViews > 0) totalEngagements.toDouble() / totalViews else 0.0,
+            engagementRate = if (rateViews > 0) paired.sumOf { it.engagements.toDouble() } / rateViews else 0.0,
             best = bestCandidates.maxByOrNull { it.engagements },
             worst = maturePosts.minByOrNull { it.engagements }.takeIf { maturePosts.size >= 2 },
             cachedAt = cachedAt,
@@ -616,7 +621,7 @@ object AnalyticsClient {
         .put(
             "reach",
             JSONObject()
-                .put("totalViews", a.totalViews)
+                .put("totalViews", a.totalViews.takeIf { a.totalViewsKnown } ?: JSONObject.NULL)
                 .put("avgViews", a.avgViews)
                 .put("medianViews", a.medianViews)
                 .put("avgViewsPerFollower", a.avgViewsPerFollower),
@@ -624,7 +629,7 @@ object AnalyticsClient {
         .put(
             "engagement",
             JSONObject()
-                .put("totalEngagements", a.totalEngagements)
+                .put("totalEngagements", a.totalEngagements.takeIf { a.totalEngagementsKnown } ?: JSONObject.NULL)
                 .put("avgEngagements", a.avgEngagements)
                 .put("medianEngagements", a.medianEngagements)
                 .put("avgEngagementsPerFollower", a.avgEngagementsPerFollower)

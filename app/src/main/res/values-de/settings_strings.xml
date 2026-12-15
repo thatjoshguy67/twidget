@@ -10,7 +10,7 @@
     <string name="settings_self_hosted_bridge">Selbst gehostete Twidget-Bridge</string>
     <string name="settings_widget_defaults">Widget-Standardeinstellungen</string>
     <string name="settings_system_default">Systemstandard</string>
-    <string name="settings_analytics_import">X-Analytics-Import</string>
+    <string name="settings_analytics_import">X Analytics importieren</string>
     <string name="settings_import_pending">Ausstehend</string>
     <string name="settings_imported">Importiert</string>
     <string name="settings_connected">Verbunden</string>

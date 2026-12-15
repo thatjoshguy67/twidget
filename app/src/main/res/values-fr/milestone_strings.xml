@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Attire l\'attention d\'abonnés certifiés et augmente tes impressions</string>
     <string name="milestone_metric_engagement">Taux d\'engagement</string>
     <string name="milestone_metric_engagement_summary">Suis ton taux d\'engagement et vise un pourcentage précis</string>
-    <string name="milestone_metric_impressions">Impressions</string>
-    <string name="milestone_metric_impressions_summary">Vise le plus de vues possible</string>
+    <string name="milestone_metric_impressions">Impressions X · 7 jours</string>
+    <string name="milestone_metric_impressions_summary">Importe X Analytics pour suivre les impressions des 7 derniers jours.</string>
     <string name="milestone_continue">Continuer</string>
     <string name="milestone_save_goal">Enregistrer l\'objectif</string>
     <string name="milestone_next_goal">Objectif suivant</string>

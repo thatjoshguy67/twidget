@@ -25,7 +25,6 @@
     <string name="unfollows">Bỏ theo dõi</string>
     <string name="no_daily_losses">Chưa có dữ liệu mất người theo dõi theo ngày</string>
     <string name="peak_losses">Đỉnh %1$s/ngày</string>
-    <string name="likes_sample">%1$s lượt thích trên %2$s bài</string>
     <string name="profile_likes">Lượt thích hồ sơ</string>
     <string name="verification_unknown">Chưa rõ xác minh</string>
     <string name="replies_written">Đã trả lời</string>

@@ -6,12 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
-import com.tjg.twidget.main.MainActivity
 import java.util.Locale
 
 object TopFollowersNotificationHelper {
@@ -52,9 +50,7 @@ object TopFollowersNotificationHelper {
     private fun openAppIntent(context: Context, username: String): PendingIntent = PendingIntent.getActivity(
         context,
         username.lowercase(Locale.US).hashCode(),
-        Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME, username),
+        com.tjg.twidget.main.dashboardIntent(context, username),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

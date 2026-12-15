@@ -10,7 +10,7 @@
     <string name="settings_self_hosted_bridge">Cầu nối Twidget tự lưu trữ</string>
     <string name="settings_widget_defaults">Mặc định cho widget</string>
     <string name="settings_system_default">Mặc định hệ thống</string>
-    <string name="settings_analytics_import">Nhập phân tích X</string>
+    <string name="settings_analytics_import">Nhập X Analytics</string>
     <string name="settings_import_pending">Đang chờ</string>
     <string name="settings_imported">Đã nhập</string>
     <string name="settings_connected">Đã kết nối</string>

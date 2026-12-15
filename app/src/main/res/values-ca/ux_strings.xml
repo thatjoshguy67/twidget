@@ -25,7 +25,6 @@
     <string name="unfollows">Baixes</string>
     <string name="no_daily_losses">Sense dades diàries de baixes</string>
     <string name="peak_losses">Màx. %1$s/dia</string>
-    <string name="likes_sample">%1$s m’agrada en %2$s publicacions</string>
     <string name="profile_likes">M’agrada del perfil</string>
     <string name="verification_unknown">Verificació desconeguda</string>
     <string name="replies_written">Respostes fetes</string>

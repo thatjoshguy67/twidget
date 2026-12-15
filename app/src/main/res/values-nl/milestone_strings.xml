@@ -21,8 +21,8 @@
     <string name="milestone_metric_verified_summary">Trek de aandacht van geverifieerde volgers en verhoog je weergaven</string>
     <string name="milestone_metric_engagement">Betrokkenheidspercentage</string>
     <string name="milestone_metric_engagement_summary">Volg je betrokkenheidspercentage en streef naar een bepaald percentage</string>
-    <string name="milestone_metric_impressions">Weergaven</string>
-    <string name="milestone_metric_impressions_summary">Streef ernaar zoveel mogelijk weergaven te krijgen</string>
+    <string name="milestone_metric_impressions">X-vertoningen · 7 dagen</string>
+    <string name="milestone_metric_impressions_summary">Importeer X Analytics voor vertoningen van de afgelopen 7 dagen.</string>
     <string name="milestone_continue">Doorgaan</string>
     <string name="milestone_save_goal">Doel opslaan</string>
     <string name="milestone_next_goal">Volgend doel</string>

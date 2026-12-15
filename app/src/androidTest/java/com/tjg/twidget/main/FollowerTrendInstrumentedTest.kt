@@ -145,7 +145,7 @@ class FollowerTrendInstrumentedTest {
                 delta = activity.findViewById(R.id.followers_delta)
                 val days = (7..13).map { LocalDate.of(2026, 12, it) }
                 val samples = days.mapIndexed { i, day -> HistorySample(day.toString(), 100L + i, 0, 0, 0, 0, estimated = i == 1) }
-                frame.bind(samples, days, List(7) { null }, List(7) { null }, delta, null, "--")
+                frame.bind(samples, days, List(7) { null }, List(7) { null }, delta, null, "—")
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity {
@@ -195,7 +195,7 @@ class FollowerTrendInstrumentedTest {
                     if (i == 0) null else HistorySample(day.toString(), 100L + i, 0, 0, 0, 0, estimated = i == 1)
                 }
                 frame.bind(samples, dates, List(7) { null }, List(7) { null },
-                    activity.findViewById(R.id.followers_delta), null, "--")
+                    activity.findViewById(R.id.followers_delta), null, "—")
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity {
@@ -206,7 +206,7 @@ class FollowerTrendInstrumentedTest {
                 send(MotionEvent.ACTION_MOVE, 1, frame.height.toFloat(), fraction = .13f)
                 assertEquals("≈101", count.text.toString())
                 send(MotionEvent.ACTION_MOVE, 0)
-                assertEquals("–", count.text.toString())
+                assertEquals("—", count.text.toString())
                 send(MotionEvent.ACTION_MOVE, 3)
                 assertEquals("103", count.text.toString())
             }
@@ -283,7 +283,7 @@ class FollowerTrendInstrumentedTest {
                         else -> week
                     }
                     root.findViewById<FollowerTrendFrame>(R.id.follower_trend_frame)
-                        .bind(samples, dates, losses, List(7) { null }, change, -1L, "--")
+                        .bind(samples, dates, losses, List(7) { null }, change, -1L, "—")
                 }
                 TwidgetFonts.applyTo(root)
                 val width = px(widthDp)

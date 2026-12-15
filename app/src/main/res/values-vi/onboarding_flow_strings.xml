@@ -4,16 +4,14 @@
     <string name="onboarding_confirm_yes">Đúng</string>
     <string name="onboarding_confirm_no">Không, đổi tài khoản</string>
     <string name="onboarding_optional_import">Tùy chọn</string>
-    <string name="onboarding_import_title">Nhập phân tích Twitter/X</string>
-    <string name="onboarding_import_summary">Có cái nhìn đầy đủ hơn về dữ liệu Twitter/X trước đây
-        với một lần nhập.</string>
+    <string name="onboarding_import_title">Nhập X Analytics</string>
+    <string name="onboarding_import_summary">Nhập lịch sử X Analytics để hiểu rõ hơn hoạt động trước đây.</string>
     <string name="onboarding_ai_title">Tính năng AI</string>
     <string name="onboarding_ai_brief">Tóm tắt của bạn</string>
     <string name="onboarding_ai_brief_summary">Bản tin tóm tắt cá nhân hóa dựa trên phân tích hồ sơ
         và tự thay đổi trong ngày.</string>
     <string name="onboarding_ai_review">Đánh giá tweet</string>
-    <string name="onboarding_ai_review_summary">Nhận phân tích thông minh về bài đăng, cách khán giả
-        phản hồi, điểm hiệu quả và chỗ có thể cải thiện.</string>
+    <string name="onboarding_ai_review_summary">Đánh giá tweet dùng nhà cung cấp đám mây để giải thích hiệu suất bài đăng.</string>
     <string name="onboarding_ai_checking">Đang kiểm tra hỗ trợ AI cục bộ…</string>
     <string name="onboarding_ai_checking_summary">Đang kiểm tra khả năng hỗ trợ Gemini Nano trên
         thiết bị này. Bạn có thể tiếp tục trong lúc chờ.</string>

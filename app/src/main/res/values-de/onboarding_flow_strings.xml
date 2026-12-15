@@ -4,13 +4,13 @@
     <string name="onboarding_confirm_yes">Ja</string>
     <string name="onboarding_confirm_no">Nein, ändern</string>
     <string name="onboarding_optional_import">Optional</string>
-    <string name="onboarding_import_title">Twitter/X-Analysen importieren</string>
-    <string name="onboarding_import_summary">Erhalte durch einen einmaligen Import einen umfassenderen Überblick über deine bisherigen Twitter/X-Daten.</string>
+    <string name="onboarding_import_title">X Analytics importieren</string>
+    <string name="onboarding_import_summary">Importiere deinen X Analytics-Verlauf für mehr Details zu früheren Aktivitäten.</string>
     <string name="onboarding_ai_title">KI-Funktionen</string>
     <string name="onboarding_ai_brief">Dein Briefing</string>
     <string name="onboarding_ai_brief_summary">Ein personalisiertes Briefing auf Basis deiner Profilanalysen, das sich im Tagesverlauf verändert.</string>
-    <string name="onboarding_ai_review">Tweet-Analyse</string>
-    <string name="onboarding_ai_review_summary">Erhalte Einblicke in deine Beiträge, die Reaktionen des Publikums, was funktioniert und wo du dich verbessern kannst.</string>
+    <string name="onboarding_ai_review">Tweet-Review</string>
+    <string name="onboarding_ai_review_summary">Tweet-Reviews erklären die Leistung deiner Beiträge mit einem Cloud-Anbieter.</string>
     <string name="onboarding_ai_checking">Lokale KI-Unterstützung wird geprüft…</string>
     <string name="onboarding_ai_checking_summary">Die Verfügbarkeit von Gemini Nano auf diesem Gerät wird geprüft. Du kannst währenddessen fortfahren.</string>
     <string name="onboarding_ai_ready">Dein Gerät unterstützt lokale KI</string>

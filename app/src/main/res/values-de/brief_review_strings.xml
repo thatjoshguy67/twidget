@@ -3,7 +3,7 @@
     <string name="brief_content_tweet_reviews">Tweet-Reviews</string>
     <string name="review_title">Tweet-Review</string>
     <string name="review_draft_title">Entwurfs-Review</string>
-    <string name="review_content_explainer">Tweet-Reviews nutzen deinen Cloud-Anbieter im Auto- oder Cloud-Modus. Öffne eine Karte für Messwerte, mögliche Erklärungen und Vorschläge.</string>
+    <string name="review_content_explainer">Zeige Tweet-Reviews im Brief. Im Dashboard des Hauptkontos bleiben sie verfügbar. Beide nutzen im Auto- oder Cloud-Modus deinen Cloud-Anbieter.</string>
     <string name="review_view">Review ansehen</string>
     <string name="review_generating">Dein Review wird erstellt</string>
     <string name="review_intro_post">Sieh dir die Leistung, den Kontext und mögliche nächste Schritte für diesen Tweet an.</string>

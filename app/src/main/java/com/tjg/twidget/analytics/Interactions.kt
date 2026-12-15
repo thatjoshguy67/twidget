@@ -2,7 +2,7 @@ package com.tjg.twidget.analytics
 
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 
 enum class InteractionMetric { LIKES, REPOSTS, REPLIES, SHARES, QUOTES, BOOKMARKS, VIEWS }
 
@@ -19,13 +19,8 @@ data class InteractionCounts(
         InteractionMetric.BOOKMARKS -> bookmarks
         InteractionMetric.VIEWS -> views
     }
-    fun merge(other: InteractionCounts, maximum: Boolean): InteractionCounts {
-        fun choose(a: Long?, b: Long?): Long? = when {
-            a == null -> b
-            b == null -> a
-            maximum -> maxOf(a, b)
-            else -> b
-        }
+    fun merge(other: InteractionCounts): InteractionCounts {
+        fun choose(a: Long?, b: Long?) = b ?: a
         return InteractionCounts(choose(likes, other.likes), choose(reposts, other.reposts),
             choose(replies, other.replies), choose(shares, other.shares), choose(quotes, other.quotes),
             choose(bookmarks, other.bookmarks), choose(views, other.views))
@@ -43,10 +38,10 @@ data class InteractionSplit(val originals: Int, val replies: Int, val originalPe
 
 object InteractionAggregation {
     /** Post fallback is by post date: lifetime counts observed so far, not activity earned that day. */
-    fun series(data: InteractionData, metric: InteractionMetric, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): List<InteractionPoint> {
+    fun series(data: InteractionData, metric: InteractionMetric, days: Int, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): List<InteractionPoint> {
         require(days > 0)
         val daily = data.daily.associateBy { it.date }
-        val posts = data.posts.groupBy { Instant.ofEpochMilli(it.createdAt).atZone(ZoneOffset.UTC).toLocalDate() }
+        val posts = data.posts.groupBy { Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).toLocalDate() }
         return (days - 1 downTo 0).map { offset ->
             val date = today.minusDays(offset.toLong())
             val row = daily[date]
@@ -58,12 +53,12 @@ object InteractionAggregation {
         }
     }
     fun total(points: List<InteractionPoint>): Long? = points.mapNotNull { it.value }.let { if (it.isEmpty()) null else it.sum() }
-    fun totals(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): Map<InteractionMetric, Long?> =
+    fun totals(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): Map<InteractionMetric, Long?> =
         InteractionMetric.entries.associateWith { total(series(data, it, days, today)) }
-    fun mix(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): List<InteractionSlice> =
+    fun mix(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): List<InteractionSlice> =
         mixSummary(data, days, today).slices
 
-    fun mixSummary(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): InteractionMix {
+    fun mixSummary(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): InteractionMix {
         val metrics = listOf(InteractionMetric.LIKES, InteractionMetric.REPOSTS, InteractionMetric.REPLIES, InteractionMetric.QUOTES)
         val metricSeries = metrics.map { series(data, it, days, today) }
         val values = metricSeries.map(::total)
@@ -80,7 +75,7 @@ object InteractionAggregation {
             // and lifetime post counters for the fourth.
             val first = today.minusDays((days - 1).toLong())
             val posts = data.posts.filter { post ->
-                val date = Instant.ofEpochMilli(post.createdAt).atZone(ZoneOffset.UTC).toLocalDate()
+                val date = Instant.ofEpochMilli(post.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
                 !date.isBefore(first) && !date.isAfter(today) && metrics.all { post.counts.value(it) != null }
             }
             if (posts.isNotEmpty()) {
@@ -98,10 +93,10 @@ object InteractionAggregation {
         }
         return InteractionMix(metrics.indices.map { InteractionSlice(metrics[it], values[it], shares?.get(it)) }, source = source)
     }
-    fun split(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneOffset.UTC)): InteractionSplit {
+    fun split(data: InteractionData, days: Int, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): InteractionSplit {
         val first = today.minusDays((days - 1).toLong())
         val posts = data.posts.filter {
-            val date = Instant.ofEpochMilli(it.createdAt).atZone(ZoneOffset.UTC).toLocalDate()
+            val date = Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
             !date.isBefore(first) && !date.isAfter(today)
         }
         val originals = posts.count { !it.isReply }
@@ -122,12 +117,15 @@ object InteractionAggregation {
 
 fun mergeInteractions(existing: InteractionData, incoming: InteractionData): InteractionData {
     val days = existing.daily.associateBy { it.date }.toMutableMap()
-    incoming.daily.forEach { row -> days[row.date] = days[row.date]?.let { row.copy(counts = it.counts.merge(row.counts, false)) } ?: row }
+    incoming.daily.forEach { row -> days[row.date] = days[row.date]?.let { row.copy(counts = it.counts.merge(row.counts)) } ?: row }
     val posts = existing.posts.associateBy { it.id }.toMutableMap()
     incoming.posts.forEach { row ->
         val old = posts[row.id]
-        posts[row.id] = if (old == null) row else (if (row.capturedAt >= old.capturedAt) row else old)
-            .copy(counts = old.counts.merge(row.counts, true))
+        posts[row.id] = when {
+            old == null -> row
+            row.capturedAt >= old.capturedAt -> row.copy(counts = old.counts.merge(row.counts))
+            else -> old.copy(counts = row.counts.merge(old.counts))
+        }
     }
     return InteractionData(days.values.sortedBy { it.date }.takeLast(366), posts.values.sortedBy { it.createdAt }.takeLast(2000))
 }

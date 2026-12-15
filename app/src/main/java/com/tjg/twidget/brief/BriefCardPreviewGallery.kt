@@ -26,7 +26,7 @@ internal object BriefCardPreviewGallery {
             add(group("Posting streak", StreakCardState.entries.map { state ->
                 state.name.lowercase().replace('_', ' ') to {
                     StreakCardFactory.createBrief(activity,
-                        StreakSnapshot(if (state == StreakCardState.REVIVE) 0 else 6,
+                        StreakSnapshot(if (state in setOf(StreakCardState.REVIVE, StreakCardState.UNKNOWN)) 0 else 6,
                             state in setOf(StreakCardState.SAFE, StreakCardState.RECORD), null,
                             longestStreak = 6, previousLongestStreak = 4), state)
                 }

@@ -3,7 +3,7 @@
     <string name="brief_content_tweet_reviews">Anàlisi de tuits</string>
     <string name="review_title">Anàlisi del tuit</string>
     <string name="review_draft_title">Anàlisi de l\'esborrany</string>
-    <string name="review_content_explainer">Les anàlisis de tuits utilitzen el teu proveïdor al núvol en mode Auto o Núvol. Obre una targeta per veure dades, possibles explicacions i suggeriments.</string>
+    <string name="review_content_explainer">Mostra les anàlisis de tuits al resum. Encara les pots obrir al tauler del compte principal. Totes fan servir el núvol en mode automàtic o núvol.</string>
     <string name="review_view">Veure anàlisi</string>
     <string name="review_generating">Generant la teva anàlisi</string>
     <string name="review_intro_post">Analitza el rendiment, el context i els possibles propers passos d\'aquest tuit.</string>

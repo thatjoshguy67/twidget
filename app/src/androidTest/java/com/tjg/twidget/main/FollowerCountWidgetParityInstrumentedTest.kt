@@ -113,7 +113,7 @@ class FollowerCountWidgetParityInstrumentedTest {
             assertTrue(card.contentDescription.toString().contains("-3"))
             FollowerCountCard.create(context, stats.copy(followersKnown = false), 5, 1, card)
             draw(card, 320, 160).also { it.recycle() }
-            assertEquals(listOf("--", context.getString(R.string.followers)), card.fittedLayout()!!.lines.flatten().map { it.text })
+            assertEquals(listOf("—", context.getString(R.string.followers)), card.fittedLayout()!!.lines.flatten().map { it.text })
             assertFalse(card.contentDescription.toString().contains("+5"))
             File(base.cacheDir, "follower-count-card-widget-layout.png").outputStream().use {
                 sheet.compress(Bitmap.CompressFormat.PNG, 100, it)

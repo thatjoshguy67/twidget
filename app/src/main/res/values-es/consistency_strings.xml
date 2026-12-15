@@ -1,0 +1,7 @@
+<resources>
+    <string name="post_coverage">Publicaciones y respuestas · %1$d</string>
+    <string name="plot_coverage">Últimas publicaciones y respuestas · %1$d</string>
+    <string name="csv_coverage">X Analytics · %1$d/7 días</string>
+    <string name="mixed_coverage">Publicaciones y respuestas · %1$d · CSV %2$d/7 días</string>
+    <string name="brief_unavailable_title">Tu resumen aún no está disponible</string>
+</resources>

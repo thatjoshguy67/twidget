@@ -110,7 +110,7 @@ internal object BriefContextPolicy {
                 strings.number(posts.sumOf { it.engagements }),
             ) + if (analytics.isSampled) " " + strings.text(R.string.brief_context_posts_sampled) else "",
             metrics = listOf(
-                BriefMetric(strings.text(R.string.brief_metric_impressions), strings.number(posts.sumOf { it.views })),
+                BriefMetric(strings.text(R.string.interaction_views), strings.number(posts.sumOf { it.views })),
                 BriefMetric(strings.text(R.string.brief_metric_engagements), strings.number(posts.sumOf { it.engagements })),
                 BriefMetric(strings.text(R.string.brief_stat_posts), strings.number(posts.size.toLong())),
             ),

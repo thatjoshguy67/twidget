@@ -179,7 +179,7 @@ class InteractionCardDesignInstrumentedTest {
                     val label = card.findViewById<TextView>(com.tjg.twidget.R.id.metric_label)
                     org.junit.Assert.assertEquals(700, label.typeface.weight)
                     assertTrue(!label.paint.isFakeBoldText)
-                    if (type != DashboardCardType.DAILY_STREAK) assertTrue(card.findViewById<TextView>(com.tjg.twidget.R.id.followers_value).text.toString() != "--")
+                    if (type != DashboardCardType.DAILY_STREAK) assertTrue(card.findViewById<TextView>(com.tjg.twidget.R.id.followers_value).text.toString() != "—")
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     card.draw(Canvas(bitmap))
                     File(activity.filesDir, "stats-${type.id}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeInteractionData, normalizeInteractionData } from '../src/interactions.js';
 
-test('snapshots merge monotonic counters and preserve missing values', () => {
+test('snapshots use the latest known counters and preserve missing values', () => {
   const post = { id: '123', createdAt: 1, capturedAt: 2, isReply: false, likes: 3 };
   const first = normalizeInteractionData({ daily: [{ date: '2026-01-01', likes: 0 }], posts: [post] });
   const second = normalizeInteractionData({ daily: [{ date: '2026-01-01', replies: 2 }], posts: [{ ...post, capturedAt: 3, likes: 1, reposts: 4 }] });
   const result = mergeInteractionData(first, second);
   assert.equal(result.daily[0].likes, 0);
   assert.equal(result.daily[0].shares, null);
-  assert.equal(result.posts[0].likes, 3);
+  assert.equal(result.posts[0].likes, 1);
+  assert.deepEqual(mergeInteractionData(second, first).posts, result.posts);
   assert.equal(result.posts[0].reposts, 4);
   assert.equal(result.posts[0].capturedAt, 3);
   assert.throws(() => normalizeInteractionData({ daily: [{ date: '2026-02-30' }], posts: [] }));

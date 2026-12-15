@@ -1,7 +1,7 @@
 <resources>
     <string name="brief_setup_provider_title">Choose your AI provider</string>
     <string name="brief_setup_chatgpt">ChatGPT subscription</string>
-    <string name="brief_setup_chatgpt_summary">Recommended. Use your ChatGPT plan for Briefs and Tweet Reports. Your plan’s usage limits apply.</string>
+    <string name="brief_setup_chatgpt_summary">Recommended. Use your ChatGPT plan for Briefs and tweet reviews. Your plan’s usage limits apply.</string>
     <string name="brief_setup_openai">OpenAI API key</string>
     <string name="brief_setup_openai_summary">Use an OpenAI API key. API usage is billed separately from ChatGPT.</string>
     <string name="brief_setup_gemini">Gemini API key</string>

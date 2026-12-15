@@ -39,6 +39,27 @@ class LocalisationResourcesTest {
             }
         }
     }
+    @Test fun sharedFeatureNamesAgreeAcrossEntryPoints() {
+        val groups = listOf(
+            listOf("brief_title", "onboarding_ai_brief", "brief_summary_title_default"),
+            listOf("review_title", "onboarding_ai_review"),
+            listOf("top_followers", "top_followers_results_title", "top_followers_browser_title", "brief_content_top_followers"),
+            listOf("daily_streak", "dashboard_tweet_streak", "brief_content_tweet_activity"),
+            listOf("settings_analytics_import", "onboarding_import_title", "import_x_analytics"),
+            listOf("open_post", "brief_action_open_tweet"),
+        )
+        val locales = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File(res, "xml/locales_config.xml")).getElementsByTagName("locale")
+        for (i in 0 until locales.length) {
+            val language = (locales.item(i) as Element).getAttribute("android:name")
+            val strings = entries(if (language == "en") "" else language)
+            for (group in groups) {
+                val labels = group.map { strings.getValue(it).textContent.trim() }
+                assertEquals("$language $group gave $labels", 1, labels.distinct().size)
+            }
+        }
+    }
+
     @Test fun registeredLanguagesHaveValidResourcesAndMatchingFormatArguments() {
         val expected = entries("")
         val locales = DocumentBuilderFactory.newInstance().newDocumentBuilder()

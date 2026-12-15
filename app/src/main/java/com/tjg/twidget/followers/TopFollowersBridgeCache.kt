@@ -112,6 +112,11 @@ object TopFollowersBridgeCache {
                 if (offset == 0 && page.state.completedAt <= completedAfter) {
                     return page.state.copy(top = rankedTopFollowers(page.followers, TOP_LIMIT))
                 }
+                state?.let { first ->
+                    check(first.completedAt == page.state.completedAt && first.scanned == page.state.scanned) {
+                        "Top Followers scan changed while reading pages"
+                    }
+                }
                 if (!replacementStarted) {
                     TopFollowersArchiveStore.beginReplacement(context, username)
                     replacementStarted = true

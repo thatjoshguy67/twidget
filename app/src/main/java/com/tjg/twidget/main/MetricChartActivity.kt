@@ -181,28 +181,28 @@ class MetricChartActivity : FoldablePopOverActivity() {
                 known = { it.followersKnown },
                 selector = { it.followers },
                 currentValue = { stats ->
-                    if (stats.followersKnown) numberFormat.format(stats.followersCount) else "--"
+                    if (stats.followersKnown) numberFormat.format(stats.followersCount) else "—"
                 },
             )
             DashboardCardType.FOLLOWING.id -> MetricChartBinding(
                 known = { it.followingKnown },
                 selector = { it.following },
                 currentValue = { stats ->
-                    if (stats.followingKnown) numberFormat.format(stats.followingsCount) else "--"
+                    if (stats.followingKnown) numberFormat.format(stats.followingsCount) else "—"
                 },
             )
             DashboardCardType.POSTS.id -> MetricChartBinding(
                 known = { it.postsKnown },
                 selector = { it.posts },
                 currentValue = { stats ->
-                    if (stats.postsKnown) numberFormat.format(stats.statusesCount) else "--"
+                    if (stats.postsKnown) numberFormat.format(stats.statusesCount) else "—"
                 },
             )
             DashboardCardType.LIKES.id -> MetricChartBinding(
                 known = { it.likesKnown },
                 selector = { it.likes },
                 currentValue = { stats ->
-                    if (stats.likesKnown) numberFormat.format(stats.likeCount) else "--"
+                    if (stats.likesKnown) numberFormat.format(stats.likeCount) else "—"
                 },
             )
             else -> error("Unsupported metric chart: $metricId")

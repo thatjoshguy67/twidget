@@ -79,7 +79,7 @@ class BriefEditorialSummaryTest {
     fun summaryHasAStableEmptyFallback() {
         val summary = BriefEditorialSummary.from(emptyList(), strings)
 
-        assertEquals("Your Twidget Brief", summary.title)
+        assertEquals("Your Brief", summary.title)
         assertEquals(
             "Twidget is watching for your next meaningful account update.",
             summary.body,

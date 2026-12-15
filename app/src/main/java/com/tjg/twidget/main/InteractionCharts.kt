@@ -28,14 +28,9 @@ internal fun donutSegments(counts: List<Long>, gapDegrees: Float = 3f): List<Don
     }
 }
 
-/** Preserve the dashboard’s rounded, full-width segments even for tiny categories.
- * Only geometry uses the minimum. Legend counts and percentages use the original values. */
-internal fun engagementSegments(counts: List<Long>): List<DonutSegment> {
-    val sum = counts.sumOf { it.coerceAtLeast(0).toDouble() }
-    if (sum == 0.0) return emptyList()
-    val weights = counts.map { if (it <= 0) 0L else (maxOf(it / sum, .06) * 1_000_000).toLong() }
-    return donutSegments(weights, 5f)
-}
+/** Scale the separators with the slice so a small share never borrows another category’s area. */
+internal fun engagementSegments(counts: List<Long>): List<DonutSegment> =
+    donutSegments(counts, gapDegrees = 5f)
 
 internal fun originalFraction(originals: Int, replies: Int): Float? {
     if (originals < 0 || replies < 0 || originals.toLong() + replies == 0L) return null

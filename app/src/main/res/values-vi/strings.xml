@@ -837,8 +837,8 @@
         phong độ tốt.</string>
     <string name="brief_metric_engagements">Lượt tương tác</string>
     <string name="brief_metric_impressions">Lượt hiển thị</string>
-    <string name="brief_metric_quote_tweets">Tweet trích dẫn</string>
-    <string name="brief_metric_retweets">Retweet</string>
+    <string name="brief_metric_quote_tweets">Trích dẫn</string>
+    <string name="brief_metric_retweets">Đăng lại</string>
     <string name="brief_action_review_schedule">Xem lại lịch</string>
     <string name="brief_action_draft_tweet">Soạn bản nháp</string>
     <string name="brief_action_open_tweet">Mở bài đăng</string>

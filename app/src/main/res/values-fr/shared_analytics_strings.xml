@@ -10,7 +10,17 @@
     <string name="settings_outline_effects">Effets de contour</string>
     <string name="review_views_rank_context">Comparaison avec dix de vos derniers tweets admissibles au maximum, publiés au cours des 30 derniers jours. Les tweets originaux et les réponses sont classés séparément. Les totaux de vues identiques partagent le même rang.</string>
     <string name="review_views_rank">%1$d/%2$d</string>
-    <string name="review_rank_comparison">Classé selon les vues enregistrées parmi %1$d autres tweets récents des 30 derniers jours. Les ex æquo partagent le même rang.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="one">Comparaison des vues avec %1$d autre tweet des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+        <item quantity="many">Comparaison des vues avec %1$d autres tweets des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+        <item quantity="other">Comparaison des vues avec %1$d autres tweets des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="one">Comparaison des vues avec %1$d autre réponse des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+        <item quantity="many">Comparaison des vues avec %1$d autres réponses des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+        <item quantity="other">Comparaison des vues avec %1$d autres réponses des 30 derniers jours. Les ex æquo partagent le même rang.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Une seule réponse éligible ces 30 derniers jours.</string>
     <string name="review_rank_only_post">Il s’agit du seul tweet admissible des 30 derniers jours actuellement disponible.</string>
     <string name="review_preview_rank">Classé %1$d/%2$d selon les vues.</string>
     <string name="app_icon_dark">Sombre</string>

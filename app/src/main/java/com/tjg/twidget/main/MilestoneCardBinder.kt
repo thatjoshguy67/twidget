@@ -12,8 +12,6 @@ import android.widget.TextView
 import com.tjg.twidget.R
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
-import java.text.NumberFormat
-import java.util.Locale
 
 internal class MilestoneCardBinder(
     private val activity: MainActivity,
@@ -114,11 +112,7 @@ internal class MilestoneCardBinder(
     }
 
     private fun formatValue(metric: MilestoneMetric, target: Double): String =
-        if (metric == MilestoneMetric.ENGAGEMENT_RATE) {
-            "${(target * 100).toInt()}%"
-        } else {
-            NumberFormat.getIntegerInstance(com.tjg.twidget.core.AppLocales.applicationLocale()).format(target.toLong())
-        }
+        MilestoneGoalDialog.formatValue(metric, target)
 
     private companion object {
         const val DARK_GLOW_STRENGTH = 0.30f

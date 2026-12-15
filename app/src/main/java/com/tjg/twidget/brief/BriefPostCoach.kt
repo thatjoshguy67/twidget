@@ -4,6 +4,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostAgeComparison
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.identity
 import com.tjg.twidget.schedule.ScheduleStatus
 import com.tjg.twidget.schedule.ScheduledPost
 import java.text.NumberFormat
@@ -47,13 +48,13 @@ internal object BriefPostCoach {
     fun reviewablePosts(analytics: PostAnalytics?, username: String, now: Long): List<PostSummary> {
         if (!fresh(analytics, username, now)) return emptyList()
         analytics!!
-        val candidates = (analytics.reviewPosts + analytics.recentPosts + analytics.recentReplies).distinctBy(PostSummary::url)
+        val candidates = (analytics.reviewPosts + analytics.recentPosts + analytics.recentReplies).distinctBy(PostSummary::identity)
         val originals = candidates.filterNot(PostSummary::isReply)
         val replies = candidates.filter { it.isReply &&
             (BriefReviewConversations.cached(it, candidates).isThread || replyEligible(it, analytics)) }
         return (originals.sortedByDescending(PostSummary::timestamp) + replies.sortedByDescending(::interactions))
             .filter { ownValid(it, username) && PostAgeComparison.age(it, analytics) != null }
-            .distinctBy(PostSummary::url).sortedByDescending(PostSummary::timestamp)
+            .distinctBy(PostSummary::identity).sortedByDescending(PostSummary::timestamp)
     }
 
     /** Discovery needs a measured reply baseline; manual reviews remain available without one. */
@@ -61,10 +62,10 @@ internal object BriefPostCoach {
         if (!post.isReply || !post.viewsKnown || !ownValid(post, analytics.userName) || interactions(post) < 3.0 ||
             (PostAgeComparison.age(post, analytics) ?: Long.MAX_VALUE) > analytics.windowDays * DAY) return false
         val peers = (analytics.reviewPosts + analytics.recentReplies).filter {
-            it.isReply && it.url != post.url && it.viewsKnown && ownValid(it, analytics.userName) &&
+            it.isReply && it.identity != post.identity && it.viewsKnown && ownValid(it, analytics.userName) &&
                 (PostAgeComparison.age(it, analytics) ?: Long.MAX_VALUE) <= analytics.windowDays * DAY &&
                 PostAgeComparison.similarAge(post, it, analytics)
-        }.distinctBy(PostSummary::url)
+        }.distinctBy(PostSummary::identity)
         if (peers.size < MIN_PEERS) return false
         val baseline = median(peers.map { it.views.toDouble() })
         return baseline > 0.0 && post.views.toDouble() >= baseline * 2.0
@@ -77,7 +78,7 @@ internal object BriefPostCoach {
         analytics!!
         return (reviewablePosts(analytics, username, now) + analytics.recentReplies + analytics.reviewPosts + analytics.historicalPosts + listOfNotNull(analytics.best, analytics.worst, analytics.banger))
             .filter { ownValid(it, username) && it.timestamp in 1..maxOf(analytics.cachedAt, analytics.historicalCheckedAt) }
-            .distinctBy(PostSummary::url)
+            .distinctBy(PostSummary::identity)
     }
 
     fun draft(
@@ -100,7 +101,7 @@ internal object BriefPostCoach {
         val history = analytics?.takeIf { fresh(it, account(draft), now) }?.recentPosts.orEmpty()
             .filter { !it.isReply && ownValid(it, account(draft)) &&
                 analytics != null && (PostAgeComparison.age(it, analytics) ?: 0L) >= DAY }
-            .distinctBy(PostSummary::url)
+            .distinctBy(PostSummary::identity)
         val duplicate = history.firstOrNull { it.fullText != null && normalized(it.fullText) == normalized(text) && text.length >= 25 }
         if (duplicate != null) {
             evidence += strings.text(R.string.coach_duplicate_evidence)
@@ -214,9 +215,9 @@ internal object BriefPostCoach {
         (analytics.reviewPosts.ifEmpty { if (post.isReply) analytics.recentReplies else analytics.recentPosts }).filter {
             (PostAgeComparison.age(post, analytics) ?: Long.MAX_VALUE) <= analytics.windowDays * DAY &&
                 (PostAgeComparison.age(it, analytics) ?: Long.MAX_VALUE) <= analytics.windowDays * DAY &&
-                it.url != post.url && it.isReply == post.isReply && ownValid(it, analytics.userName) &&
+                it.identity != post.identity && it.isReply == post.isReply && ownValid(it, analytics.userName) &&
                 it.media.isEmpty() == post.media.isEmpty() && (it.quotedPost != null) == (post.quotedPost != null) && it.viewsKnown && PostAgeComparison.similarAge(post, it, analytics)
-        }.distinctBy(PostSummary::url)
+        }.distinctBy(PostSummary::identity)
 
     internal fun account(draft: ScheduledPost): String = draft.accountId?.takeIf(String::isNotBlank) ?: draft.accountUsername
 

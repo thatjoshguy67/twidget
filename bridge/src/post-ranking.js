@@ -13,9 +13,11 @@ export function ownFxPostEligible(status, username, { windowStart = 1, now = Dat
 }
 
 export function weeklyWinners(originals, candidates, now = Date.now()) {
-  const mature = originals.filter(post => post.ts > 0 && now - post.ts >= 24 * 60 * 60 * 1000);
+  const measured = post => ['likesKnown', 'repliesKnown', 'repostsKnown', 'quotesKnown']
+    .every(key => post[key] !== false) && Number.isFinite(post.engagements);
+  const mature = originals.filter(post => measured(post) && post.ts > 0 && now - post.ts >= 24 * 60 * 60 * 1000);
   return {
-    best: candidates.reduce((best, post) => !best || post.engagements > best.engagements ? post : best, null),
+    best: candidates.filter(measured).reduce((best, post) => !best || post.engagements > best.engagements ? post : best, null),
     worst: mature.length < 2 ? null : mature.reduce((worst, post) => !worst || post.engagements < worst.engagements ? post : worst, null),
   };
 }

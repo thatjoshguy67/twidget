@@ -37,7 +37,7 @@ class BriefViewsRankInstrumentedTest {
                 val post = PostSummary("https://x.com/example/status/100", "A useful new feature.", 100,1,1,0,0,2,
                     now-60_000,"","Example","example","",fullText="A useful new feature.")
                 val peers = (1..9).map { post.copy(url="https://x.com/example/status/$it", views=it*10L, timestamp=now-it*60000) }
-                for (count in listOf(0,2,8,9)) {
+                for (count in listOf(0,1,2,8,9)) {
                     val oldBanger = post.copy(url = "https://x.com/example/status/999", views = 10_000_000,
                         timestamp = now - 365 * 86_400_000L)
                     val evidence = BriefReviewEvidence(post, peers.take(count), emptyList(), now,
@@ -49,6 +49,9 @@ class BriefViewsRankInstrumentedTest {
                     try {
                         screen.render(BriefReviewState(BriefReviewSubject(BriefReviewTarget("example",postUrl=post.url),input,post=post),BriefReviewPhase.COMPLETE,BriefCoachGeneration.Success(result,true)))
                         val texts = screen.view.allViews.filterIsInstance<TextView>()
+                        if (count == 1) assertTrue(texts.any {
+                            it.text == activity.resources.getQuantityString(R.plurals.review_rank_comparison, 1, 1)
+                        })
                         val ranking = texts.firstOrNull { it.text == activity.getString(R.string.review_views_rank,1,count+1) }
                         assertEquals(activity.getColor(R.color.oneui_text_primary), ranking?.currentTextColor)
                         if (count == 0) {

@@ -380,17 +380,19 @@ object AnalyticsClient {
         bestCandidates: List<PostSummary> = posts,
         cachedAt: Long,
     ): PostAnalytics {
-        val views = posts.filter { it.viewsKnown }.map { it.views }
-        val engaged = posts.filter { it.interactionsKnown }
+        val originals = posts.latestMeasurements(cachedAt)
+        val candidates = bestCandidates.latestMeasurements(cachedAt)
+        val views = originals.filter { it.viewsKnown }.map { it.views }
+        val engaged = originals.filter { it.interactionsKnown }
         val engagements = engaged.map { it.engagements }
         val paired = engaged.filter { it.viewsKnown && it.views > 0 }
         val rateViews = paired.sumOf { it.views.toDouble() }
-        val likes = posts.filter { it.likesKnown }.map { it.likes }
-        val replies = posts.filter { it.repliesKnown }.map { it.replies }
+        val likes = originals.filter { it.likesKnown }.map { it.likes }
+        val replies = originals.filter { it.repliesKnown }.map { it.replies }
         val totalViews = views.sum()
-        val totalEngagements = posts.sumOf { it.engagements }
-        val count = posts.size
-        val maturePosts = posts.filter { it.timestamp > 0L && cachedAt - it.timestamp >= WORST_POST_MATURITY_MS }
+        val totalEngagements = originals.sumOf { it.engagements }
+        val count = originals.size
+        val maturePosts = engaged.filter { it.timestamp > 0L && cachedAt - it.timestamp >= WORST_POST_MATURITY_MS }
         return PostAnalytics(
             userName = username,
             followers = followers,
@@ -411,14 +413,14 @@ object AnalyticsClient {
                 mean(engagements) / followers
             } else 0.0,
             engagementRate = if (rateViews > 0) paired.sumOf { it.engagements.toDouble() } / rateViews else 0.0,
-            best = bestCandidates.maxByOrNull { it.engagements },
+            best = candidates.filter { it.interactionsKnown }.maxByOrNull { it.engagements },
             worst = maturePosts.minByOrNull { it.engagements }.takeIf { maturePosts.size >= 2 },
             cachedAt = cachedAt,
             medianLikes = median(likes),
             medianReplies = median(replies),
-            recentPosts = posts.take(50),
-            recentReplies = bestCandidates.filter(PostSummary::isReply)
-                .distinctBy(PostSummary::url).sortedByDescending(PostSummary::timestamp).take(50),
+            recentPosts = originals.take(50),
+            recentReplies = candidates.filter(PostSummary::isReply)
+                .sortedByDescending(PostSummary::timestamp).take(50),
         )
     }
 

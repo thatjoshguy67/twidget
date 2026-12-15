@@ -4,6 +4,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostAgeComparison
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.identity
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
 import java.text.NumberFormat
@@ -20,7 +21,7 @@ internal object BriefInsightPolicy {
             PostAgeComparison.valid(it) && !it.isReply && it.viewsKnown &&
                 it.authorUserName.equals(data.userName, true) && it.timestamp in 1..data.cachedAt &&
                 data.cachedAt - it.timestamp <= minOf(data.windowDays, 7) * DAY
-        }.distinctBy { it.url }
+        }.distinctBy { it.identity }
     }
     private fun metric(label: Int, value: Long, strings: BriefStrings) = BriefMetric(strings.text(label), strings.number(value))
     private fun signed(value: Long, strings: BriefStrings) = (if (value > 0) "+" else "") + strings.number(value)
@@ -31,7 +32,7 @@ internal object BriefInsightPolicy {
     )
 
     fun conversation(data: PostAnalytics?, strings: BriefStrings, now: Long): BriefCard? {
-        val included = posts(data, now)
+        val included = posts(data, now).filter { it.repliesKnown && it.quotesKnown && it.views > 0 }
         if (included.size < 3) return null
         val views = included.sumOf { it.views }
         val replies = included.sumOf { it.replies }

@@ -33,4 +33,13 @@ class MilestoneGoalDialogTest {
             0.0001,
         )
     }
+
+    @Test fun allWholePercentTargetsSurviveReopening() {
+        val rate = MilestoneMetric.ENGAGEMENT_RATE
+        for (percent in 1..100) {
+            val target = MilestoneGoalDialog.pickerValueToTarget(rate, percent)
+            assertEquals(percent, MilestoneGoalDialog.targetToPickerValue(rate, target))
+            assertEquals("$percent%", MilestonePolicy.rateLabel(target, java.util.Locale.US))
+        }
+    }
 }

@@ -646,7 +646,7 @@
     <string name="brief_cloud_privacy_summary">La generación en la nube envía los datos de Tu resumen al proveedor seleccionado. Elige Local para generarlo en este dispositivo. Los análisis de tuits necesitan un proveedor en la nube.</string>
     <string name="brief_cloud_key_summary">Inicia sesión o añade una clave de API para tu proveedor en la nube. Las credenciales se cifran en este dispositivo.</string>
     <string name="brief_cloud_key_configured">Configurado y cifrado</string>
-    <string name="brief_cloud_service_chatgpt">Suscripción de ChatGPT</string>
+    <string name="brief_cloud_service_chatgpt">Suscripción a ChatGPT</string>
     <string name="brief_cloud_service_openai">API de OpenAI</string>
     <string name="brief_cloud_service_gemini">API de Gemini</string>
     <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
@@ -655,7 +655,7 @@
     <string name="brief_chatgpt_plan_summary">Usa tu plan de ChatGPT; se aplican los límites de la cuenta</string>
     <string name="brief_chatgpt_sign_out">Cerrar sesión de ChatGPT</string>
     <string name="brief_chatgpt_sign_out_local">Sesión cerrada en este dispositivo. No se confirmó la revocación remota. Desconecta Twidget en los ajustes de ChatGPT para quitar su acceso.</string>
-    <string name="brief_openai_api_key">Clave de la API de OpenAI</string>
+    <string name="brief_openai_api_key">Clave API de OpenAI</string>
     <string name="brief_openai_api_key_summary">El uso de la API se factura aparte de las suscripciones de ChatGPT</string>
     <string name="brief_chatgpt_connect_title">Conectar ChatGPT</string>
     <string name="brief_chatgpt_connect_message">Inicia sesión en ChatGPT para usar tu plan en %1$s y en los análisis de tuits.</string>
@@ -691,8 +691,8 @@
     <string name="brief_preview_body">Tu última publicación está llegando a más gente. Estás en racha.</string>
     <string name="brief_metric_engagements">Interacciones</string>
     <string name="brief_metric_impressions">Impresiones</string>
-    <string name="brief_metric_quote_tweets">Tuits citados</string>
-    <string name="brief_metric_retweets">Retuits</string>
+    <string name="brief_metric_quote_tweets">Citas</string>
+    <string name="brief_metric_retweets">Republicaciones</string>
     <string name="brief_action_review_schedule">Revisar programación</string>
     <string name="brief_action_draft_tweet">Redactar un tuit</string>
     <string name="brief_action_open_tweet">Abrir publicación</string>

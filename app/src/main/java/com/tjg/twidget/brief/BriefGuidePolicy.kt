@@ -4,6 +4,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostAgeComparison
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.identity
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -20,7 +21,7 @@ internal object BriefGuidePolicy {
         now: Long = System.currentTimeMillis(),
     ): BriefCard? {
         analytics ?: return null
-        val posts = analytics.recentPosts.distinctBy(PostSummary::url).filter {
+        val posts = analytics.recentPosts.distinctBy(PostSummary::identity).filter {
             PostAgeComparison.valid(it) && it.authorUserName.equals(analytics.userName, ignoreCase = true) &&
                 analytics.cachedAt <= now &&
                 (PostAgeComparison.age(it, analytics) ?: 0L) >= DAY_MS

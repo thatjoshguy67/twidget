@@ -112,7 +112,7 @@ object TweetPerformanceExplainer {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     fun quietTweetEligible(post: PostSummary?, analytics: PostAnalytics, now: Long = System.currentTimeMillis()): Boolean =
-        post != null && analytics.cachedAt <= now &&
+        post != null && analytics.cachedAt in 1..now && now - analytics.cachedAt <= 2 * DAY_MS &&
             (PostAgeComparison.age(post, analytics) ?: 0L) >= DAY_MS &&
             PostAgeComparison.baseline(post, analytics)?.let { baseline ->
                 val views = baseline.ratio(post, PostSummary::views)

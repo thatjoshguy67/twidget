@@ -12,9 +12,9 @@ import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.widget.TwidgetWidget
 import java.text.NumberFormat
-import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 internal object MilestoneGoalDialog {
     @SuppressLint("RestrictedApi") // See the interval compatibility note below.
@@ -137,14 +137,14 @@ internal object MilestoneGoalDialog {
 
     internal fun formatValue(metric: MilestoneMetric, value: Double): String =
         if (metric == MilestoneMetric.ENGAGEMENT_RATE) {
-            "${(value * 100).toInt()}%"
+            MilestonePolicy.rateLabel(value, com.tjg.twidget.core.AppLocales.applicationLocale())
         } else {
             NumberFormat.getIntegerInstance(com.tjg.twidget.core.AppLocales.applicationLocale()).format(value.toLong())
         }
 
     internal fun targetToPickerValue(metric: MilestoneMetric, target: Double): Int =
         if (metric == MilestoneMetric.ENGAGEMENT_RATE) {
-            (target * 100).toInt()
+            (target * 100).roundToInt()
         } else {
             target.toLong().coerceAtMost(MilestonePolicy.MAX_TARGET).toInt()
         }
@@ -154,7 +154,7 @@ internal object MilestoneGoalDialog {
 
     internal fun formatPickerValue(metric: MilestoneMetric, value: Int): String =
         if (metric == MilestoneMetric.ENGAGEMENT_RATE) {
-            "$value%"
+            formatValue(metric, pickerValueToTarget(metric, value))
         } else {
             NumberFormat.getIntegerInstance(com.tjg.twidget.core.AppLocales.applicationLocale()).format(value)
         }

@@ -4,6 +4,8 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostAgeComparison
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.identity
+import com.tjg.twidget.analytics.postKey
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
 import java.time.Instant
@@ -23,7 +25,7 @@ internal object BriefContextPolicy {
     }
 
     fun relativeStandout(analytics: PostAnalytics): PostSummary? = analytics.recentPosts
-        .distinctBy(PostSummary::url)
+        .distinctBy(PostSummary::identity)
         .mapNotNull { post ->
             val baseline = PostAgeComparison.baseline(post, analytics) ?: return@mapNotNull null
             val views = baseline.ratio(post, PostSummary::views) ?: 0.0
@@ -69,7 +71,7 @@ internal object BriefContextPolicy {
         return BriefCard(
             id = "follower-context-$end",
             type = BriefCardType.FOLLOWER_CONTEXT,
-            title = strings.text(if (days >= 6) R.string.brief_context_followers_week else R.string.brief_context_followers_recorded),
+            title = strings.text(if (days == 7L) R.string.brief_context_followers_week else R.string.brief_context_followers_recorded),
             body = strings.text(
                 R.string.brief_context_followers_body,
                 format.format(start), format.format(end),
@@ -97,7 +99,7 @@ internal object BriefContextPolicy {
             PostAgeComparison.valid(post) && post.authorUserName.equals(analytics.userName, ignoreCase = true) &&
                 post.timestamp in 1..analytics.cachedAt &&
                 analytics.cachedAt - post.timestamp <= analytics.windowDays * DAY_MS
-        }.distinctBy(PostSummary::url)
+        }.distinctBy(PostSummary::identity)
         if (posts.size < 2 || posts.none { it.views > 0L || it.engagements > 0L }) return null
         if (posts.any { !it.viewsKnown || !it.likesKnown || !it.repostsKnown || !it.repliesKnown || !it.quotesKnown }) return null
         return BriefCard(
@@ -126,7 +128,7 @@ internal fun resolveBriefPost(card: BriefCard, analytics: PostAnalytics?): PostS
     if (card.type !in setOf(BriefCardType.POST, BriefCardType.WORST_POST)) return null
     if (card.actionData.isNotBlank()) {
         return (analytics.recentPosts + listOfNotNull(analytics.best, analytics.worst))
-            .firstOrNull { it.url == card.actionData }
+            .firstOrNull { it.identity == postKey(card.actionData) }
     }
     // Older saved cards and debug scenarios predate explicit post identity.
     return if (card.type == BriefCardType.POST) analytics.best else analytics.worst

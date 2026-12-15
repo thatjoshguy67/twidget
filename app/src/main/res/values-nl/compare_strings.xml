@@ -23,4 +23,8 @@
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Gemeten originele berichten uit de laatste 7 dagen. De cijfers zijn totalen tot nu toe en kunnen op een steekproef berusten.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Profiel · %1$s</string>
+    <string name="compare_posts_time">Berichten · %1$s</string>
+    <string name="compare_waiting">Synchroniseer eerst de berichten op het dashboard.</string>
+    <string name="compare_sampled">Gedeeltelijke steekproef</string>
 </resources>

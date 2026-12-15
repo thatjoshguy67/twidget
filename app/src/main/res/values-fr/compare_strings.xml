@@ -13,7 +13,7 @@
     <string name="compare_analytics_error">Statistiques indisponibles.</string>
     <string name="compare_retry">Réessayer</string>
     <string name="compare_followers">Abonnés</string>
-    <string name="compare_engagement">Taux d’engagement</string>
+    <string name="compare_engagement">Taux d\'engagement</string>
     <string name="compare_likes">J’aime</string>
     <string name="compare_reposts">Reposts</string>
     <string name="compare_views">Vues</string>
@@ -22,4 +22,8 @@
     <string name="compare_metric_description">%1$s, %2$s : %3$s</string>
     <string name="compare_footnote">7 derniers jours de posts originaux observés ; les totaux sont cumulés et peuvent provenir d’un échantillon.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Profil · %1$s</string>
+    <string name="compare_posts_time">Publications · %1$s</string>
+    <string name="compare_waiting">Synchronise les publications dans le tableau de bord.</string>
+    <string name="compare_sampled">Échantillon partiel</string>
 </resources>

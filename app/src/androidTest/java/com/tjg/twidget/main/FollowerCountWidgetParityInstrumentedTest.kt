@@ -65,6 +65,22 @@ class FollowerCountWidgetParityInstrumentedTest {
         assertTrue(unknown, unknown.contains("indisponible"))
     }
 
+    @Test fun pendingAndZeroChangesAreDistinctOnBothSurfaces() {
+        instrumentation.runOnMainSync {
+            val themed = context(false)
+            val stats = ProfileStats("Test", "example", 42, 1, 1, 1)
+            val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(
+                language = AppLocales.applicationLocale().toLanguageTag(), showDelta = true)
+            for (delta in listOf(null, 0L)) {
+                val expected = if (delta == null) themed.getString(R.string.comparison_pending)
+                    else themed.getString(R.string.followers_net_today, TwidgetStore.signedNumber(0))
+                val card = FollowerCountCard.create(themed, stats, delta, 1)
+                assertTrue(card.contentDescription.toString(), card.contentDescription.contains(expected))
+                assertTrue(settings.followerDescription(themed, stats, delta).contains(expected))
+            }
+        }
+    }
+
     @Test fun sharedMetricColoursResolveInBothThemes() {
         for (dark in listOf(true, false)) {
             val themed = context(dark)

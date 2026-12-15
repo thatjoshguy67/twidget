@@ -90,4 +90,29 @@ class BriefInsightPolicyTest {
         assertTrue(BriefContentCategory.WEEKLY_RECAP.includes(BriefCardType.WEEKLY_RECAP))
         assertFalse(BriefContentCategory.TOP_TWEET.includes(BriefCardType.CONTENT_PATTERN))
     }
+
+    @Test fun pulseRequiresThreeCompleteMeasurementsAndPairsTheirViews() {
+        val posts = (1..3).map { post("$it") }
+        val missing = post("missing", 900).copy(quotesKnown = false, quotes = 0)
+        assertNull(BriefInsightPolicy.conversation(data(posts.take(2) + missing), strings, now))
+        val pulse = BriefInsightPolicy.conversation(data(posts + missing), strings, now)!!
+        assertEquals(listOf("30", "6", "3"), pulse.metrics.map { it.value })
+    }
+
+    @Test fun slowdownComparesTwoSeparateThreeDayChanges() {
+        val growth = listOf(sample(6, 95), sample(3, 100), sample(1, 121))
+        assertNull(BriefEngine.slowdownCard(growth, stats(), -1, strings, now))
+        val slowing = listOf(sample(6, 89), sample(3, 119))
+        val card = BriefEngine.slowdownCard(slowing, stats(), 0, strings, now)!!
+        assertTrue(card.body, card.body.contains("29 followers"))
+        assertNull(BriefEngine.slowdownCard(slowing.take(1), stats(), 0, strings, now))
+        assertNull(BriefEngine.slowdownCard(listOf(slowing[0].copy(estimated = true), slowing[1]), stats(), 0, strings, now))
+    }
+
+    @Test fun onlyExactWeeksHaveAWeeklyHeading() {
+        for (days in 6..8) {
+            val card = BriefContextPolicy.followerCard(stats(), listOf(sample(days, 100)), strings, now)!!
+            assertEquals(days == 7, card.title == "Your week in followers")
+        }
+    }
 }

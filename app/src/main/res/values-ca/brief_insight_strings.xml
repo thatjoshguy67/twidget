@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">Els teus %1$s tuits inclosos tenen %2$s visualitzacions registrades. Les respostes i cites són totals acumulats fins ara, no persones úniques.</string>
     <string name="brief_pulse_rate">Respostes + cites per cada 1.000 visualitzacions</string>
     <string name="brief_insight_replies">Respostes</string>
-    <string name="brief_insight_quotes">Tuits citats</string>
+    <string name="brief_insight_quotes">Citacions</string>
     <string name="brief_pattern_title">Els teus patrons de contingut</string>
     <string name="brief_pattern_body">Els teus tuits de tipus %1$s tenen una mediana de visualitzacions registrades superior als de tipus %2$s amb una antiguitat semblant. És una mostra, no una prova que el format causi la diferència.</string>
     <string name="brief_pattern_median">%1$s · mediana de visualitzacions</string>

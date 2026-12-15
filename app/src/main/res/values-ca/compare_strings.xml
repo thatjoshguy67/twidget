@@ -13,7 +13,7 @@
     <string name="compare_analytics_error">Estadístiques no disponibles.</string>
     <string name="compare_retry">Torna-ho a provar</string>
     <string name="compare_followers">Seguidors</string>
-    <string name="compare_engagement">Taxa d’interacció</string>
+    <string name="compare_engagement">Tasa d\'interacció</string>
     <string name="compare_likes">M’agrada</string>
     <string name="compare_reposts">Republicacions</string>
     <string name="compare_views">Visualitzacions</string>
@@ -22,4 +22,8 @@
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Últims 7 dies de publicacions originals observades; els totals són acumulats i poden ser una mostra.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Perfil · %1$s</string>
+    <string name="compare_posts_time">Publicacions · %1$s</string>
+    <string name="compare_waiting">Sincronitza les publicacions al tauler.</string>
+    <string name="compare_sampled">Mostra parcial</string>
 </resources>

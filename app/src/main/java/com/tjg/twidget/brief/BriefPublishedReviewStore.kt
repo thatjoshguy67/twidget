@@ -6,13 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.statusId
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.TwidgetStore
-import org.json.JSONObject
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.net.URI
-import java.util.Locale
+import org.json.JSONObject
 
 /** Keep the latest successful review per account/tweet until a replacement succeeds. */
 internal object BriefPublishedReviewStore {
@@ -25,11 +25,7 @@ internal object BriefPublishedReviewStore {
         return helper!!.writableDatabase
     }
     private fun account(value: String) = value.trim().trimStart('@').lowercase(Locale.US)
-    internal fun postId(url: String): String? = runCatching {
-        val uri = URI(url)
-        if (uri.scheme != "https" || uri.host?.lowercase(Locale.US) !in setOf("x.com", "www.x.com", "twitter.com", "www.twitter.com")) null
-        else Regex("/(?:[^/]+/status|i/web/status)/(\\d+)/?").matchEntire(uri.path)?.groupValues?.get(1)
-    }.getOrNull()
+    internal fun postId(url: String): String? = statusId(url)
 
     fun read(context: Context, target: BriefReviewTarget): BriefSavedReview? = synchronized(TwidgetStore) {
         if (target.draftId != null) return@synchronized null

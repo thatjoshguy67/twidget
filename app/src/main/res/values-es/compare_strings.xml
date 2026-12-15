@@ -22,4 +22,8 @@
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Últimos 7 días de publicaciones originales observadas; los totales son acumulados y pueden ser una muestra.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Perfil · %1$s</string>
+    <string name="compare_posts_time">Publicaciones · %1$s</string>
+    <string name="compare_waiting">Sincroniza las publicaciones en el panel.</string>
+    <string name="compare_sampled">Muestra parcial</string>
 </resources>

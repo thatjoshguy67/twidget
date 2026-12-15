@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">Tes %1$s tweets inclus ont %2$s vues enregistrées. Les réponses et citations sont des totaux cumulés à ce jour, pas des personnes uniques.</string>
     <string name="brief_pulse_rate">Réponses + citations pour 1 000 vues</string>
     <string name="brief_insight_replies">Réponses</string>
-    <string name="brief_insight_quotes">Tweets cités</string>
+    <string name="brief_insight_quotes">Citations</string>
     <string name="brief_pattern_title">Tes tendances de contenu</string>
     <string name="brief_pattern_body">Tes tweets au format %1$s ont une médiane de vues enregistrées supérieure à ceux au format %2$s du même âge. Cet échantillon ne prouve pas que le format explique la différence.</string>
     <string name="brief_pattern_median">%1$s · médiane des vues</string>

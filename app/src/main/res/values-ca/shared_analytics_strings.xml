@@ -10,7 +10,17 @@
     <string name="settings_outline_effects">Efectes de contorn</string>
     <string name="review_views_rank_context">Comparat amb fins a deu de les teves piulades elegibles més recents dels últims 30 dies. Les piulades originals i les respostes es classifiquen per separat. Els totals de visualitzacions iguals comparteixen posició.</string>
     <string name="review_views_rank">%1$d/%2$d</string>
-    <string name="review_rank_comparison">Classificat per visualitzacions registrades entre %1$d altres piulades recents dels últims 30 dies. Els empats comparteixen posició.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="one">Comparació per visualitzacions amb %1$d altra piulada dels últims 30 dies. Els empats comparteixen posició.</item>
+        <item quantity="many">Comparació per visualitzacions amb %1$d altres piulades dels últims 30 dies. Els empats comparteixen posició.</item>
+        <item quantity="other">Comparació per visualitzacions amb %1$d altres piulades dels últims 30 dies. Els empats comparteixen posició.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="one">Comparació per visualitzacions amb %1$d altra resposta dels últims 30 dies. Els empats comparteixen posició.</item>
+        <item quantity="many">Comparació per visualitzacions amb %1$d altres respostes dels últims 30 dies. Els empats comparteixen posició.</item>
+        <item quantity="other">Comparació per visualitzacions amb %1$d altres respostes dels últims 30 dies. Els empats comparteixen posició.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Només hi ha una resposta vàlida dels últims 30 dies.</string>
     <string name="review_rank_only_post">Aquesta és l’única piulada elegible dels últims 30 dies disponible actualment.</string>
     <string name="review_preview_rank">Posició %1$d/%2$d per visualitzacions.</string>
     <string name="app_icon_dark">Fosca</string>

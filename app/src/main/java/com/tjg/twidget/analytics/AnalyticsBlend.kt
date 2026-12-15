@@ -46,14 +46,8 @@ object AnalyticsBlendPolicy {
     ): BlendedAnalytics {
         val recent = imported.inWindow(today, windowDays)
         val posts = server?.let { source ->
-            val latest = linkedMapOf<String, PostSummary>()
-            for (post in source.recentPosts + source.recentReplies + source.historicalPosts) {
-                val previous = latest[post.url]
-                if (previous == null || post.observedAt > (previous.observedAt.takeIf { it > 0 } ?: source.cachedAt)) {
-                    latest[post.url] = post
-                }
-            }
-            latest.values.sortedBy { it.timestamp }
+            (source.recentPosts + source.recentReplies + source.historicalPosts)
+                .latestMeasurements(source.cachedAt).sortedBy { it.timestamp }
         }.orEmpty()
         // Older providers can supply aggregates without any individual original posts.
         val legacy = server?.takeIf { it.recentPosts.isEmpty() && it.historicalPosts.isEmpty() && it.postsAnalyzed > 0 }

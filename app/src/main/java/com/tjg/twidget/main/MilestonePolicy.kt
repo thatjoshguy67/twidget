@@ -61,6 +61,9 @@ data class AccountGoalSettings(
 )
 
 object MilestonePolicy {
+    fun rateLabel(value: Double, locale: Locale): String =
+        java.text.NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 2 }.format(value)
+
     const val MAX_TARGET = 999_999_999L
 
     fun isTargetAboveFollowers(target: Long, followersCount: Long, followersKnown: Boolean): Boolean =

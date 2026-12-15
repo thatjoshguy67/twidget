@@ -8,7 +8,21 @@ enum class DeltaTone { POSITIVE, NEGATIVE, NEUTRAL }
 internal data class CompareHistoryPoint(val timestamp: Long, val followers: Long)
 internal data class ComparePostCounts(val likes: Long?, val reposts: Long?, val replies: Long?, val quotes: Long?, val views: Long?)
 internal data class ComparePostTotals(val likes: Long?, val reposts: Long?, val views: Long?, val engagementRate: Double?)
+internal enum class ComparePostState { READY, SAMPLED, PRIVATE, WAITING, FAILED }
+
 internal object CompareLogic {
+    fun postState(privateProfile: Boolean, tracked: Boolean, observedAt: Long?, sampled: Boolean) = when {
+        privateProfile -> ComparePostState.PRIVATE
+        observedAt == null || observedAt <= 0 -> if (tracked) ComparePostState.WAITING else ComparePostState.FAILED
+        sampled -> ComparePostState.SAMPLED
+        else -> ComparePostState.READY
+    }
+
+    fun comparable(left: Long?, right: Long?, now: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Boolean {
+        val start = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+        return left != null && right != null && left in start..now && right in start..now
+    }
+
     fun emphasis(left: Double?, right: Double?): CompareEmphasis = when {
         left == null && right == null -> CompareEmphasis.NEITHER
         left == null -> CompareEmphasis.RIGHT

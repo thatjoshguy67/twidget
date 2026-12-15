@@ -32,4 +32,12 @@ class BriefGoalCopyTest {
             BriefGoalCopy.remainingBody(MilestoneMetric.FOLLOWERS, 7_999.0, 8_000.0, strings),
         )
     }
+
+    @Test fun nearTargetProgressDoesNotReadAsReached() {
+        val rate = MilestoneMetric.ENGAGEMENT_RATE
+        assertEquals("4.99% / 5% engagement rate · 99%", BriefGoalCopy.cardDetail(rate, .0499, .05, strings))
+        assertEquals(true, BriefGoalCopy.remainingBody(rate, .0499, .05, strings).contains("0.01 percentage points"))
+        assertEquals(true, BriefGoalCopy.remainingBody(rate, .04999, .05, strings).contains("<0.01 percentage points"))
+        assertEquals(true, BriefGoalCopy.remainingBody(rate, .28, .29, strings).contains("1 percentage point away from your 29%"))
+    }
 }

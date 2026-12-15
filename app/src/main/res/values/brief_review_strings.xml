@@ -68,7 +68,15 @@
     <string name="review_views_rank_context">Compared with up to ten of your latest eligible tweets from the past 30 days. Original tweets and replies rank separately. Equal view totals share a rank.</string>
     <string name="review_performance_ranking">Performance ranking</string>
     <string name="review_rank_only_post">This is the only eligible tweet from the past 30 days currently available.</string>
-    <string name="review_rank_comparison">Ranked by recorded views against %1$d other recent tweets from the past 30 days. Ties share a rank.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="one">Compared by views with %1$d other tweet from the past 30 days. Ties share a rank.</item>
+        <item quantity="other">Compared by views with %1$d other tweets from the past 30 days. Ties share a rank.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="one">Compared by views with %1$d other reply from the past 30 days. Ties share a rank.</item>
+        <item quantity="other">Compared by views with %1$d other replies from the past 30 days. Ties share a rank.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Only one eligible reply in the past 30 days.</string>
     <string name="review_preview_rank">Ranked %1$d/%2$d by views.</string>
     <string name="review_type_post">Post</string>
     <string name="review_type_thread">Thread</string>

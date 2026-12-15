@@ -14,6 +14,7 @@ class ReplyRankingTest {
         .put("id", id).put("createdAt", java.time.Instant.ofEpochMilli(now - 2 * 86400000L).toString())
         .put("author", JSONObject().put("userName", "example"))
         .put("likeCount", likes).put("viewCount", 10000)
+        .put("replyCount", 0).put("repostCount", 0).put("quoteCount", 0)
         .put("conversationId", if (reply) "parent" else id)
         .put("isReply", reply)
 

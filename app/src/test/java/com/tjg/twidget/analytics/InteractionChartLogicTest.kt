@@ -18,13 +18,15 @@ class InteractionChartLogicTest {
         assertEquals(360f, donutSegments(listOf(0, 4)).single().sweep, 0.001f)
         assertTrue(donutSegments(listOf(0, 0)).isEmpty())
     }
-    @Test fun smallSharesKeepTheRoundedMinimumWithoutChangingTheCounts() {
+    @Test fun smallSharesKeepTheirRelativeSizeWithoutChangingTheCounts() {
         val counts = listOf(339L, 2L, 44L, 0L)
         val segments = engagementSegments(counts)
         assertEquals(listOf(0, 1, 2), segments.map { it.index })
-        assertEquals(15.48f, segments[1].sweep, .02f)
+        assertEquals(1.12f, segments[1].sweep, .02f)
         assertTrue(segments[2].sweep > segments[1].sweep)
-        assertTrue(engagementSegments(listOf(100000, 1, 1, 1)).all { it.sweep > 13f })
+        val uneven = engagementSegments(listOf(997, 2, 1, 0))
+        assertEquals(uneven[1].sweep, uneven[2].sweep * 2, .001f)
+        assertTrue(engagementSegments(listOf(100000, 1, 1, 1)).all { it.sweep > 0f })
         assertEquals(360f, engagementSegments(listOf(0, 4)).single().sweep, .001f)
         assertTrue(engagementSegments(listOf(0, 0)).isEmpty())
         assertEquals(385L, counts.sum())

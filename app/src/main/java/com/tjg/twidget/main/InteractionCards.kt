@@ -11,15 +11,16 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.tjg.twidget.R
+import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.analytics.InteractionAggregation
 import com.tjg.twidget.analytics.InteractionData
-import com.tjg.twidget.analytics.MixSource
-import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.analytics.InteractionMetric
 import com.tjg.twidget.analytics.InteractionStore
+import com.tjg.twidget.analytics.MixSource
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.ui.MetricChartView
 import com.tjg.twidget.ui.TwidgetFonts
+import dev.oneuiproject.oneui.R as OneUiIconR
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -118,9 +119,9 @@ internal object InteractionCards {
             TwidgetFonts.dashboardHeading(this)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(activity, 8) })
-        val icons = listOf(R.drawable.interaction_likes_icon,
-            R.drawable.interaction_reposts_icon,
-            R.drawable.interaction_replies_icon,
+        val icons = listOf(OneUiIconR.drawable.ic_oui_heart_outline,
+            OneUiIconR.drawable.ic_oui_repeat,
+            OneUiIconR.drawable.ic_oui_message_outline,
             R.drawable.interaction_quotes_icon)
         slices.forEachIndexed { index, slice ->
             val name = activity.getString(if (slice.metric == InteractionMetric.REPLIES) R.string.replies_received else metricLabel(slice.metric))

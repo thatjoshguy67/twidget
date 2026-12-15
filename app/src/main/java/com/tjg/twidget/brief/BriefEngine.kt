@@ -11,6 +11,7 @@ import com.tjg.twidget.analytics.TweetPerformanceDirection
 import com.tjg.twidget.analytics.TweetPerformanceExplainer
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.DailyStreakStore
+import com.tjg.twidget.data.FollowerMetrics
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
@@ -23,18 +24,18 @@ import com.tjg.twidget.main.MilestoneMetric
 import com.tjg.twidget.main.MilestoneMetricResolver
 import com.tjg.twidget.main.MilestonePerformanceState
 import com.tjg.twidget.main.MilestonePolicy
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object BriefEngine {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
-    private const val ENGINE_VERSION = 29
+    private const val ENGINE_VERSION = 30
 
     fun rebuild(context: Context, username: String, force: Boolean = false, reuseNarrative: Boolean = true): BriefSnapshot {
         val clean = username.trim().trimStart('@')
@@ -168,7 +169,7 @@ object BriefEngine {
         if (BriefContentCategory.FOLLOWERS in content && stats.followersKnown) {
             val changes = listOfNotNull(
                 growthCard(stats.followersCount, todayDelta, weekDelta, strings),
-                slowdownCard(history, stats.followersCount, todayDelta, strings),
+                slowdownCard(history, stats, todayDelta, strings, now),
             )
             candidates += changes
             if (changes.isEmpty()) {
@@ -349,11 +350,15 @@ object BriefEngine {
         }
     }
 
-    private fun slowdownCard(history: List<HistorySample>, followers: Long, today: Long, strings: BriefStrings): BriefCard? {
-        val recent = deltaSince(history, followers, 3, HistorySample::followers)
-        val priorEnd = history.lastOrNull { it.timestamp <= System.currentTimeMillis() - 3 * DAY_MS } ?: return null
-        val prior = deltaSince(history.filter { it.timestamp <= priorEnd.timestamp }, priorEnd.followers, 3, HistorySample::followers)
-        if (today >= 0 && (prior <= 5 || recent >= prior / 2)) return null
+    internal fun slowdownCard(
+        history: List<HistorySample>, stats: ProfileStats, today: Long, strings: BriefStrings, now: Long,
+    ): BriefCard? {
+        if (stats.syncedAt !in 1..now || now - stats.syncedAt > 2 * DAY_MS) return null
+        val middle = FollowerMetrics.followersDaysAgo(stats, history, 3) ?: return null
+        val start = FollowerMetrics.followersDaysAgo(stats, history, 6) ?: return null
+        val recent = stats.followersCount - middle
+        val prior = middle - start
+        if (prior <= 5 || recent >= prior / 2.0) return null
         return BriefCard(
             "slowdown",
             BriefCardType.SLOWDOWN,
@@ -533,17 +538,6 @@ object BriefEngine {
         )
     }
 
-    private fun deltaSince(
-        history: List<HistorySample>,
-        current: Long,
-        days: Int,
-        selector: (HistorySample) -> Long,
-    ): Long {
-        val threshold = System.currentTimeMillis() - days * DAY_MS
-        val baseline = history.lastOrNull { it.timestamp <= threshold } ?: history.firstOrNull() ?: return 0L
-        return current - selector(baseline)
-    }
-
     private fun followerKey(follower: TopFollower): String =
         follower.id.ifBlank { follower.username.lowercase(Locale.US) }
 
@@ -579,9 +573,7 @@ object BriefEngine {
 
 internal object BriefGoalCopy {
     fun value(metric: MilestoneMetric, value: Double, strings: BriefStrings): String =
-        if (metric == MilestoneMetric.ENGAGEMENT_RATE) NumberFormat.getPercentInstance(strings.locale).apply {
-            maximumFractionDigits = 1
-        }.format(value) else strings.number(value.toLong())
+        if (metric == MilestoneMetric.ENGAGEMENT_RATE) MilestonePolicy.rateLabel(value, strings.locale) else strings.number(value.toLong())
 
     fun cardDetail(metric: MilestoneMetric, current: Double?, target: Double, strings: BriefStrings): String {
         val label = when (metric) {
@@ -591,8 +583,10 @@ internal object BriefGoalCopy {
             MilestoneMetric.ENGAGEMENT_RATE -> "${value(metric, target, strings)} ${strings.text(metric.goalNounRes)}"
         }
         val progress = MilestonePolicy.progress(current, target)
-        return if (current == null || progress == null) strings.text(R.string.brief_goal_card_unknown, label)
-            else strings.text(R.string.brief_goal_card_progress, value(metric, current, strings), label, progress)
+        if (current == null || progress == null) return strings.text(R.string.brief_goal_card_unknown, label)
+        val formatted = value(metric, current, strings)
+        val display = if (current < target && formatted == value(metric, target, strings)) "<$formatted" else formatted
+        return strings.text(R.string.brief_goal_card_progress, display, label, progress)
     }
 
     fun remainingBody(metric: MilestoneMetric, current: Double, target: Double, strings: BriefStrings): String {
@@ -602,11 +596,10 @@ internal object BriefGoalCopy {
             MilestoneMetric.VERIFIED_FOLLOWERS -> count(remaining, R.plurals.brief_goal_unit_verified_followers, strings)
             MilestoneMetric.IMPRESSIONS -> count(remaining, R.plurals.brief_goal_unit_impressions, strings)
             MilestoneMetric.ENGAGEMENT_RATE -> {
-                val points = remaining * 100.0
-                val formatted = NumberFormat.getNumberInstance(strings.locale).apply {
-                    maximumFractionDigits = 1
-                    minimumFractionDigits = 0
-                }.format(points)
+                val points = java.math.BigDecimal.valueOf(target).subtract(java.math.BigDecimal.valueOf(current))
+                    .movePointRight(2).toDouble().coerceAtLeast(0.0)
+                val formatter = NumberFormat.getNumberInstance(strings.locale).apply { maximumFractionDigits = 2 }
+                val formatted = if (points > 0 && points < .01) "<" + formatter.format(.01) else formatter.format(points)
                 strings.quantityText(
                     R.plurals.brief_goal_unit_points,
                     if (points == 1.0) 1 else BriefStrings.quantity(kotlin.math.ceil(points).toLong()).coerceAtLeast(2),
@@ -615,7 +608,7 @@ internal object BriefGoalCopy {
             }
         }
         val targetLabel = if (metric == MilestoneMetric.ENGAGEMENT_RATE) {
-            "${(target * 100).toInt()}%"
+            value(metric, target, strings)
         } else {
             strings.number(target.toLong())
         }

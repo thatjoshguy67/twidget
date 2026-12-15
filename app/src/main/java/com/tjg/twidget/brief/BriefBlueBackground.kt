@@ -27,7 +27,7 @@ internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdu
     val colours = if (night) when (theme) {
         BriefBlueTheme.MORNING -> longArrayOf(0xFF462542, 0xFF072739, 0xFFCE7822, 0xFF2B8CE7, 0xFF009982)
         BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF00345E, 0xFF121C53, 0xFF008AFF, 0xFF00ADAA, 0xFF6354FF)
-        BriefBlueTheme.EVENING -> longArrayOf(0xFF400F50, 0xFF24153E, 0xFF9944FF, 0xFFFF4376, 0xFF465BFF)
+        BriefBlueTheme.EVENING -> longArrayOf(0xFF400F50, 0xFF24153E, 0xFF9944FF, 0xFFBD4B83, 0xFF465BFF)
         BriefBlueTheme.NIGHT -> longArrayOf(0xFF030C28, 0xFF100F31, 0xFF1966ED, 0xFF883DED, 0xFF00AAB4)
         BriefBlueTheme.WEEKEND -> longArrayOf(0xFF003541, 0xFF062640, 0xFF00A87E, 0xFF236EFF, 0xFF64BA39)
     } else when (theme) {

@@ -1,10 +1,7 @@
 <resources>
-    <color name="interaction_likes_color">#CA91FF</color>
-    <color name="interaction_reposts_color">#36D5B6</color>
-    <color name="interaction_replies_color">#62B6FF</color>
-    <color name="interaction_quotes_color">#FFB44F</color>
-    <color name="interaction_original_color">#FFBB54</color>
-    <color name="interaction_following_color">#41CE89</color>
+    <color name="interaction_quotes_color">#FFC145</color>
+    <color name="interaction_original_color">#FF934D</color>
+    <color name="interaction_following_color">#38D0CF</color>
     <color name="interaction_chip_background">#37373B</color>
     <color name="interaction_chip_selected">#5A5A60</color>
 </resources>

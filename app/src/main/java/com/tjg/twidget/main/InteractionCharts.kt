@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.seriesGradientEnd
 
 internal data class DonutSegment(val index: Int, val start: Float, val sweep: Float)
 
@@ -158,8 +159,10 @@ internal class InteractionSplitView(context: Context, private val postTypes: Boo
                 segment(0f, left, true, originals, ColorUtils.blendARGB(originals, android.graphics.Color.WHITE, .2f))
                 segment(left + actualGap, w, false, replies, ColorUtils.blendARGB(replies, android.graphics.Color.WHITE, .2f))
             } else {
-                segment(0f, left, true, 0xFF4C82F6.toInt(), 0xFF81A0E0.toInt())
-                segment(left + actualGap, w, false, 0xFF9CDEBD.toInt(), context.getColor(R.color.interaction_following_color))
+                val followers = context.getColor(R.color.twidget_blue)
+                val following = context.getColor(R.color.interaction_following_color)
+                segment(0f, left, true, followers, context.seriesGradientEnd(followers))
+                segment(left + actualGap, w, false, context.seriesGradientEnd(following), following)
             }
             paint.shader = null
         }

@@ -4,9 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.allViews
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostSummary
 import org.junit.Assert.*
 import org.junit.Test
@@ -45,10 +48,31 @@ class BriefViewsRankInstrumentedTest {
                     val screen = BriefReviewScreen(activity,BriefReviewCallbacks({}, {}, {}, {}))
                     try {
                         screen.render(BriefReviewState(BriefReviewSubject(BriefReviewTarget("example",postUrl=post.url),input,post=post),BriefReviewPhase.COMPLETE,BriefCoachGeneration.Success(result,true)))
-                        fun texts(view: View): List<TextView> = (if(view is TextView) listOf(view) else emptyList()) +
-                            if(view is ViewGroup) (0 until view.childCount).flatMap { texts(view.getChildAt(it)) } else emptyList()
-                        val ranking = texts(screen.view).firstOrNull { it.text == activity.getString(com.tjg.twidget.R.string.review_views_rank,1,count+1) }
-                        assertNotNull(ranking)
+                        val texts = screen.view.allViews.filterIsInstance<TextView>()
+                        val ranking = texts.firstOrNull { it.text == activity.getString(R.string.review_views_rank,1,count+1) }
+                        assertEquals(activity.getColor(R.color.oneui_text_primary), ranking?.currentTextColor)
+                        if (count == 0) {
+                            for ((label, color) in listOf(
+                                R.string.interaction_views to R.color.compare_views_color,
+                                R.string.interactions_title to R.color.compare_engagement_color,
+                                R.string.likes to R.color.interaction_likes_color,
+                                R.string.review_replies to R.color.interaction_replies_color,
+                                R.string.interaction_reposts to R.color.interaction_reposts_color,
+                                R.string.interaction_quotes to R.color.interaction_quotes_color,
+                            )) {
+                                val row = texts.first { it.text == activity.getString(label) }.parent as ViewGroup
+                                val icon = row.allViews.filterIsInstance<ImageView>().single()
+                                assertEquals(activity.getString(label), activity.getColor(color), icon.imageTintList?.defaultColor)
+                            }
+                            val postIcon = screen.view.findViewWithTag<ImageView>("brief_review_post_type")
+                            val neutral = activity.getColor(R.color.oneui_text_primary)
+                            assertEquals(neutral, postIcon.imageTintList?.defaultColor)
+                            for (type in listOf(BriefReviewPostType.REPLY, BriefReviewPostType.THREAD)) {
+                                BriefReviewTweetCard.setPostType(screen.view, type)
+                                assertEquals(activity.getString(type.label), postIcon.contentDescription)
+                                assertEquals(neutral, postIcon.imageTintList?.defaultColor)
+                            }
+                        }
                         ranking?.let {
                             val card = it.parent as View
                             val width=(400*activity.resources.displayMetrics.density).toInt()

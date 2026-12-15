@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.graphics.ColorUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
@@ -17,6 +18,7 @@ import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.AppAppearance
 import com.tjg.twidget.ui.DashboardCardDesign
 import com.tjg.twidget.ui.FollowerCountCardView
+import com.tjg.twidget.ui.metricLabelColor
 import com.tjg.twidget.widget.WidgetArtworkRenderer
 import com.tjg.twidget.widget.WidgetPreviews
 import com.tjg.twidget.widget.WidgetStyle
@@ -68,6 +70,15 @@ class FollowerCountWidgetParityInstrumentedTest {
             val themed = context(dark)
             assertEquals(themed.getColor(R.color.dashboard_count_delta), themed.getColor(R.color.dashboard_count_editorial_delta))
             assertEquals(themed.getColor(R.color.interaction_reposts_color), themed.getColor(R.color.compare_reposts_color))
+            val accents = listOf(R.color.interaction_likes_color, R.color.interaction_reposts_color,
+                R.color.interaction_replies_color, R.color.interaction_quotes_color, R.color.interaction_original_color,
+                R.color.interaction_following_color, R.color.compare_views_color, R.color.twidget_blue, R.color.metric_red)
+            assertEquals(accents.size, accents.map { themed.getColor(it) }.distinct().size)
+            for (id in accents) {
+                val label = themed.metricLabelColor(themed.getColor(id))
+                assertTrue("Readable ${themed.resources.getResourceEntryName(id)}, dark=$dark",
+                    ColorUtils.calculateContrast(label, themed.getColor(R.color.oneui_card_bg)) >= 4.5)
+            }
         }
     }
 

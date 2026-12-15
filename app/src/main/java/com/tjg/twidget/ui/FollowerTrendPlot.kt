@@ -19,6 +19,17 @@ import kotlin.math.roundToInt
 
 internal fun followerCalloutColor(accent: Int) = ColorUtils.blendARGB(accent, Color.WHITE, .58f)
 
+/** Keep the series hue on small text, where the full-strength icon colour can be too pale. */
+internal fun Context.metricLabelColor(accent: Int): Int {
+    val surface = getColor(R.color.oneui_card_bg)
+    val ink = getColor(R.color.oneui_text_primary)
+    for (step in 0..9) {
+        val color = ColorUtils.blendARGB(accent, ink, step / 10f)
+        if (ColorUtils.calculateContrast(color, surface) >= 4.5) return color
+    }
+    return ink
+}
+
 internal fun Context.seriesGradientEnd(accent: Int) =
     if (accent == getColor(R.color.twidget_blue)) getColor(R.color.chart_blue_end)
     else ColorUtils.blendARGB(accent, Color.WHITE, .23f)
@@ -63,6 +74,7 @@ internal class FollowerTrendPlot(
     private val dash = DashPathEffect(floatArrayOf(4f * density, 4f * density), 0f)
     private val lossStart = context.getColor(R.color.chart_loss_start)
     private val muted = text.color
+    private val selectedLabel = context.metricLabelColor(accent)
     private val latest = days.indexOfLast { it.value != null }
     private val empty = context.getString(if (losses) R.string.no_daily_losses else R.string.comparison_pending)
     private val low = days.minOfOrNull { it.value ?: Long.MAX_VALUE } ?: 0L
@@ -162,7 +174,7 @@ internal class FollowerTrendPlot(
             } }
         } ?: listOf(days.lastIndex)
         for (index in indices) {
-            text.color = if (index == selected) accent else muted
+            text.color = if (index == selected) selectedLabel else muted
             canvas.drawText(labels[index], lefts[index], height - text.descent(), text)
         }
         text.color = muted

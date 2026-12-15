@@ -230,8 +230,14 @@ internal class BriefReviewScreen(private val context: Context, private val callb
                 gravity = Gravity.CENTER_VERTICAL
                 addView(BriefReviewViews.column(context).apply {
                     addView(text(context.getString(R.string.review_performance_ranking), 18f, bold = true))
-                    addView(text(if (evidence.viewsRankTotal == 1) context.getString(R.string.review_rank_only_post)
-                        else context.getString(R.string.review_rank_comparison, evidence.viewsRankTotal - 1), 14f),
+                    val others = evidence.viewsRankTotal - 1
+                    val explanation = when {
+                        others == 0 -> context.getString(if (evidence.post.isReply) R.string.review_rank_only_reply else R.string.review_rank_only_post)
+                        else -> context.resources.getQuantityString(
+                            if (evidence.post.isReply) R.plurals.review_rank_replies else R.plurals.review_rank_comparison,
+                            others, others)
+                    }
+                    addView(text(explanation, 14f),
                         BriefReviewViews.params(context, 11))
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(text(context.getString(R.string.review_views_rank, rank, evidence.viewsRankTotal), 38f, bold = true).apply {
@@ -260,10 +266,11 @@ internal class BriefReviewScreen(private val context: Context, private val callb
         orientation = LinearLayout.HORIZONTAL
         isBaselineAligned = false
         values.forEachIndexed { index, (label, count, icon) ->
-            val value = count?.let { BriefStrings.from(context).number(it) } ?: context.getString(R.string.coach_ai_unknown)
+            val value = count?.let { BriefStrings.from(context).number(it) } ?: context.getString(R.string.interaction_missing)
             addView(BriefReviewViews.card(context).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                contentDescription = "${context.getString(label)}: $value"
+                val spoken = if (count == null) context.getString(R.string.milestone_unavailable) else value
+                contentDescription = "${context.getString(label)}: $spoken"
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER
                     addView(BriefReviewViews.icon(context, icon, 16).apply {

@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">Deine %1$s berücksichtigten Tweets haben %2$s erfasste Aufrufe. Antworten und zitierte Tweets sind bisherige Gesamtzahlen, keine einzelnen Personen.</string>
     <string name="brief_pulse_rate">Antworten + Zitate pro 1.000 Aufrufe</string>
     <string name="brief_insight_replies">Antworten</string>
-    <string name="brief_insight_quotes">Zitierte Tweets</string>
+    <string name="brief_insight_quotes">Zitate</string>
     <string name="brief_pattern_title">Deine Inhaltsmuster</string>
     <string name="brief_pattern_body">Deine Tweets im Format %1$s haben mehr erfasste Aufrufe im Median als deine ähnlich alten Tweets im Format %2$s. Das ist eine Stichprobe und kein Beleg dafür, dass das Format den Unterschied verursacht hat.</string>
     <string name="brief_pattern_median">%1$s · Aufrufe im Median</string>

@@ -17,19 +17,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import com.tjg.twidget.R
-import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.analytics.PostSummary
+import com.tjg.twidget.analytics.identity
 import com.tjg.twidget.banger.BangerClient
 import com.tjg.twidget.banger.BangerScanWorker
 import com.tjg.twidget.brief.BriefReviewTarget
 import com.tjg.twidget.brief.BriefTweetReviewActivity
+import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.TwidgetFonts
 import com.tjg.twidget.ui.startRightSidePopOverActivity
+import dev.oneuiproject.oneui.R as OneUiIconR
 import java.text.NumberFormat
 import kotlin.math.roundToInt
-import dev.oneuiproject.oneui.R as OneUiIconR
 
 internal class MainPostAnalyticsBinder(
     private val activity: MainActivity,
@@ -62,10 +63,12 @@ internal class MainPostAnalyticsBinder(
                     else -> emptyPostAnalyticsCard(account, R.string.all_time_banger)
                 }
             }
-            DashboardCardType.BEST_POST -> data?.best
-                ?.let { postAnalyticsCard(activity.getString(if (data.postsAnalyzed == 1 && data.recentPosts.singleOrNull()?.url == it.url) R.string.only_post else R.string.best_post), it, account) }
-                ?: emptyPostAnalyticsCard(account, R.string.best_post)
-            DashboardCardType.WORST_POST -> data?.worst
+            DashboardCardType.BEST_POST -> data?.best?.takeIf { it.interactionsKnown }?.let { post ->
+                val only = data.postsAnalyzed == 1 && data.recentReplies.isEmpty() && !data.isSampled &&
+                    data.recentPosts.singleOrNull()?.identity == post.identity
+                postAnalyticsCard(activity.getString(if (only) R.string.only_post else R.string.best_post), post, account)
+            } ?: emptyPostAnalyticsCard(account, R.string.best_post)
+            DashboardCardType.WORST_POST -> data?.worst?.takeIf { it.interactionsKnown }
                 ?.let { postAnalyticsCard(activity.getString(R.string.worst_post), it, account) }
                 ?: emptyPostAnalyticsCard(account, R.string.worst_post)
             else -> error("Not a post card")
@@ -154,7 +157,7 @@ internal class MainPostAnalyticsBinder(
             if (post != null && post.timestamp > 0) copy.addView(TextView(activity).apply {
                 text = PostCardDate.format(post.timestamp, locale = com.tjg.twidget.core.AppLocales.applicationLocale()) + ", " + android.text.format.DateFormat.getTimeFormat(activity).format(java.util.Date(post.timestamp))
                 if (post.isReply) {
-                    val icon = androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.interaction_replies_icon)?.mutate()
+                    val icon = androidx.core.content.ContextCompat.getDrawable(activity, OneUiIconR.drawable.ic_oui_message_outline)?.mutate()
                     icon?.setTint(activity.getColor(R.color.oneui_text_secondary))
                     icon?.setBounds(0, 0, cardDp(14), cardDp(14))
                     layoutDirection = activity.resources.configuration.layoutDirection

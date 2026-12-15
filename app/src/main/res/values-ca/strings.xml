@@ -21,7 +21,7 @@
     <string name="followers">Seguidors</string>
     <string name="following">Seguint</string>
     <string name="posts">Publicacions</string>
-    <string name="likes">M\'agrada</string>
+    <string name="likes">M’agrada</string>
     <string name="verified">Verificat</string>
     <string name="not_verified">No verificat</string>
     <string name="private_profile">Privat</string>
@@ -141,7 +141,7 @@
     <string name="estimated_notice_title">Quant a les estimacions de les gràfiques</string>
     <string name="estimated_notice">Les barres difuminades són estimacions. Les barres sòlides són dades registrades.</string>
     <string name="estimated_notice_dismiss">Entès</string>
-    <string name="media_likes">M\'agrada</string>
+    <string name="media_likes">M’agrada</string>
     <string name="open_settings">Obrir ajustos</string>
     <string name="refresh_stats">Actualitzar estadístiques</string>
     <string name="profile_username">Nom d\'usuari del perfil</string>
@@ -647,7 +647,7 @@
     <string name="brief_cloud_privacy_summary">La generació al núvol envia les dades d’El teu resum al proveïdor seleccionat. Tria Local per generar-lo en aquest dispositiu. Les anàlisis de tuits necessiten un proveïdor al núvol.</string>
     <string name="brief_cloud_key_summary">Inicia sessió o afegeix una clau d’API per al teu proveïdor al núvol. Les credencials es xifren en aquest dispositiu.</string>
     <string name="brief_cloud_key_configured">Configurat i xifrat</string>
-    <string name="brief_cloud_service_chatgpt">Subscripció de ChatGPT</string>
+    <string name="brief_cloud_service_chatgpt">Subscripció a ChatGPT</string>
     <string name="brief_cloud_service_openai">API d\'OpenAI</string>
     <string name="brief_cloud_service_gemini">API de Gemini</string>
     <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
@@ -656,7 +656,7 @@
     <string name="brief_chatgpt_plan_summary">Fes servir el teu pla de ChatGPT; s\'apliquen els límits del compte</string>
     <string name="brief_chatgpt_sign_out">Tanca la sessió de ChatGPT</string>
     <string name="brief_chatgpt_sign_out_local">Sessió tancada en aquest dispositiu. No s\'ha confirmat la revocació remota. Desconnecta Twidget als ajustos de ChatGPT per treure-li l\'accés.</string>
-    <string name="brief_openai_api_key">Clau de l\'API d\'OpenAI</string>
+    <string name="brief_openai_api_key">Clau API d’OpenAI</string>
     <string name="brief_openai_api_key_summary">L\'ús de l\'API es factura a part de les subscripcions de ChatGPT</string>
     <string name="brief_chatgpt_connect_title">Connecta ChatGPT</string>
     <string name="brief_chatgpt_connect_message">Inicia la sessió a ChatGPT per fer servir el teu pla per a %1$s i les anàlisis de tuits.</string>
@@ -692,8 +692,8 @@
     <string name="brief_preview_body">La teva última publicació està arribant a més gent. Estàs en ratxa.</string>
     <string name="brief_metric_engagements">Interaccions</string>
     <string name="brief_metric_impressions">Impressions</string>
-    <string name="brief_metric_quote_tweets">Tuits citats</string>
-    <string name="brief_metric_retweets">Retuits</string>
+    <string name="brief_metric_quote_tweets">Citacions</string>
+    <string name="brief_metric_retweets">Republicacions</string>
     <string name="brief_action_review_schedule">Revisar programació</string>
     <string name="brief_action_draft_tweet">Redactar un tuit</string>
     <string name="brief_action_open_tweet">Obrir publicació</string>

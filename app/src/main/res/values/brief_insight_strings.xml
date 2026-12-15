@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">Your %1$s included tweets have %2$s recorded views. These replies and quote tweets are lifetime counts so far, not unique people.</string>
     <string name="brief_pulse_rate">Replies + quotes per 1,000 views</string>
     <string name="brief_insight_replies">Replies</string>
-    <string name="brief_insight_quotes">Quote tweets</string>
+    <string name="brief_insight_quotes">Quotes</string>
     <string name="brief_pattern_title">Your content patterns</string>
     <string name="brief_pattern_body">Your %1$s have a higher median recorded view count than your %2$s of similar age. This is a sample, not proof that format caused the difference.</string>
     <string name="brief_pattern_median">%1$s · median views</string>

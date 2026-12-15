@@ -25,9 +25,7 @@ internal fun TwidgetWidgetSettings.followerDescription(
     val count = if (stats.followersKnown) local.resources.getQuantityString(R.plurals.brief_follower_count,
         com.tjg.twidget.brief.BriefStrings.quantity(stats.followersCount), AppLocales.integer(stats.followersCount, locale))
         else local.getString(R.string.milestone_unknown_followers)
-    val change = if (!showDelta || !stats.followersKnown) null else delta?.let {
-        local.getString(R.string.followers_net_today, TwidgetStore.signedNumber(it, locale))
-    } ?: local.getString(R.string.comparison_pending)
+    val change = followerChangeDescription(local, stats, delta, locale)
     val action = when {
         account == null -> R.string.widget_settings
         tapAction == TwidgetStore.TAP_PROFILE -> R.string.tap_profile
@@ -36,6 +34,14 @@ internal fun TwidgetWidgetSettings.followerDescription(
     }
     return listOfNotNull(account?.let { local.getString(R.string.account_handle, it.trimStart('@')) },
         count, change, local.getString(action)).joinToString(". ")
+}
+
+internal fun TwidgetWidgetSettings.followerChangeDescription(
+    local: Context, stats: ProfileStats, delta: Long?, locale: Locale,
+): String? = when {
+    !showDelta || !stats.followersKnown -> null
+    delta == null -> local.getString(R.string.comparison_pending)
+    else -> local.getString(R.string.followers_net_today, TwidgetStore.signedNumber(delta, locale))
 }
 
 internal fun TwidgetWidgetSettings.followerDeltaText(stats: ProfileStats, delta: Long?, locale: Locale): String? =

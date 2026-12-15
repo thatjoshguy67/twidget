@@ -16,6 +16,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.AnalyticsClient
+import com.tjg.twidget.analytics.latestMeasurements
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.ProfileStats
@@ -28,8 +29,12 @@ import dev.oneuiproject.oneui.R as OneUiIconR
 
 /** Read-only comparison: public profile and original-post analytics, with local history when identity matches. */
 internal class CompareSheet(private val activity: MainActivity) {
-    private data class Result(val profile: ProfileStats, val posts: ComparePostTotals?, val delta: Long?, val analyticsError: Boolean)
+    private data class Result(
+        val profile: ProfileStats, val posts: ComparePostTotals?, val delta: Long?,
+        val state: ComparePostState, val observedAt: Long?,
+    )
     private data class Slot(var handle: String, var loading: Boolean = false, var failed: Boolean = false, var result: Result? = null, var generation: Int = 0)
+    private val cutoff = System.currentTimeMillis() - 7 * 86_400_000L
     private val tracked = (listOf(activity.selectedAccount) + TwidgetStore.accounts(activity)).filter { it.isNotBlank() }.distinctBy { it.lowercase(java.util.Locale.US) }
     private val slots = arrayOf(Slot(activity.selectedAccount), Slot(tracked.firstOrNull { !it.equals(activity.selectedAccount, true) }.orEmpty()))
     private val dialog = BottomSheetDialog(activity)
@@ -104,7 +109,13 @@ internal class CompareSheet(private val activity: MainActivity) {
                 val profile = snapshot?.stats ?: FxTwitterClient.fetchProfile(handle)
                 val analytics = if (profile.isPrivate == true) null else if (snapshot != null) AnalyticsClient.cached(activity, profile.userName)
                     else runCatching { AnalyticsClient.fetchPublic(profile.userName, profile.userId) }.getOrNull()
-                val posts = analytics?.recentPosts?.map { post -> ComparePostCounts(
+                val measured = analytics?.takeIf { it.cachedAt >= cutoff && it.userName.equals(profile.userName, true) }
+                val sample = measured?.recentPosts?.latestMeasurements(measured.cachedAt)
+                    ?.filter { !it.isReply && it.timestamp in cutoff..measured.cachedAt }
+                val state = CompareLogic.postState(profile.isPrivate == true, snapshot != null, measured?.cachedAt,
+                    measured != null && (measured.isSampled || measured.postsAnalyzed > sample.orEmpty().size ||
+                        sample.orEmpty().any { !it.viewsKnown || !it.interactionsKnown }))
+                val posts = sample?.map { post -> ComparePostCounts(
                     post.likes.takeIf { post.likesKnown }, post.reposts.takeIf { post.repostsKnown },
                     post.replies.takeIf { post.repliesKnown }, post.quotes.takeIf { post.quotesKnown },
                     post.views.takeIf { post.viewsKnown },
@@ -112,7 +123,7 @@ internal class CompareSheet(private val activity: MainActivity) {
                 val history = if (profile.userId.isNotBlank() && snapshot != null && snapshot.stats.userId == profile.userId) snapshot.history
                     .filter { !it.estimated && it.followersKnown }.map { CompareHistoryPoint(it.timestamp, it.followers) } else emptyList()
                 val delta = CompareLogic.weeklyDelta(profile.followersCount.takeIf { profile.followersKnown }, history, profile.syncedAt)
-                Result(profile, posts?.let(CompareLogic::totals), delta, analytics == null)
+                Result(profile, posts?.let(CompareLogic::totals), delta, state, measured?.cachedAt)
             }.getOrNull()
             finish(result)
         }
@@ -200,9 +211,27 @@ internal class CompareSheet(private val activity: MainActivity) {
         }, LinearLayout.LayoutParams(dp(16), dp(16)))
         button.addView(handle, LinearLayout.LayoutParams(-1, -2))
         column.addView(button, LinearLayout.LayoutParams(-1, -2))
-        val message = when { slot.loading -> R.string.compare_loading; slot.failed -> R.string.compare_load_error; slot.result?.analyticsError == true -> R.string.compare_analytics_error; else -> null }
-        message?.let { column.addView(text(activity.getString(it), 11f, secondary = true).apply { gravity = Gravity.CENTER }) }
-        if (slot.failed || slot.result?.analyticsError == true) column.addView(text(activity.getString(R.string.compare_retry), 12f, true).apply {
+        fun note(message: String) {
+            column.addView(text(message, 11f, secondary = true).apply { gravity = Gravity.CENTER })
+        }
+        val result = slot.result
+        profile?.syncedAt?.takeIf { it > 0 }?.let {
+            note(activity.getString(R.string.compare_profile_time, AppLocales.formatDate(it, "MMMdjm")))
+        }
+        result?.observedAt?.let {
+            note(activity.getString(R.string.compare_posts_time, AppLocales.formatDate(it, "MMMdjm")))
+        }
+        val message = when {
+            slot.loading -> R.string.compare_loading
+            slot.failed -> R.string.compare_load_error
+            result?.state == ComparePostState.PRIVATE -> R.string.private_account_notice
+            result?.state == ComparePostState.WAITING -> R.string.compare_waiting
+            result?.state == ComparePostState.FAILED -> R.string.compare_analytics_error
+            result?.state == ComparePostState.SAMPLED -> R.string.compare_sampled
+            else -> null
+        }
+        message?.let { note(activity.getString(it)) }
+        if (slot.failed || result?.state == ComparePostState.FAILED) column.addView(text(activity.getString(R.string.compare_retry), 12f, true).apply {
             setTextColor(activity.getColor(R.color.compare_followers_color)); minimumHeight = dp(40); gravity = Gravity.CENTER; setOnClickListener { load(index) }
         })
         return column
@@ -225,7 +254,13 @@ internal class CompareSheet(private val activity: MainActivity) {
         card.addView(heading)
         fun format(value: Number?) = if (isRate) percent(value?.toDouble()) else count(value?.toLong())
         val tiedDisplay = left != null && right != null && left != right && format(left) == format(right)
-        val emphasis = if (tiedDisplay && isRate) CompareEmphasis.BOTH else CompareLogic.emphasis(left?.toDouble(), right?.toDouble())
+        val followers = title == R.string.compare_followers
+        fun observation(slot: Slot): Long? = slot.result?.let { result ->
+            if (followers) result.profile.syncedAt else result.observedAt.takeIf { result.state == ComparePostState.READY }
+        }
+        val comparable = CompareLogic.comparable(observation(slots[0]), observation(slots[1]), System.currentTimeMillis())
+        val emphasis = if (!comparable || (tiedDisplay && isRate)) CompareEmphasis.BOTH
+            else CompareLogic.emphasis(left?.toDouble(), right?.toDouble())
         val values = row()
         listOf(left, right).forEachIndexed { index, value ->
             val strong = when (emphasis) { CompareEmphasis.BOTH -> true; CompareEmphasis.LEFT -> index == 0; CompareEmphasis.RIGHT -> index == 1; CompareEmphasis.NEITHER -> false }
@@ -235,7 +270,7 @@ internal class CompareSheet(private val activity: MainActivity) {
             val delta = if (index == 0) leftDelta else rightDelta
             if (delta != null) column.addView(text(activity.getString(R.string.compare_weekly_delta, CompareLogic.signed(delta, locale)), 12f).apply {
                 setTextColor(activity.getColor(when (CompareLogic.tone(delta)) {
-                    DeltaTone.POSITIVE -> R.color.compare_positive_color; DeltaTone.NEGATIVE -> R.color.compare_negative_color; DeltaTone.NEUTRAL -> R.color.oneui_text_secondary
+                    DeltaTone.POSITIVE -> R.color.dashboard_count_delta; DeltaTone.NEGATIVE -> R.color.metric_red; DeltaTone.NEUTRAL -> R.color.oneui_text_secondary
                 }))
             })
             column.contentDescription = activity.getString(R.string.compare_metric_description, activity.getString(title), slots[index].handle.ifBlank { activity.getString(R.string.compare_choose) }, display) +

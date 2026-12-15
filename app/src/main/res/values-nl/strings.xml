@@ -652,7 +652,7 @@
     <string name="brief_chatgpt_plan_summary">Gebruik je ChatGPT-abonnement; accountlimieten zijn van toepassing</string>
     <string name="brief_chatgpt_sign_out">Afmelden bij ChatGPT</string>
     <string name="brief_chatgpt_sign_out_local">Lokaal afgemeld. Intrekken bij de provider is niet bevestigd. Koppel Twidget los in de ChatGPT-instellingen om de toegang te verwijderen.</string>
-    <string name="brief_openai_api_key">OpenAI-API-sleutel</string>
+    <string name="brief_openai_api_key">OpenAI API-sleutel</string>
     <string name="brief_openai_api_key_summary">API-gebruik wordt apart van ChatGPT-abonnementen gefactureerd</string>
     <string name="brief_chatgpt_connect_title">ChatGPT verbinden</string>
     <string name="brief_chatgpt_connect_message">Meld je aan bij ChatGPT om je abonnement te gebruiken voor %1$s en tweetanalyses.</string>
@@ -685,8 +685,8 @@
     <string name="brief_preview_body">Je laatste bericht bereikt meer mensen. Je bent lekker bezig.</string>
     <string name="brief_metric_engagements">Interacties</string>
     <string name="brief_metric_impressions">Weergaven</string>
-    <string name="brief_metric_quote_tweets">Citaattweets</string>
-    <string name="brief_metric_retweets">Retweets</string>
+    <string name="brief_metric_quote_tweets">Citaten</string>
+    <string name="brief_metric_retweets">Reposts</string>
     <string name="brief_action_review_schedule">Planning bekijken</string>
     <string name="brief_action_draft_tweet">Tweet opstellen</string>
     <string name="brief_action_open_tweet">Bericht openen</string>

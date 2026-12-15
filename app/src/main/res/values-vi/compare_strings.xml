@@ -23,4 +23,8 @@
     <string name="compare_footnote">7 ngày gần nhất của các bài đăng gốc đã ghi nhận; tổng số là số
         liệu tích lũy đến hiện tại và có thể là mẫu.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Hồ sơ · %1$s</string>
+    <string name="compare_posts_time">Bài đăng · %1$s</string>
+    <string name="compare_waiting">Đồng bộ bài đăng trên bảng tổng quan trước.</string>
+    <string name="compare_sampled">Mẫu chưa đầy đủ</string>
 </resources>

@@ -68,7 +68,15 @@
     <string name="review_views_rank_context">Vergeleken met maximaal tien recente tweets uit de afgelopen 30 dagen die aan de criteria voldoen. Originele tweets en reacties hebben elk hun eigen ranglijst. Gelijke aantallen weergaven delen een positie.</string>
     <string name="review_performance_ranking">Ranglijst op prestaties</string>
     <string name="review_rank_only_post">Dit is momenteel de enige beschikbare tweet van de afgelopen 30 dagen die aan de criteria voldoet.</string>
-    <string name="review_rank_comparison">Gerangschikt op gemeten weergaven naast %1$d andere recente tweets uit de afgelopen 30 dagen. Gelijke aantallen delen een positie.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="one">Op weergaven vergeleken met %1$d andere tweet uit de afgelopen 30 dagen. Gelijke aantallen delen een positie.</item>
+        <item quantity="other">Op weergaven vergeleken met %1$d andere tweets uit de afgelopen 30 dagen. Gelijke aantallen delen een positie.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="one">Op weergaven vergeleken met %1$d andere reactie uit de afgelopen 30 dagen. Gelijke aantallen delen een positie.</item>
+        <item quantity="other">Op weergaven vergeleken met %1$d andere reacties uit de afgelopen 30 dagen. Gelijke aantallen delen een positie.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Er is maar één geschikte reactie in de afgelopen 30 dagen.</string>
     <string name="review_preview_rank">Nummer %1$d/%2$d op weergaven.</string>
     <string name="review_type_post">Bericht</string>
     <string name="review_type_thread">Draadje</string>

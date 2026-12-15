@@ -13,7 +13,7 @@
     <string name="compare_analytics_error">Beitragsstatistiken nicht verfügbar.</string>
     <string name="compare_retry">Erneut versuchen</string>
     <string name="compare_followers">Follower</string>
-    <string name="compare_engagement">Interaktionsrate</string>
+    <string name="compare_engagement">Engagement-Rate</string>
     <string name="compare_likes">Gefällt mir</string>
     <string name="compare_reposts">Reposts</string>
     <string name="compare_views">Aufrufe</string>
@@ -22,4 +22,8 @@
     <string name="compare_metric_description">%1$s, %2$s: %3$s</string>
     <string name="compare_footnote">Letzte 7 Tage beobachteter Originalbeiträge; Gesamtzahlen sind bisherige Werte und können auf einer Stichprobe beruhen.</string>
     <string name="compare_missing">—</string>
+    <string name="compare_profile_time">Profil · %1$s</string>
+    <string name="compare_posts_time">Beiträge · %1$s</string>
+    <string name="compare_waiting">Synchronisiere zuerst die Beiträge im Dashboard.</string>
+    <string name="compare_sampled">Teilstichprobe</string>
 </resources>

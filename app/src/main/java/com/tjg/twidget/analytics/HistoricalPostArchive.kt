@@ -24,10 +24,10 @@ internal object HistoricalPostArchive {
         val history = parse(root, account, userId)
         val current = weekly.recentPosts + weekly.recentReplies
         val recentArchive = history.filter { it.timestamp in (checkedAt - 7 * 86_400_000L)..checkedAt }
-        val additional = recentArchive.filter { archived -> current.none { it.url == archived.url } }
-        val updated = if (additional.isEmpty()) weekly else {
-            val recent = (current + additional).filter { it.timestamp in (checkedAt - 7 * 86_400_000L)..checkedAt }
-                .distinctBy { it.url }.sortedByDescending { it.timestamp }
+        val combined = (current + recentArchive).latestMeasurements(weekly.cachedAt)
+        val updated = if (combined == current) weekly else {
+            val recent = combined.filter { it.timestamp in (checkedAt - 7 * 86_400_000L)..checkedAt }
+                .sortedByDescending { it.timestamp }
             AnalyticsClient.analyticsFromPosts(account, weekly.followers, recent.size, true,
                 recent.filterNot { it.isReply }, recent, maxOf(weekly.cachedAt, root.optLong("updatedAt")))
                 .copy(banger = weekly.banger, bangerComplete = weekly.bangerComplete, bangerPostsScanned = weekly.bangerPostsScanned)
@@ -39,7 +39,7 @@ internal object HistoricalPostArchive {
     fun forStats(weekly: PostAnalytics?): PostAnalytics? {
         if (weekly == null || weekly.historicalPosts.isEmpty()) return weekly
         val posts = (weekly.recentPosts + weekly.recentReplies + weekly.historicalPosts)
-            .distinctBy(PostSummary::url).sortedByDescending(PostSummary::timestamp)
+            .latestMeasurements(weekly.cachedAt).sortedByDescending(PostSummary::timestamp)
         return AnalyticsClient.analyticsFromPosts(weekly.userName, weekly.followers, posts.size, true,
             posts.filterNot(PostSummary::isReply), bestCandidates = posts, cachedAt = weekly.cachedAt)
             .copy(historicalPosts = weekly.historicalPosts, recentPosts = posts.filterNot(PostSummary::isReply),
@@ -70,6 +70,6 @@ internal object HistoricalPostArchive {
         }.map { post -> post.copy(authorUserName = post.authorUserName.ifBlank { account },
             observedAt = post.observedAt.takeIf { it > 0 } ?: observedAt) }
             .filter { it.authorUserName.equals(account, true) && PostAgeComparison.valid(it) && it.timestamp in 1..it.observedAt }
-            .distinctBy(PostSummary::url).sortedByDescending(PostSummary::timestamp).take(2000)
+            .latestMeasurements(observedAt).sortedByDescending(PostSummary::timestamp).take(2000)
     }
 }

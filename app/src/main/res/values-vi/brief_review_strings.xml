@@ -40,7 +40,7 @@
         thống kê bên dưới mới là dữ liệu thực tế được ghi nhận.</string>
     <string name="review_observed_at">Ghi nhận lúc %1$s</string>
     <string name="review_reply">Phản hồi</string>
-    <string name="review_replies">Các phản hồi</string>
+    <string name="review_replies">Phản hồi</string>
     <string name="review_error_cloud_key">Hãy kết nối nhà cung cấp đám mây để tạo bản đánh giá này.
         Bản tóm tắt chính của bạn vẫn có thể chạy cục bộ.</string>
     <string name="review_error_cloud">Không thể hoàn tất bản đánh giá. Vui lòng thử lại.</string>
@@ -108,8 +108,13 @@
     <string name="review_performance_ranking">Xếp hạng hiệu suất</string>
     <string name="review_rank_only_post">Đây là tweet đủ điều kiện duy nhất trong 30 ngày qua
         hiện có.</string>
-    <string name="review_rank_comparison">Xếp hạng theo lượt xem đã ghi nhận so với %1$d tweet
-        gần đây khác trong 30 ngày qua. Các tweet bằng nhau sẽ đồng hạng.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="other">So sánh lượt xem với %1$d tweet khác trong 30 ngày qua. Các mục bằng điểm có cùng thứ hạng.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="other">So sánh lượt xem với %1$d phản hồi khác trong 30 ngày qua. Các mục bằng điểm có cùng thứ hạng.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Chỉ có một phản hồi đủ điều kiện trong 30 ngày qua.</string>
     <string name="review_preview_rank">Xếp hạng %1$d/%2$d theo lượt xem.</string>
     <string name="review_type_post">Bài đăng</string>
     <string name="review_type_thread">Chuỗi bài</string>

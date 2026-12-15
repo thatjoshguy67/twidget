@@ -43,7 +43,7 @@ object InteractionStore {
         synchronized(TwidgetStore) { AccountPreferences.open(context, PREFS).edit().remove(key(username)).apply() }
     }
     fun recordAnalytics(context: Context, username: String, analytics: PostAnalytics) {
-        val posts = (analytics.recentPosts + analytics.recentReplies + analytics.historicalPosts).distinctBy { it.url }.mapNotNull { post ->
+        val posts = (analytics.recentPosts + analytics.recentReplies + analytics.historicalPosts).latestMeasurements(analytics.cachedAt).mapNotNull { post ->
             val id = Regex("/status/([0-9]+)").find(post.url)?.groupValues?.get(1) ?: return@mapNotNull null
             if (post.timestamp <= 0L) return@mapNotNull null
             InteractionPost(id, post.timestamp, post.observedAt.takeIf { it > 0 } ?: analytics.cachedAt, post.isReply, InteractionCounts(

@@ -2,7 +2,7 @@
     <string name="dashboard_activity_week">Activité cette semaine</string>
     <string name="dashboard_best_streak">Meilleure série</string>
     <string name="dashboard_net_posts">Publications nettes</string>
-    <string name="dashboard_likes">Mentions J’aime</string>
+    <string name="dashboard_likes">J’aime</string>
     <string name="dashboard_replies">Réponses</string>
     <string name="dashboard_reposts">Republications et citations</string>
     <string name="dashboard_median">Médiane</string>

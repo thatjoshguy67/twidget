@@ -19,7 +19,7 @@
     <string name="milestone_metric_followers_summary">Sigue el progreso hacia tu meta de seguidores</string>
     <string name="milestone_metric_verified">Seguidores verificados</string>
     <string name="milestone_metric_verified_summary">Atrae seguidores verificados e impulsa tus impresiones</string>
-    <string name="milestone_metric_engagement">Interacción</string>
+    <string name="milestone_metric_engagement">Tasa de interacción</string>
     <string name="milestone_metric_engagement_summary">Haz seguimiento de tu tasa de interacción y alcanza tu porcentaje meta</string>
     <string name="milestone_metric_impressions">Impresiones de X · 7 días</string>
     <string name="milestone_metric_impressions_summary">Importa X Analytics para ver las impresiones de los últimos 7 días.</string>

@@ -10,7 +10,17 @@
     <string name="settings_outline_effects">Efectos de contorno</string>
     <string name="review_views_rank_context">Comparado con hasta diez de tus tuits aptos más recientes de los últimos 30 días. Los tuits originales y las respuestas se clasifican por separado. Los mismos totales de visualizaciones comparten posición.</string>
     <string name="review_views_rank">%1$d/%2$d</string>
-    <string name="review_rank_comparison">Clasificado por visualizaciones registradas frente a otros %1$d tuits recientes de los últimos 30 días. Los empates comparten posición.</string>
+    <plurals name="review_rank_comparison">
+        <item quantity="one">Comparación por visualizaciones con %1$d tuit más de los últimos 30 días. Los empates comparten posición.</item>
+        <item quantity="many">Comparación por visualizaciones con %1$d tuits más de los últimos 30 días. Los empates comparten posición.</item>
+        <item quantity="other">Comparación por visualizaciones con %1$d tuits más de los últimos 30 días. Los empates comparten posición.</item>
+    </plurals>
+    <plurals name="review_rank_replies">
+        <item quantity="one">Comparación por visualizaciones con %1$d respuesta más de los últimos 30 días. Los empates comparten posición.</item>
+        <item quantity="many">Comparación por visualizaciones con %1$d respuestas más de los últimos 30 días. Los empates comparten posición.</item>
+        <item quantity="other">Comparación por visualizaciones con %1$d respuestas más de los últimos 30 días. Los empates comparten posición.</item>
+    </plurals>
+    <string name="review_rank_only_reply">Solo hay una respuesta válida de los últimos 30 días.</string>
     <string name="review_rank_only_post">Este es el único tuit apto de los últimos 30 días disponible actualmente.</string>
     <string name="review_preview_rank">Puesto %1$d/%2$d por visualizaciones.</string>
     <string name="app_icon_dark">Oscuro</string>

@@ -24,3 +24,9 @@ test('a breakout reply wins while an unseen reply cannot be worst or satisfy ori
   assert.equal(weeklyWinners([ordinary], [ordinary, unseen], now).worst, null);
   assert.ok(bangerScore(breakout) > bangerScore(ordinary));
 });
+
+test('a missing counter cannot win or supply the second mature original', () => {
+  const observed = { engagements: 0, ts: now - 2 * 86400000 };
+  const missing = { ...observed, likesKnown: false, engagements: 20 };
+  assert.deepEqual(weeklyWinners([observed, missing], [observed, missing], now), { best: observed, worst: null });
+});

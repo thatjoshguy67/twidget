@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">Tus %1$s tuits incluidos tienen %2$s visualizaciones registradas. Las respuestas y citas son totales acumulados hasta ahora, no personas únicas.</string>
     <string name="brief_pulse_rate">Respuestas + citas por cada 1.000 visualizaciones</string>
     <string name="brief_insight_replies">Respuestas</string>
-    <string name="brief_insight_quotes">Tuits citados</string>
+    <string name="brief_insight_quotes">Citas</string>
     <string name="brief_pattern_title">Tus patrones de contenido</string>
     <string name="brief_pattern_body">Tus tuits de tipo %1$s tienen una mediana de visualizaciones registradas mayor que los de tipo %2$s con una antigüedad similar. Es una muestra, no una prueba de que el formato cause la diferencia.</string>
     <string name="brief_pattern_median">%1$s · mediana de visualizaciones</string>

@@ -41,6 +41,13 @@ class LocalisationResourcesTest {
     }
     @Test fun sharedFeatureNamesAgreeAcrossEntryPoints() {
         val groups = listOf(
+            listOf("interaction_likes", "likes", "compare_likes", "dashboard_likes", "media_likes"),
+            listOf("interaction_replies", "review_replies", "brief_insight_replies", "dashboard_replies"),
+            listOf("interaction_quotes", "brief_insight_quotes", "brief_metric_quote_tweets"),
+            listOf("interaction_reposts", "compare_reposts", "brief_metric_retweets"),
+            listOf("engagement_rate", "compare_engagement", "milestone_metric_engagement"),
+            listOf("brief_setup_chatgpt", "brief_cloud_service_chatgpt"),
+            listOf("brief_setup_openai", "brief_openai_api_key"),
             listOf("brief_title", "onboarding_ai_brief", "brief_summary_title_default"),
             listOf("review_title", "onboarding_ai_review"),
             listOf("top_followers", "top_followers_results_title", "top_followers_browser_title", "brief_content_top_followers"),

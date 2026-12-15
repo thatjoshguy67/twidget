@@ -37,4 +37,16 @@ class CompareLogicTest {
         assertEquals(0.1, totals.engagementRate!!, 0.00001)
         assertNull(totals.views)
     }
+
+    @Test fun compareDistinguishesUnavailableSourcesAndMismatchedDates() {
+        assertEquals(ComparePostState.PRIVATE, CompareLogic.postState(true, false, null, false))
+        assertEquals(ComparePostState.WAITING, CompareLogic.postState(false, true, null, false))
+        assertEquals(ComparePostState.FAILED, CompareLogic.postState(false, false, null, false))
+        assertEquals(ComparePostState.SAMPLED, CompareLogic.postState(false, false, 42, true))
+        val day = 86_400_000L
+        val zone = java.time.ZoneOffset.UTC
+        assertEquals(false, CompareLogic.comparable(day - 1, day + 1, day + 5, zone))
+        assertEquals(true, CompareLogic.comparable(day, day + 1, day + 5, zone))
+        assertEquals(false, CompareLogic.comparable(null, day + 1, day + 5, zone))
+    }
 }

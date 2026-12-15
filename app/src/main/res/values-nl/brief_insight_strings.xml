@@ -4,7 +4,7 @@
     <string name="brief_pulse_body">De %1$s opgenomen tweets hebben %2$s gemeten weergaven. Reacties en citaattweets zijn totalen tot nu toe en tellen geen unieke personen.</string>
     <string name="brief_pulse_rate">Reacties + citaattweets per 1.000 weergaven</string>
     <string name="brief_insight_replies">Reacties</string>
-    <string name="brief_insight_quotes">Citaattweets</string>
+    <string name="brief_insight_quotes">Citaten</string>
     <string name="brief_pattern_title">Patronen in je tweets</string>
     <string name="brief_pattern_body">Je %1$s hebben een hoger mediaan aantal weergaven dan je %2$s die ongeveer even lang online staan. Deze steekproef toont geen oorzakelijk verband met het formaat aan.</string>
     <string name="brief_pattern_median">%1$s · mediane weergaven</string>

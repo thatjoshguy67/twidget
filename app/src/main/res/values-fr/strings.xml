@@ -22,7 +22,7 @@
     <string name="followers">Abonnés</string>
     <string name="following">Abonnements</string>
     <string name="posts">Posts</string>
-    <string name="likes">J\'aime</string>
+    <string name="likes">J’aime</string>
     <string name="verified">Certifié</string>
     <string name="not_verified">Non certifié</string>
     <string name="private_profile">Privé</string>
@@ -144,7 +144,7 @@
     <string name="estimated_notice_title">À propos des estimations</string>
     <string name="estimated_notice">Les barres estompées sont des estimations. Les barres pleines sont des données enregistrées.</string>
     <string name="estimated_notice_dismiss">OK</string>
-    <string name="media_likes">J\'aime</string>
+    <string name="media_likes">J’aime</string>
     <string name="open_settings">Ouvrir les paramètres</string>
     <string name="refresh_stats">Actualiser les statistiques</string>
     <string name="profile_username">Nom d\'utilisateur du profil</string>
@@ -660,7 +660,7 @@
     <string name="brief_chatgpt_plan_summary">Utilise ton forfait ChatGPT ; les limites du compte s\'appliquent</string>
     <string name="brief_chatgpt_sign_out">Se déconnecter de ChatGPT</string>
     <string name="brief_chatgpt_sign_out_local">Déconnexion locale. La révocation à distance n\'a pas été confirmée. Déconnecte Twidget dans les réglages ChatGPT pour retirer son accès.</string>
-    <string name="brief_openai_api_key">Clé d\'API OpenAI</string>
+    <string name="brief_openai_api_key">Clé API OpenAI</string>
     <string name="brief_openai_api_key_summary">L\'utilisation de l\'API est facturée séparément des abonnements ChatGPT</string>
     <string name="brief_chatgpt_connect_title">Connecter ChatGPT</string>
     <string name="brief_chatgpt_connect_message">Connecte-toi à ChatGPT pour utiliser ton forfait pour %1$s et les analyses de tweets.</string>
@@ -697,7 +697,7 @@
     <string name="brief_metric_engagements">Engagements</string>
     <string name="brief_metric_impressions">Impressions</string>
     <string name="brief_metric_quote_tweets">Citations</string>
-    <string name="brief_metric_retweets">Retweets</string>
+    <string name="brief_metric_retweets">Reposts</string>
     <string name="brief_action_review_schedule">Voir les tweets programmés</string>
     <string name="brief_action_draft_tweet">Rédiger un tweet</string>
     <string name="brief_action_open_tweet">Ouvrir le post</string>

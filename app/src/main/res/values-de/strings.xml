@@ -22,7 +22,7 @@
     <string name="followers">Follower</string>
     <string name="following">Folge ich</string>
     <string name="posts">Posts</string>
-    <string name="likes">Likes</string>
+    <string name="likes">Gefällt mir</string>
     <string name="verified">Verifiziert</string>
     <string name="not_verified">Nicht verifiziert</string>
     <string name="private_profile">Privat</string>
@@ -143,7 +143,7 @@
     <string name="estimated_notice_title">Schätzungen im Diagramm</string>
     <string name="estimated_notice">Ausgegraute Balken sind Schätzungen. Ausgefüllte Balken zeigen erfasste Daten.</string>
     <string name="estimated_notice_dismiss">Verstanden</string>
-    <string name="media_likes">Likes</string>
+    <string name="media_likes">Gefällt mir</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="refresh_stats">Daten aktualisieren</string>
     <string name="profile_username">Benutzername</string>
@@ -651,7 +651,7 @@
     <string name="brief_cloud_privacy_summary">Bei Cloud-Generierung werden Brief-Daten an deinen ausgewählten Anbieter gesendet. Wähle Lokal für die Erstellung auf diesem Gerät. Tweet-Reviews benötigen einen Cloud-Anbieter.</string>
     <string name="brief_cloud_key_summary">Melde dich an oder füge einen API-Schlüssel für deinen Cloud-Anbieter hinzu. Zugangsdaten werden auf diesem Gerät verschlüsselt.</string>
     <string name="brief_cloud_key_configured">Konfiguriert und verschlüsselt</string>
-    <string name="brief_cloud_service_chatgpt">ChatGPT-Abo</string>
+    <string name="brief_cloud_service_chatgpt">ChatGPT-Abonnement</string>
     <string name="brief_cloud_service_openai">OpenAI-API</string>
     <string name="brief_cloud_service_gemini">Gemini-API</string>
     <string name="brief_chatgpt_account">ChatGPT · %1$s</string>
@@ -660,7 +660,7 @@
     <string name="brief_chatgpt_plan_summary">Nutze deinen ChatGPT-Tarif; es gelten die Kontolimits</string>
     <string name="brief_chatgpt_sign_out">Von ChatGPT abmelden</string>
     <string name="brief_chatgpt_sign_out_local">Lokal abgemeldet. Die Sperre beim Anbieter wurde nicht bestätigt. Trenne Twidget in den ChatGPT-Einstellungen, um den Zugriff zu entfernen.</string>
-    <string name="brief_openai_api_key">OpenAI-API-Key</string>
+    <string name="brief_openai_api_key">OpenAI-API-Schlüssel</string>
     <string name="brief_openai_api_key_summary">Die API-Nutzung wird getrennt vom ChatGPT-Abo abgerechnet</string>
     <string name="brief_chatgpt_connect_title">ChatGPT verbinden</string>
     <string name="brief_chatgpt_connect_message">Melde dich bei ChatGPT an, um deinen Tarif für %1$s und Tweet-Reviews zu nutzen.</string>
@@ -696,8 +696,8 @@
     <string name="brief_preview_body">Dein letzter Post bekommt immer mehr Reichweite. Du bist auf einem guten Weg.</string>
     <string name="brief_metric_engagements">Engagements</string>
     <string name="brief_metric_impressions">Aufrufe</string>
-    <string name="brief_metric_quote_tweets">Zitat-Tweets</string>
-    <string name="brief_metric_retweets">Retweets</string>
+    <string name="brief_metric_quote_tweets">Zitate</string>
+    <string name="brief_metric_retweets">Reposts</string>
     <string name="brief_action_review_schedule">Zeitplan prüfen</string>
     <string name="brief_action_draft_tweet">Tweet entwerfen</string>
     <string name="brief_action_open_tweet">Post öffnen</string>

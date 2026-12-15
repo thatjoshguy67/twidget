@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.tjg.twidget.R
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.seriesGradientEnd
 
 /** Existing Brief shells and dashboard charts, with one visual takeaway per insight. */
 internal object BriefInsightViews {
@@ -88,8 +89,13 @@ internal object BriefInsightViews {
                 }
                 val maximum = card.chartPoints.mapNotNull { it.value }.maxOrNull() ?: 0
                 card.chartPoints.forEachIndexed { index, point ->
-                    val accent = context.getColor(R.color.oneui_accent)
-                    val color = if (index == 0) accent else androidx.core.graphics.ColorUtils.blendARGB(accent, context.getColor(R.color.oneui_text_secondary), .35f)
+                    val color = when {
+                        card.type == BriefCardType.CONVERSATION_PULSE ->
+                            context.getColor(if (index == 0) R.color.interaction_replies_color else R.color.interaction_quotes_color)
+                        index == 0 -> context.getColor(R.color.compare_views_color)
+                        else -> androidx.core.graphics.ColorUtils.blendARGB(
+                            context.getColor(R.color.compare_views_color), context.getColor(R.color.oneui_text_secondary), .35f)
+                    }
                     addView(LinearLayout(context).apply {
                         gravity = Gravity.CENTER_VERTICAL
                         addView(BriefReviewViews.text(context, point.label, 14f), LinearLayout.LayoutParams(0, -2, 1f))
@@ -128,7 +134,7 @@ private class InsightBar(context: Context, private val fraction: Float, private 
         val length = (w * fraction).coerceAtLeast(1f)
         val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
         fill = android.graphics.LinearGradient(if (rtl) w.toFloat() else 0f, 0f,
-            if (rtl) w - length else length, 0f, color, 0xff85a3de.toInt(), android.graphics.Shader.TileMode.CLAMP)
+            if (rtl) w - length else length, 0f, color, context.seriesGradientEnd(color), android.graphics.Shader.TileMode.CLAMP)
     }
     override fun onDraw(canvas: Canvas) {
         val radius = height / 2f
@@ -150,7 +156,8 @@ private class InsightBar(context: Context, private val fraction: Float, private 
 private class BriefTrendView(context: Context, private val points: List<BriefChartPoint>, private val splitWeeks: Boolean = false) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val density = resources.displayMetrics.density
-    private val accent = context.getColor(R.color.oneui_accent)
+    private val accent = context.getColor(R.color.twidget_blue)
+    private val gradientEnd = context.seriesGradientEnd(accent)
     private val secondary = context.getColor(R.color.oneui_text_secondary)
     private val strings = BriefStrings.from(context)
     init {
@@ -170,7 +177,7 @@ private class BriefTrendView(context: Context, private val points: List<BriefCha
         paint.alpha = 255
         paint.color = context.getColor(R.color.oneui_divider); paint.strokeWidth = density
         canvas.drawLine(left, bottom, right, bottom, paint)
-        val gradient = android.graphics.LinearGradient(left, top, right, bottom, accent, 0xff85a3de.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        val gradient = android.graphics.LinearGradient(left, top, right, bottom, accent, gradientEnd, android.graphics.Shader.TileMode.CLAMP)
         points.forEachIndexed { index, point ->
             point.value?.let { value ->
                 val previousWeek = splitWeeks && index <= middle
@@ -203,7 +210,8 @@ private class BriefDailyActivityView(context: Context, private val points: List<
     private val rect = RectF()
     private val density = resources.displayMetrics.density
     private val strings = BriefStrings.from(context)
-    private val accent = context.getColor(R.color.oneui_accent)
+    private val accent = context.getColor(R.color.interaction_original_color)
+    private val gradientEnd = context.seriesGradientEnd(accent)
     private val secondary = context.getColor(R.color.oneui_text_secondary)
     init {
         contentDescription = points.joinToString(". ") { "${it.label}: ${it.value?.let(strings::number) ?: "—"}" }
@@ -230,7 +238,8 @@ private class BriefDailyActivityView(context: Context, private val points: List<
             val y = baseline - (baseline - top) * BriefInsightChartPolicy.fraction(value ?: 0L, maximum)
             if (value != null && value > 0L) {
                 rect.set(center - barWidth / 2, y, center + barWidth / 2, baseline)
-                paint.shader = android.graphics.LinearGradient(0f, y, 0f, baseline, accent, 0xff85a3de.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                paint.alpha = 255
+                paint.shader = android.graphics.LinearGradient(0f, y, 0f, baseline, accent, gradientEnd, android.graphics.Shader.TileMode.CLAMP)
                 canvas.drawRoundRect(rect, barWidth / 2, barWidth / 2, paint)
                 paint.shader = null
                 paint.color = context.getColor(R.color.oneui_text_primary)

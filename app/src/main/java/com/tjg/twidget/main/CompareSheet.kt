@@ -23,6 +23,7 @@ import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.providers.FxTwitterClient
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.metricLabelColor
 import dev.oneuiproject.oneui.R as OneUiIconR
 
 /** Read-only comparison: public profile and original-post analytics, with local history when identity matches. */
@@ -157,7 +158,7 @@ internal class CompareSheet(private val activity: MainActivity) {
         content.addView(accounts, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         val left = slots[0].result
         val right = slots[1].result
-        metricCard(R.string.compare_followers, OneUiIconR.drawable.ic_oui_samsung_account, R.color.compare_followers_color,
+        metricCard(R.string.compare_followers, OneUiIconR.drawable.ic_oui_samsung_account, R.color.twidget_blue,
             left?.profile?.takeIf { it.followersKnown }?.followersCount, right?.profile?.takeIf { it.followersKnown }?.followersCount,
             left?.delta, right?.delta)
         metricCard(R.string.compare_engagement, OneUiIconR.drawable.ic_oui_equalizer_2, R.color.compare_engagement_color,
@@ -218,7 +219,9 @@ internal class CompareSheet(private val activity: MainActivity) {
             imageTintList = android.content.res.ColorStateList.valueOf(activity.getColor(color))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
-        heading.addView(text(activity.getString(title), 14f, true).apply { setTextColor(activity.getColor(color)) })
+        heading.addView(text(activity.getString(title), 14f, true).apply {
+            setTextColor(activity.metricLabelColor(activity.getColor(color)))
+        })
         card.addView(heading)
         fun format(value: Number?) = if (isRate) percent(value?.toDouble()) else count(value?.toLong())
         val tiedDisplay = left != null && right != null && left != right && format(left) == format(right)

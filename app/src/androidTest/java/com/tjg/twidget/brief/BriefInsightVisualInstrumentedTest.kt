@@ -2,11 +2,13 @@ package com.tjg.twidget.brief
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.tjg.twidget.R
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +42,22 @@ class BriefInsightVisualInstrumentedTest {
                 val bitmap = Bitmap.createBitmap(width, view.height, Bitmap.Config.ARGB_8888)
                 view.draw(Canvas(bitmap))
                 if (widthDp == 392) {
+                    val accents = when (card.type) {
+                        BriefCardType.CONVERSATION_PULSE -> listOf(R.color.interaction_replies_color, R.color.interaction_quotes_color)
+                        BriefCardType.CONTENT_PATTERN, BriefCardType.TOPIC_SPOTLIGHT -> listOf(R.color.compare_views_color)
+                        BriefCardType.WEEKLY_RECAP -> listOf(R.color.interaction_original_color)
+                        else -> emptyList()
+                    }
+                    val pixels = IntArray(width * view.height)
+                    bitmap.getPixels(pixels, 0, width, 0, 0, width, view.height)
+                    for (id in accents) {
+                        val accent = context.getColor(id)
+                        assertTrue("${card.type} missing ${context.resources.getResourceEntryName(id)}", pixels.any {
+                            kotlin.math.abs(Color.red(it) - Color.red(accent)) <= 6 &&
+                                kotlin.math.abs(Color.green(it) - Color.green(accent)) <= 6 &&
+                                kotlin.math.abs(Color.blue(it) - Color.blue(accent)) <= 6
+                        })
+                    }
                     val directory = java.io.File(context.cacheDir, "brief-insight-previews").apply { mkdirs() }
                     java.io.File(directory, "${card.type.name}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }

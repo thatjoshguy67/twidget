@@ -15,6 +15,7 @@ import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.seriesGradientEnd
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -86,7 +87,7 @@ internal object DashboardStatContext {
         when (card) {
             DashboardCardType.FOLLOWER_RATIO, DashboardCardType.AUDIENCE_BALANCE -> {
                 val maximum = maxOf(stats.followersCount, stats.followingsCount, 1L)
-                fun comparison(label: String, known: Boolean, amount: Long) {
+                fun comparison(label: String, known: Boolean, amount: Long, color: Int) {
                     descriptions += "$label: ${if (known) amount else "—"}"
                     val group = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
                     group.addView(LinearLayout(activity).apply {
@@ -96,13 +97,13 @@ internal object DashboardStatContext {
                     })
                     if (known && activity.resources.configuration.fontScale < 1.6f) {
                         group.addView(ComparisonBar(activity, amount.toFloat() / maximum,
-                            activity.getColor(R.color.oneui_accent)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                            activity.getColor(color)).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
                             LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(6) })
                     }
                     panel.addView(group, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
                 }
-                comparison(string(R.string.followers), stats.followersKnown, stats.followersCount)
-                comparison(string(R.string.following), stats.followingKnown, stats.followingsCount)
+                comparison(string(R.string.followers), stats.followersKnown, stats.followersCount, R.color.twidget_blue)
+                comparison(string(R.string.following), stats.followingKnown, stats.followingsCount, R.color.interaction_following_color)
             }
             DashboardCardType.DAILY_STREAK -> {
                 val snapshot = ActivityClient.snapshot(activity, stats.userName)
@@ -225,7 +226,7 @@ internal object DashboardStatContext {
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
             fill = android.graphics.LinearGradient(if (rtl) w.toFloat() else 0f, 0f,
-                if (rtl) 0f else w.toFloat(), 0f, accent, 0xff85a3de.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                if (rtl) 0f else w.toFloat(), 0f, accent, context.seriesGradientEnd(accent), android.graphics.Shader.TileMode.CLAMP)
         }
         override fun onDraw(canvas: Canvas) {
             val radius = height / 2f

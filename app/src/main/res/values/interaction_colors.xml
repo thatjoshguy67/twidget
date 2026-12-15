@@ -1,10 +1,10 @@
 <resources>
-    <color name="interaction_likes_color">#8739BF</color>
-    <color name="interaction_reposts_color">#007F71</color>
-    <color name="interaction_replies_color">#126BB5</color>
-    <color name="interaction_quotes_color">#AD5900</color>
-    <color name="interaction_original_color">#AB6100</color>
-    <color name="interaction_following_color">#087D49</color>
+    <color name="interaction_likes_color">#F91880</color>
+    <color name="interaction_reposts_color">#00BA7C</color>
+    <color name="interaction_replies_color">#1D9BF0</color>
+    <color name="interaction_quotes_color">#DB9400</color>
+    <color name="interaction_original_color">#DF610C</color>
+    <color name="interaction_following_color">#00888C</color>
     <color name="interaction_chip_background">#EDEDF0</color>
     <color name="interaction_chip_selected">#FFFFFF</color>
 </resources>

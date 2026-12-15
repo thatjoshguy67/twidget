@@ -60,6 +60,10 @@ class BriefCardPreviewGalleryInstrumentedTest {
                         .forEach { assertTrue(groups.contains("brief_preview_group:$it")) }
                     assertFalse("All tweaks stay in Debug settings", views.any { it.isClickable })
                     assertEquals(View.GONE, page.findViewById<View>(R.id.brief_footer).visibility)
+                    for (label in listOf("Net follower change", "19 Nov", "26 Nov", "Average views")) {
+                        val caption = views.filterIsInstance<TextView>().first { it.text.toString() == label }
+                        assertEquals(label, page.getColor(R.color.brief_text_supporting), caption.currentTextColor)
+                    }
                     val guide = views.filterIsInstance<TextView>().first {
                         it.text.toString() == "Plan for the evening" && (it.parent as? View)?.background != null
                     }.parent as View

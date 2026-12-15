@@ -272,6 +272,7 @@ internal class BriefReviewScreen(
                     addView(BriefReviewViews.icon(context, icon, 16).apply {
                         val color = when (label) {
                             R.string.interaction_views, R.string.review_subject_views, R.string.review_peer_median -> R.color.compare_views_color
+                            R.string.interactions_title -> R.color.compare_engagement_color
                             R.string.likes -> R.color.interaction_likes_color
                             R.string.review_replies -> R.color.interaction_replies_color
                             R.string.interaction_reposts -> R.color.interaction_reposts_color

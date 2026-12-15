@@ -1,5 +1,6 @@
 package com.tjg.twidget.main
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -31,14 +32,31 @@ import org.junit.runner.RunWith
 class MainAddCardDrawerInstrumentedTest {
     @Test fun addCardFloatsAboveNavigationOnlyWhileEditing() = withDashboardTestLayout { context ->
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        TwidgetStore.saveDashboardCards(context, listOf("posts", "likes", "following", "followers"))
+        TwidgetStore.saveDashboardCards(context, listOf("posts", "likes", "following", "followers",
+            "follower_ratio", "post_rate", "engagement_mix", "avg_views", "avg_engagements"))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                assertEquals(View.GONE, activity.findViewById<View>(R.id.dashboard_add_card).visibility)
-                activity.editModeController.setEditMode(true)
-                assertTrue(activity.findViewById<View>(R.id.dashboard_add_card).isShown)
+            fun transition(show: Boolean, change: (MainEditModeController) -> Unit) {
+                scenario.onActivity { activity ->
+                    val fab = activity.findViewById<View>(R.id.dashboard_add_card)
+                    val actions = activity.findViewById<View>(R.id.dashboard_edit_actions)
+                    change(activity.editModeController)
+                    assertEquals(show, fab.isClickable)
+                    if (ValueAnimator.areAnimatorsEnabled()) {
+                        // Seek deterministically even when the emulator drops frames during layout.
+                        val motion = actions.getTag(R.id.dashboard_mode_transition) as ValueAnimator
+                        assertTrue(motion.isStarted)
+                        motion.setCurrentFraction(.45f)
+                        assertTrue(fab.isShown && actions.alpha in 0.001f..0.999f)
+                        assertTrue(fab.translationY > 0f && fab.scaleX < 1f)
+                        motion.end()
+                    }
+                    assertEquals(show, fab.isShown)
+                }
             }
-            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertFalse(activity.findViewById<View>(R.id.dashboard_add_card).isShown)
+            }
+            transition(true) { it.setEditMode(true) }
             scenario.recreate()
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
@@ -52,25 +70,38 @@ class MainAddCardDrawerInstrumentedTest {
                 assertTrue(fab.getGlobalVisibleRect(rect))
                 assertEquals(fab.height, rect.height())
                 assertEquals(fab.width, rect.width())
-                val bounds = Rect().also { root.getGlobalVisibleRect(it) }
+                val bounds = Rect().also { activity.findViewById<View>(R.id.main_toolbar_layout).getGlobalVisibleRect(it) }
                 val nav = androidx.core.view.ViewCompat.getRootWindowInsets(root)!!
                     .getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
                 assertEquals(bounds.exactCenterX(), rect.exactCenterX(), 1f)
                 assertEquals("FAB clears system navigation", (bounds.bottom - nav - activity.dp(12)).toFloat(), rect.bottom.toFloat(), 2f)
                 val grid = activity.findViewById<View>(R.id.dashboard_content)
+                val fade = activity.findViewById<View>(R.id.dashboard_edit_actions)
+                assertTrue("Fade extends above the button", fade.height >= fab.height + nav + activity.dp(64))
+                assertNotNull(fade.background)
                 assertTrue("Last card clears the button", grid.paddingBottom >= bounds.bottom - rect.top)
-                activity.editModeController.beginDashboardDrag(DashboardCardType.POSTS, null)
-                assertFalse(fab.isShown)
-                activity.editModeController.finishDashboardDrag(false)
-                assertTrue(fab.isShown)
-                assertTrue(fab.performClick())
+            }
+            transition(false) { it.beginDashboardDrag(DashboardCardType.POSTS, null) }
+            transition(true) { it.finishDashboardDrag(false) }
+            scenario.onActivity { activity ->
+                val actions = activity.findViewById<View>(R.id.dashboard_edit_actions)
+                if (ValueAnimator.areAnimatorsEnabled()) {
+                    activity.editModeController.beginDashboardDrag(DashboardCardType.POSTS, null)
+                    val leaving = actions.getTag(R.id.dashboard_mode_transition) as ValueAnimator
+                    leaving.setCurrentFraction(.45f)
+                    val alpha = actions.alpha
+                    activity.editModeController.finishDashboardDrag(false)
+                    assertEquals("Reversal preserves opacity", alpha, actions.alpha, .001f)
+                    assertFalse(leaving.isStarted)
+                    (actions.getTag(R.id.dashboard_mode_transition) as ValueAnimator).end()
+                }
+                assertTrue(activity.findViewById<View>(R.id.dashboard_add_card).performClick())
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(windowViews().any { it.isShown && it.contentDescription == activity.getString(R.string.add_cards_title) })
-                activity.editModeController.setEditMode(false)
-                assertEquals(View.GONE, activity.findViewById<View>(R.id.dashboard_add_card).visibility)
             }
+            transition(false) { it.setEditMode(false) }
         }
     }
 

@@ -49,6 +49,36 @@ class BriefBackgroundMaterialInstrumentedTest {
     private fun distance(a: Int, b: Int) = maxOf(kotlin.math.abs(Color.red(a) - Color.red(b)),
         kotlin.math.abs(Color.green(a) - Color.green(b)), kotlin.math.abs(Color.blue(a) - Color.blue(b)))
 
+    @Test fun morningRevealBlendsGraduallyAndPreservesTheOnboardingFrame() {
+        val bitmap = Bitmap.createBitmap(360, 570, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val field = BriefBlueBackground(BriefBlueTheme.MORNING, night = true).apply {
+            bounds = canvas.clipBounds
+            setMotionProgress(.2f)
+        }
+        try {
+            fun sample() = listOf(bitmap.getPixel(60, 90), bitmap.getPixel(310, 180), bitmap.getPixel(90, 390))
+            field.setUnlockProgress(0f)
+            field.draw(canvas)
+            val onboarding = sample()
+            field.setBriefReveal(0f, fromOnboarding = true)
+            field.draw(canvas)
+            assertEquals("No change of material on Continue", onboarding, sample())
+            val frames = (0..60).map { step ->
+                field.setBriefReveal(step / 60f, fromOnboarding = false)
+                field.draw(canvas)
+                sample()
+            }
+            for (point in 0..2) {
+                val colours = frames.map { it[point] }
+                assertTrue("Visible gradual reveal at sample $point", colours.distinct().size > 25)
+                assertTrue("No sudden colour change", colours.zipWithNext().all { (a, b) -> distance(a, b) <= 6 })
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     @Test fun reviewMaterialIsDimmerInDarkModeAndQuieterInLightMode() {
         for (dark in listOf(false, true)) for (theme in BriefBlueTheme.entries) {
             fun render(quiet: Boolean) = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).also { bitmap ->

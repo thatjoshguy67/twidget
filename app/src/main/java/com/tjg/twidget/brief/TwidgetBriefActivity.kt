@@ -158,8 +158,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         findViewById<View>(R.id.brief_root).addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) view.post { reflowForViewport() }
         }
-        backgroundUnlockProgress = savedInstanceState?.getFloat("brief_background_unlock")
-            ?: if (intent.getBooleanExtra(EXTRA_FROM_ONBOARDING, false)) 0f else .45f
+        fromBriefOnboarding = intent.getBooleanExtra(EXTRA_FROM_ONBOARDING, false)
         backgroundUnlockStarted = savedInstanceState?.getBoolean("brief_background_unlock_started") ?: false
         backgroundEntryProgress = savedInstanceState?.getFloat("brief_background_entry") ?: 0f
         username = intent.getStringExtra(EXTRA_USERNAME).orEmpty().trim().trimStart('@')
@@ -203,6 +202,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
         showLaunchShell()
         afterFirstFrame {
+            if (!fromBriefOnboarding) startBackgroundUnlock()
             loadInitialBrief()
         }
     }
@@ -346,9 +346,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         if (loadingBrief) startRegenerationHaptics()
         applyContextBackground()
         startBackgroundMotion()
-        startBackgroundEntry()
         findViewById<View>(R.id.brief_root).post { forceCelebrationOnEntry() }
-        if (backgroundUnlockStarted || !intent.getBooleanExtra(EXTRA_FROM_ONBOARDING, false)) startBackgroundUnlock()
         if (savedBackdropPreview) return
         if (renderedTimingHour != java.time.ZonedDateTime.now().withMinute(0).withSecond(0).withNano(0)) {
             renderedSnapshot?.let { render(it) }
@@ -476,17 +474,12 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         entryCelebrationPlayed = false
         backgroundMotion?.cancel()
         backgroundMotion = null
-        backgroundEntryAnimator?.cancel()
-        backgroundEntryAnimator = null
-        backgroundUnlockAnimator?.cancel()
-        backgroundUnlockAnimator = null
         super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("login_dismissed", loginDismissed)
         outState.putBoolean("brief_entry_celebration_played", entryCelebrationPlayed)
-        outState.putFloat("brief_background_unlock", backgroundUnlockProgress)
         outState.putBoolean("brief_background_unlock_started", backgroundUnlockStarted)
         outState.putFloat("brief_background_entry", backgroundEntryProgress)
         super.onSaveInstanceState(outState)
@@ -1438,41 +1431,39 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var backgroundMotion: ValueAnimator? = null
     private var backgroundMotionProgress = BriefBlueBackground.motionPhase()
     private var blueBackground: BriefBlueBackground? = null
-    private var backgroundUnlockProgress = 1f
+    private var fromBriefOnboarding = false
     private var backgroundUnlockStarted = false
-    private var backgroundUnlockAnimator: ValueAnimator? = null
-    private var backgroundEntryProgress = 1f
-    private var backgroundEntryAnimator: ValueAnimator? = null
+    private var backgroundEntryProgress = 0f
 
-    /** Fresh Brief entries unfold the material immediately, independently of data generation. */
-    private fun startBackgroundEntry() {
-        if (backgroundEntryProgress >= 1f || backgroundEntryAnimator != null) return
+    private fun startBackgroundUnlock() {
+        backgroundUnlockStarted = true
         if (!ValueAnimator.areAnimatorsEnabled()) {
             backgroundEntryProgress = 1f
-            blueBackground?.setEntranceProgress(1f)
-            return
-        }
-        backgroundEntryAnimator = ValueAnimator.ofFloat(backgroundEntryProgress, 1f).apply {
-            duration = (1600L * (1f - backgroundEntryProgress)).toLong().coerceAtLeast(1L)
-            interpolator = PathInterpolator(.22f, 0f, .12f, 1f)
-            addUpdateListener {
-                backgroundEntryProgress = it.animatedValue as Float
-                blueBackground?.setEntranceProgress(backgroundEntryProgress)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) { backgroundEntryAnimator = null }
-            })
-            start()
+            blueBackground?.setBriefReveal(1f, fromBriefOnboarding)
         }
     }
 
     private fun startBackgroundMotion() {
-        if (backgroundMotion != null || !ValueAnimator.areAnimatorsEnabled()) return
+        if (backgroundMotion != null) return
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            if (backgroundUnlockStarted || !fromBriefOnboarding) startBackgroundUnlock()
+            return
+        }
+        var previousPlayTime = 0L
         backgroundMotion = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = BriefBlueBackground.MOTION_PERIOD_MS
             repeatCount = ValueAnimator.INFINITE
             interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener {
+            addUpdateListener { animation ->
+                val now = animation.currentPlayTime
+                if (backgroundUnlockStarted && backgroundEntryProgress < 1f) {
+                    // A slow first layout must not spend the reveal while the UI thread is busy.
+                    val step = (now - previousPlayTime).coerceIn(0L, 32L)
+                    backgroundEntryProgress = (backgroundEntryProgress + step.toFloat() / BACKGROUND_TRANSITION_DURATION_MS)
+                        .coerceAtMost(1f)
+                    blueBackground?.setBriefReveal(backgroundEntryProgress, fromBriefOnboarding)
+                }
+                previousPlayTime = now
                 backgroundMotionProgress = BriefBlueBackground.motionPhase()
                 blueBackground?.setMotionProgress(backgroundMotionProgress)
             }
@@ -1493,8 +1484,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             backgroundMotionProgress = BriefBlueBackground.motionPhase()
             blueBackground = BriefBlueBackground(theme, key.second, density = resources.displayMetrics.density).also {
                 it.setMotionProgress(backgroundMotionProgress)
-                it.setUnlockProgress(backgroundUnlockProgress)
-                it.setEntranceProgress(backgroundEntryProgress)
+                it.setBriefReveal(backgroundEntryProgress, fromBriefOnboarding)
             }
             findViewById<View>(R.id.brief_root).background = blueBackground
         }
@@ -1514,28 +1504,6 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             null -> java.time.ZonedDateTime.now().hour
         }
         return BriefPostingTiming.card(signal, BriefStrings.from(this), hour)
-    }
-
-    private fun startBackgroundUnlock() {
-        if (backgroundUnlockProgress >= 1f || backgroundUnlockAnimator != null) return
-        backgroundUnlockStarted = true
-        if (!ValueAnimator.areAnimatorsEnabled()) {
-            backgroundUnlockProgress = 1f
-            blueBackground?.setUnlockProgress(1f)
-            return
-        }
-        backgroundUnlockAnimator = ValueAnimator.ofFloat(backgroundUnlockProgress, 1f).apply {
-            duration = (BACKGROUND_TRANSITION_DURATION_MS * (1f - backgroundUnlockProgress)).toLong().coerceAtLeast(1L)
-            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-            addUpdateListener {
-                backgroundUnlockProgress = it.animatedValue as Float
-                blueBackground?.setUnlockProgress(backgroundUnlockProgress)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) { backgroundUnlockAnimator = null }
-            })
-            start()
-        }
     }
 
     private fun forceCelebrationOnEntry() {

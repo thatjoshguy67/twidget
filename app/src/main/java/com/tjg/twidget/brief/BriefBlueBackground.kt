@@ -42,7 +42,7 @@ internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdu
         }
 }
 
-/** A continuous colour field. Only the mesh coordinates change during motion. */
+/** A continuous colour field. After the reveal, only the mesh coordinates change. */
 internal class BriefBlueBackground(private val theme: BriefBlueTheme, private val night: Boolean,
     subdued: Boolean = false, private val density: Float = 1f,
     paletteOverride: List<Int>? = null) : Drawable() {
@@ -50,7 +50,10 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     private val paint = Paint(Paint.DITHER_FLAG)
     private val vertices = FloatArray((COLUMNS + 1) * (ROWS + 1) * 2)
     private val colours = IntArray(vertices.size / 2)
-    private var base: Shader? = null
+    private val enteringColours = IntArray(colours.size)
+    private val baseRows = IntArray(ROWS + 1) { row ->
+        androidx.core.graphics.ColorUtils.blendARGB(palette[0], palette[1], row.toFloat() / ROWS)
+    }
     private var wide = 0f
     private var motion = 0f
     private var entranceProgress = 1f
@@ -59,12 +62,20 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     var revealProgress: Float = 1f
         private set
     fun setUnlockProgress(value: Float) { revealProgress = value.coerceIn(0f, 1f); invalidateSelf() }
+
+    /** Onboarding already shows the complete, dimmed mesh. Continue from that exact frame. */
+    fun setBriefReveal(progress: Float, fromOnboarding: Boolean) {
+        entranceProgress = if (fromOnboarding) 1f else progress
+        val initialLight = if (fromOnboarding) 0f else .45f
+        revealProgress = initialLight + (1f - initialLight) * smooth(progress)
+        invalidateSelf()
+    }
+
     private var opacity = 255
     private var filter: ColorFilter? = null
 
     override fun onBoundsChange(bounds: Rect) {
         if (bounds.isEmpty) return
-        base = LinearGradient(0f, 0f, 0f, bounds.height().toFloat(), palette[0], palette[1], Shader.TileMode.CLAMP)
         wide = smooth((bounds.width() / density.coerceAtLeast(.1f) - 400f) / 600f)
         for (row in 0..ROWS) for (column in 0..COLUMNS) {
             colours[row * (COLUMNS + 1) + column] = sample(column.toFloat() / COLUMNS, row.toFloat() / ROWS)
@@ -111,7 +122,13 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
         for (row in 0..ROWS) {
             val y = row.toFloat() / ROWS
             val drift = .12f * sin(angle + 5f * y) + .05f * cos(2f * angle - 3f * y)
+            // Let the colour arrive near the heading first, then diffuse down the page.
+            val mix = if (entranceProgress >= 1f) 1f else .05f + .95f * smooth(1.22f * entranceProgress - .22f * y)
             for (column in 0..COLUMNS) {
+                if (entranceProgress < 1f) {
+                    val vertex = row * (COLUMNS + 1) + column
+                    enteringColours[vertex] = androidx.core.graphics.ColorUtils.blendARGB(baseRows[row], colours[vertex], mix)
+                }
                 val x = column.toFloat() / COLUMNS
                 val lift = (.10f + .025f * wide) * cos(angle - 3.6f * x + 1.8f * y) + .09f * (1f - entrance)
                 // The edge weights pin all four sides while allowing the colours to flow along them.
@@ -129,15 +146,10 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
         val height = bounds.height().toFloat()
         val entrance = smooth(entranceProgress)
         paint.colorFilter = filter
-        if (entrance < 1f) {
-            paint.shader = base
-            paint.alpha = opacity
-            canvas.drawRect(0f, 0f, width, height, paint)
-            paint.shader = null
-        }
         updateMesh(width, height, entrance)
-        paint.alpha = (opacity * (.05f + .95f * entrance)).toInt()
-        canvas.drawBitmapMesh(white, COLUMNS, ROWS, vertices, 0, colours, 0, paint)
+        paint.alpha = opacity
+        val frame = if (entranceProgress < 1f) enteringColours else colours
+        canvas.drawBitmapMesh(white, COLUMNS, ROWS, vertices, 0, frame, 0, paint)
         if (revealProgress < 1f) {
             paint.color = Color.BLACK
             paint.alpha = (opacity * (if (night) .58f else .20f) * (1f - revealProgress)).toInt()

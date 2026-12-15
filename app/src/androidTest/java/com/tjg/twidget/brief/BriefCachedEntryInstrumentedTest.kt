@@ -110,18 +110,29 @@ class BriefCachedEntryInstrumentedTest {
             }
             instrumentation.runOnMainSync { content?.finish() }
             content = null
-            val animator = TwidgetBriefActivity::class.java.getDeclaredField("backgroundUnlockAnimator").apply { isAccessible = true }
             val lifecycle = ActivityLifecycleMonitorRegistry.getInstance()
-            // Hold the reveal before a slow first layout can consume its entire duration.
+            // Observe what is drawn, including the frames before the cached cards finish layout.
+            val revealFrames = mutableListOf<Float>()
+            val revealComplete = java.util.concurrent.CountDownLatch(1)
             val motion = NowBriefSubtitleMotionView::class.java.getDeclaredField("animator").apply { isAccessible = true }
             val firstFrame = java.util.concurrent.CountDownLatch(1)
             var titleDuration = 0L
             var subtitleDelay = 0L
             var cardsHidden = false
-            val pauseReveal = ActivityLifecycleCallback { activity, stage ->
+            val observeReveal = ActivityLifecycleCallback { activity, stage ->
                 if (activity is TwidgetBriefActivity && stage == Stage.RESUMED) {
-                    (animator.get(activity) as? android.animation.ValueAnimator)?.pause()
                     val root = activity.window.decorView
+                    val material = root.findViewById<View>(R.id.brief_root).background as BriefBlueBackground
+                    root.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+                        override fun onDraw() {
+                            if (revealComplete.count == 0L) return
+                            revealFrames += material.revealProgress
+                            if (material.revealProgress == 1f) {
+                                revealComplete.countDown()
+                                root.post { root.viewTreeObserver.removeOnDrawListener(this) }
+                            }
+                        }
+                    })
                     root.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
                         override fun onDraw() {
                             if (firstFrame.count == 0L) return
@@ -137,29 +148,25 @@ class BriefCachedEntryInstrumentedTest {
                     })
                 }
             }
-            lifecycle.addLifecycleCallback(pauseReveal)
+            lifecycle.addLifecycleCallback(observeReveal)
             val scenario = try {
                 ActivityScenario.launch<TwidgetBriefActivity>(TwidgetBriefActivity.contentIntent(context, account))
             } finally {
-                lifecycle.removeLifecycleCallback(pauseReveal)
+                lifecycle.removeLifecycleCallback(observeReveal)
             }
             scenario.use { entry ->
                 assertTrue("Cached entry starts the text reveal", firstFrame.await(10, java.util.concurrent.TimeUnit.SECONDS))
                 assertTrue("Cached titles retain the full colour sweep", titleDuration >= 4000L)
                 assertEquals("The subtitle follows the heading", 220L, subtitleDelay)
                 assertTrue("Cards wait for the subtitle", cardsHidden)
-                entry.onActivity { page ->
-                    val background = page.findViewById<View>(R.id.brief_root).background as BriefBlueBackground
-                    assertTrue("Normal entry starts a background reveal", background.revealProgress > 0f && background.revealProgress < 1f)
-                    assertNotNull(animator.get(page))
-                    // Finish deterministically before exercising a child-page-style pause/resume.
-                    (animator.get(page) as android.animation.ValueAnimator).end()
-                }
+                assertTrue("Background reveal finishes", revealComplete.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                assertEquals(.45f, revealFrames.first(), .001f)
+                assertTrue("The reveal progresses through intermediate frames", revealFrames.distinct().size > 20)
+                assertTrue("No jump after layout", revealFrames.zipWithNext().all { (a, b) -> b - a in 0f..0.04f })
                 entry.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
                 entry.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
                 entry.onActivity { page ->
                     assertEquals(1f, (page.findViewById<View>(R.id.brief_root).background as BriefBlueBackground).revealProgress, .001f)
-                    assertNull("Returning to Brief does not replay the entry reveal", animator.get(page))
                 }
             }
         } finally {

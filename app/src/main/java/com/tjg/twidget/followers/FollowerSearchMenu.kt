@@ -121,6 +121,13 @@ internal class FollowerSearchMenu(
     }
 }
 
+private fun Class<*>.blurMethod(name: String, fallback: String, vararg types: Class<*>): java.lang.reflect.Method =
+    try {
+        getMethod(name, *types)
+    } catch (_: NoSuchMethodException) {
+        getDeclaredMethod(fallback, *types).apply { isAccessible = true }
+    }
+
 /**
  * Sesl AlertDialog.applyBlurBGToBasicAlertDialog: window blur on the parent panel,
  * radius 300, with the light or dark color curve and a 0.18 dim.
@@ -137,15 +144,11 @@ private fun applySettingsFilterBlur(dialog: AlertDialog) {
         val intType = Int::class.javaPrimitiveType!!
         val floatType = Float::class.javaPrimitiveType!!
         val builder = builderClass.getConstructor(intType).newInstance(0)
-        fun method(name: String, hidden: String, vararg types: Class<*>) =
-            runCatching { builderClass.getMethod(name, *types) }.getOrElse {
-                builderClass.getDeclaredMethod(hidden, *types).apply { isAccessible = true }
-            }
-        method("setRadius", "hidden_setRadius", intType).invoke(builder, 300)
-        method("setColorCurve", "setColorCurve", floatType, floatType, floatType, floatType, floatType, floatType)
+        builderClass.blurMethod("setRadius", "hidden_setRadius", intType).invoke(builder, 300)
+        builderClass.blurMethod("setColorCurve", "setColorCurve", floatType, floatType, floatType, floatType, floatType, floatType)
             .invoke(builder, curve[0], curve[1], curve[2], curve[3], curve[4], curve[5])
-        method("setBackgroundCornerRadius", "hidden_setBackgroundCornerRadius", floatType).invoke(builder, radius)
-        val build = method("build", "hidden_build")
+        builderClass.blurMethod("setBackgroundCornerRadius", "hidden_setBackgroundCornerRadius", floatType).invoke(builder, radius)
+        val build = builderClass.blurMethod("build", "hidden_build")
         val blurInfo = build.invoke(builder)
         val blurClass = Class.forName("android.view.SemBlurInfo")
         View::class.java.getMethod("semSetBlurInfo", blurClass).invoke(panel, blurInfo)

@@ -18,15 +18,12 @@ internal class OnboardingMaterialDrawable(resources: Resources, private val nigh
             mix(phase, other.phase, t), mix(light, other.light, t))
         companion object { private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t }
     }
-    private val lightBackdrop = androidx.core.content.res.ResourcesCompat.getColor(
-        resources, androidx.appcompat.R.color.sesl_background_color_light, null)
-    // Keep the light material blue-white as it fades into the surrounding surface.
-    private val lightTop = androidx.core.graphics.ColorUtils.blendARGB(lightBackdrop, 0xFF91B5E3.toInt(), .28f)
-    private val lightBottom = androidx.core.graphics.ColorUtils.blendARGB(lightBackdrop, 0xFFBDD0ED.toInt(), .18f)
+    private val lightTop = 0xFFDEF5FF.toInt()
+    private val lightBottom = 0xFFF6F5FF.toInt()
     private val material = BriefBlueBackground(BriefBlueTheme.AFTERNOON, night,
         density = resources.displayMetrics.density,
         paletteOverride = if (night) null else listOf(lightTop, lightBottom,
-            0xFF3498EF.toInt(), 0xFF34BDD0.toInt(), 0xFF6B8CE4.toInt()))
+            0xFF459DFF.toInt(), 0xFF36EAD3.toInt(), 0xFF9885FF.toInt()))
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val mask = LinearGradient(0f, 0f, 0f, 1f, IntArray(17) { i ->

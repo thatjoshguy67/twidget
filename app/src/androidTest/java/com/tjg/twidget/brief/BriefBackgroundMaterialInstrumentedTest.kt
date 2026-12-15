@@ -120,6 +120,14 @@ class BriefBackgroundMaterialInstrumentedTest {
                         assertTrue("Unlock has a real intermediate tone: $theme/$dark", light(locked) < light(middle) && light(middle) < light(open))
                         val pixels = IntArray(80_000)
                         open.getPixels(pixels, 0, 200, 0, 0, 200, 400)
+                        if (!dark) {
+                            val samples = (pixels.indices step 97).map { pixels[it] }
+                            assertTrue("Light blends stay bright across $theme",
+                                samples.all { maxOf(Color.red(it), Color.green(it), Color.blue(it)) >= 235 })
+                            val channels = listOf<(Int) -> Int>(Color::red, Color::green, Color::blue)
+                            assertTrue("Light accents vary across multiple channels in $theme",
+                                channels.count { samples.maxOf(it) - samples.minOf(it) >= 50 } >= 2)
+                        }
                         averages += doubleArrayOf(pixels.sumOf { Color.red(it).toDouble() } / pixels.size,
                             pixels.sumOf { Color.green(it).toDouble() } / pixels.size,
                             pixels.sumOf { Color.blue(it).toDouble() } / pixels.size)

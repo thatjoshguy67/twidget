@@ -2,6 +2,7 @@ package com.tjg.twidget.brief
 
 import android.graphics.*
 import android.graphics.drawable.Drawable
+import androidx.core.graphics.ColorUtils
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
 import kotlin.math.abs
@@ -22,24 +23,27 @@ internal enum class BriefBlueTheme { MORNING, AFTERNOON, EVENING, NIGHT, WEEKEND
 
 /** Shared by the Brief page and its dashboard material. */
 internal fun briefBackgroundPalette(theme: BriefBlueTheme, night: Boolean, subdued: Boolean = false): List<Int> {
-        return (if (night) when (theme) {
-            BriefBlueTheme.MORNING -> longArrayOf(0xFF123650, 0xFF142B3D, 0xFF4AA1F4, 0xFFE3A974, 0xFF63BACA)
-            BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF003B63, 0xFF112F4A, 0xFF008FE5, 0xFF15B6D5, 0xFF2978E6)
-            BriefBlueTheme.EVENING -> longArrayOf(0xFF2B1645, 0xFF171A36, 0xFF9B58D0, 0xFFCD7D9B, 0xFF4660C9)
-            BriefBlueTheme.NIGHT -> longArrayOf(0xFF02091C, 0xFF0C1029, 0xFF194A86, 0xFF423F87, 0xFF126276)
-            BriefBlueTheme.WEEKEND -> longArrayOf(0xFF073B3E, 0xFF162B43, 0xFF24BDA5, 0xFF367FE0, 0xFF7CA897)
-        } else when (theme) {
-            BriefBlueTheme.MORNING -> longArrayOf(0xFFE9E9E0, 0xFFFFF3DE, 0xFF65B6F4, 0xFFFFD6A3, 0xFFA8DCD6)
-            BriefBlueTheme.AFTERNOON -> longArrayOf(0xFFAFE5F5, 0xFFEAF6FF, 0xFF32B3EC, 0xFF4ED9DC, 0xFF75ACF5)
-            BriefBlueTheme.EVENING -> longArrayOf(0xFFDDD3F2, 0xFFFBE8E6, 0xFFA885DD, 0xFFE6AFBA, 0xFF91A5EA)
-            BriefBlueTheme.NIGHT -> longArrayOf(0xFFCDD4E8, 0xFFE2E7F1, 0xFF789AC9, 0xFF9B96D2, 0xFF81ADB8)
-            BriefBlueTheme.WEEKEND -> longArrayOf(0xFFD1F0E4, 0xFFE5EFF9, 0xFF56C5AA, 0xFF7CB9F3, 0xFFB8D49E)
-        }).map { colour ->
-            val softened = if (night) colour.toInt() else androidx.core.graphics.ColorUtils.blendARGB(
-                colour.toInt(), 0xFFF4F5F8.toInt(), .2f)
-            if (subdued) androidx.core.graphics.ColorUtils.blendARGB(softened,
-                if (night) 0xFF0C1119.toInt() else 0xFFECEFF6.toInt(), .55f) else softened
+    // The two base colours show through where the three accents meet.
+    val colours = if (night) when (theme) {
+        BriefBlueTheme.MORNING -> longArrayOf(0xFF123650, 0xFF142B3D, 0xFF4AA1F4, 0xFFE3A974, 0xFF63BACA)
+        BriefBlueTheme.AFTERNOON -> longArrayOf(0xFF003B63, 0xFF112F4A, 0xFF008FE5, 0xFF15B6D5, 0xFF2978E6)
+        BriefBlueTheme.EVENING -> longArrayOf(0xFF2B1645, 0xFF171A36, 0xFF9B58D0, 0xFFCD7D9B, 0xFF4660C9)
+        BriefBlueTheme.NIGHT -> longArrayOf(0xFF02091C, 0xFF0C1029, 0xFF194A86, 0xFF423F87, 0xFF126276)
+        BriefBlueTheme.WEEKEND -> longArrayOf(0xFF073B3E, 0xFF162B43, 0xFF24BDA5, 0xFF367FE0, 0xFF7CA897)
+    } else when (theme) {
+        BriefBlueTheme.MORNING -> longArrayOf(0xFFFFDEED, 0xFFFFF1BA, 0xFF68BEFF, 0xFFFFAB64, 0xFF68E7F8)
+        BriefBlueTheme.AFTERNOON -> longArrayOf(0xFFDAF6FF, 0xFFF3F2FF, 0xFF37AEFF, 0xFF45F1D5, 0xFF819AFF)
+        BriefBlueTheme.EVENING -> longArrayOf(0xFFFFE0FA, 0xFFFFDAD8, 0xFFAF78FF, 0xFFFF83A0, 0xFF838FFF)
+        BriefBlueTheme.NIGHT -> longArrayOf(0xFFDFDEFF, 0xFFE2F2FF, 0xFF658DFF, 0xFFB18AFF, 0xFF54D4E4)
+        BriefBlueTheme.WEEKEND -> longArrayOf(0xFFDBFFF1, 0xFFFFFADC, 0xFF35DEAE, 0xFF61BBFF, 0xFFB2EB77)
+    }
+    return colours.map {
+        when {
+            !subdued -> it.toInt()
+            night -> ColorUtils.blendARGB(it.toInt(), 0xFF0C1119.toInt(), .55f)
+            else -> ColorUtils.blendARGB(it.toInt(), Color.WHITE, .38f)
         }
+    }
 }
 
 /** A continuous colour field. After the reveal, only the mesh coordinates change. */
@@ -47,12 +51,13 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
     subdued: Boolean = false, private val density: Float = 1f,
     paletteOverride: List<Int>? = null) : Drawable() {
     private val palette = paletteOverride ?: briefBackgroundPalette(theme, night, subdued)
+    private val dimColour = if (night) Color.BLACK else ColorUtils.blendARGB(palette[2], 0xFF19305F.toInt(), .5f)
     private val paint = Paint(Paint.DITHER_FLAG)
     private val vertices = FloatArray((COLUMNS + 1) * (ROWS + 1) * 2)
     private val colours = IntArray(vertices.size / 2)
     private val enteringColours = IntArray(colours.size)
     private val baseRows = IntArray(ROWS + 1) { row ->
-        androidx.core.graphics.ColorUtils.blendARGB(palette[0], palette[1], row.toFloat() / ROWS)
+        ColorUtils.blendARGB(palette[0], palette[1], row.toFloat() / ROWS)
     }
     private var wide = 0f
     private var motion = 0f
@@ -99,16 +104,28 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
         val haze = (.94f - .86f * side) * (1f - smooth(abs(depth - middle) / .52f))
         val horizon = (.18f + .72f * side) * smooth((depth - .29f) / .51f) *
             (1f - .7f * smooth((y - .72f) / .38f))
-        val strength = if (night && theme == BriefBlueTheme.NIGHT) .43f else if (night) .63f else .67f
-        val background = androidx.core.graphics.ColorUtils.blendARGB(palette[0], palette[1], y)
+        // Let the bright base separate opposing hues instead of mixing them into grey.
+        fun tint(weight: Float) = if (night) weight else weight * (.5f + .5f * weight)
+        val upper = tint(sky)
+        val middleTint = tint(haze)
+        val lower = tint(horizon)
+        val strength = if (night && theme == BriefBlueTheme.NIGHT) .43f else if (night) .63f else .82f
+        val background = ColorUtils.blendARGB(palette[0], palette[1], y)
         fun channel(shift: Int): Int {
             val base = (background shr shift) and 255
             val a = ((palette[2] shr shift) and 255) - base
             val b = ((palette[3] shr shift) and 255) - base
             val c = ((palette[4] shr shift) and 255) - base
-            return (base + strength * (sky * a + haze * b + horizon * c) + .5f).toInt().coerceIn(0, 255)
+            return (base + strength * (upper * a + middleTint * b + lower * c) + .5f).toInt().coerceIn(0, 255)
         }
-        return Color.rgb(channel(16), channel(8), channel(0))
+        val red = channel(16)
+        val green = channel(8)
+        val blue = channel(0)
+        if (night) return Color.rgb(red, green, blue)
+        // Restore light lost when complementary colours overlap, keeping their hue.
+        val peak = maxOf(red, green, blue).coerceAtLeast(1)
+        val gain = 1f + .8f * (255 - peak) / peak
+        return Color.rgb((red * gain).toInt(), (green * gain).toInt(), (blue * gain).toInt())
     }
 
     private fun smooth(value: Float): Float {
@@ -127,7 +144,7 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
             for (column in 0..COLUMNS) {
                 if (entranceProgress < 1f) {
                     val vertex = row * (COLUMNS + 1) + column
-                    enteringColours[vertex] = androidx.core.graphics.ColorUtils.blendARGB(baseRows[row], colours[vertex], mix)
+                    enteringColours[vertex] = ColorUtils.blendARGB(baseRows[row], colours[vertex], mix)
                 }
                 val x = column.toFloat() / COLUMNS
                 val lift = (.10f + .025f * wide) * cos(angle - 3.6f * x + 1.8f * y) + .09f * (1f - entrance)
@@ -151,7 +168,7 @@ internal class BriefBlueBackground(private val theme: BriefBlueTheme, private va
         val frame = if (entranceProgress < 1f) enteringColours else colours
         canvas.drawBitmapMesh(white, COLUMNS, ROWS, vertices, 0, frame, 0, paint)
         if (revealProgress < 1f) {
-            paint.color = Color.BLACK
+            paint.color = dimColour
             paint.alpha = (opacity * (if (night) .58f else .20f) * (1f - revealProgress)).toInt()
             canvas.drawRect(0f, 0f, width, height, paint)
         }

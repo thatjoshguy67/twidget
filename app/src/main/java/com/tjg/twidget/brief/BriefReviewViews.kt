@@ -26,7 +26,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.PostSummary
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.TwidgetStore
-import com.tjg.twidget.ui.MediaAspectImageView
+import com.tjg.twidget.ui.BoundedMediaImageView
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.TweetMediaView
 import com.tjg.twidget.ui.TwidgetFonts
@@ -192,7 +192,7 @@ internal object BriefReviewTweetCard {
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(context).apply {
+            addView(BoundedMediaImageView(context).apply {
                 ProfileImageLoader.loadInto(context, this, post?.authorAvatar?.ifBlank { stats.profileImage } ?: stats.profileImage)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(BriefReviewViews.dp(context, 40), BriefReviewViews.dp(context, 40)))
@@ -279,7 +279,7 @@ internal object BriefReviewTweetCard {
             }
             addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(ImageView(context).apply {
+                addView(BoundedMediaImageView(context).apply {
                     ProfileImageLoader.loadInto(context, this, source.authorAvatar)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(dp(30), dp(30)))

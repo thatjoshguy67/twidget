@@ -9,8 +9,8 @@ import android.graphics.drawable.BitmapDrawable
 import androidx.appcompat.widget.AppCompatImageView
 import kotlin.math.roundToInt
 
-/** Draw the centre crop in view coordinates without ImageView's canvas matrix. */
-internal class DashboardMediaImageView(context: Context) : AppCompatImageView(context) {
+/** Samsung's toolbar blur can replay the image without its parent's clip. Draw only the visible crop. */
+open class BoundedMediaImageView(context: Context) : AppCompatImageView(context) {
     private val source = Rect()
     private val destination = RectF()
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -20,10 +20,11 @@ internal class DashboardMediaImageView(context: Context) : AppCompatImageView(co
         val bitmap = image?.bitmap
         val contentWidth = width - paddingLeft - paddingRight
         val contentHeight = height - paddingTop - paddingBottom
-        if (bitmap == null || contentWidth <= 0 || contentHeight <= 0) {
+        if (scaleType != ScaleType.CENTER_CROP || bitmap == null) {
             super.onDraw(canvas)
             return
         }
+        if (contentWidth <= 0 || contentHeight <= 0) return
         val scale = maxOf(contentWidth.toFloat() / bitmap.width, contentHeight.toFloat() / bitmap.height)
         val cropWidth = (contentWidth / scale).roundToInt().coerceIn(1, bitmap.width)
         val cropHeight = (contentHeight / scale).roundToInt().coerceIn(1, bitmap.height)

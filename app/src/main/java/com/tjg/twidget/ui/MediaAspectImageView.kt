@@ -1,11 +1,10 @@
 package com.tjg.twidget.ui
 
 import android.content.Context
-import androidx.appcompat.widget.AppCompatImageView
 import kotlin.math.roundToInt
 
 /** Keeps decoded aspect ratio until the configured height cap requires cropping. */
-class MediaAspectImageView(context: Context) : AppCompatImageView(context) {
+class MediaAspectImageView(context: Context) : BoundedMediaImageView(context) {
     var maximumMediaHeightPx: Int = Int.MAX_VALUE
         set(value) { field = value; requestLayout() }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

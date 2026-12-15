@@ -5,13 +5,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.tjg.twidget.R
 import com.tjg.twidget.ui.FoldablePopOverActivity
 
 /** Keep the list and the review on the same time-of-day mesh and clock as the Brief. */
@@ -34,12 +32,6 @@ internal object BriefReviewPageBackground {
 
     fun install(activity: FoldablePopOverActivity, root: View, detail: Boolean = true, restored: Boolean = false) {
         val fromBrief = fromBrief(activity)
-        val popOver = activity.intent.getBooleanExtra(FoldablePopOverActivity.EXTRA_POPOVER, false)
-        if (fromBrief && !popOver && Build.VERSION.SDK_INT >= 34) {
-            // Keep the review opaque so the tweet never shows through its own detail page.
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.brief_review_enter, 0)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, R.anim.brief_review_exit)
-        }
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             private var key: Triple<BriefBlueTheme, Boolean, Float>? = null
             private var material: BriefBlueBackground? = null

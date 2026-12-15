@@ -39,7 +39,7 @@
     <string name="chart_range_locked">Il faut au moins %1$d jours d\'historique pour afficher %2$s.</string>
     <string name="follower_ratio">Ratio d\'abonnés</string>
     <string name="post_rate">Posts nets par jour</string>
-    <string name="likes_per_post">J’aime reçus / post</string>
+    <string name="likes_per_post">J’aime par post</string>
     <string name="engagement_rate">Taux d\'engagement</string>
     <string name="avg_views">Vues moy.</string>
     <string name="total_views">Vues totales</string>

@@ -62,7 +62,7 @@ class DashboardRefinementInstrumentedTest {
                         System.currentTimeMillis() - n * 86400000L, "", "Fixture", activity.selectedAccount, "") }
                     activity.analytics = com.tjg.twidget.analytics.AnalyticsClient.analyticsFromPosts(activity.selectedAccount, 8000, 7, false, posts, cachedAt = System.currentTimeMillis())
                     for (card in listOf(DashboardCardType.AVG_VIEWS, DashboardCardType.TOTAL_VIEWS, DashboardCardType.ENGAGEMENT_RATE,
-                        DashboardCardType.POST_RATE, DashboardCardType.FOLLOWER_RATIO, DashboardCardType.DAILY_STREAK)) {
+                        DashboardCardType.POST_RATE, DashboardCardType.DAILY_STREAK)) {
                         val tile = activity.dashboardBinder.createCardPreview(card, 2)
                         measure(tile, 180)
                         val value = tile.findViewById<TextView>(R.id.followers_value)
@@ -96,27 +96,38 @@ class DashboardRefinementInstrumentedTest {
                         java.io.File(activity.filesDir, "refined-${card.id}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bitmap.recycle()
                     }
+                    // The ratio uses the two-value comparison layout in both sizes.
+                    for (span in 1..2) {
+                        val ratio = activity.dashboardBinder.createCardPreview(DashboardCardType.FOLLOWER_RATIO, span)
+                        measure(ratio, if (span == 1) 180 else 392)
+                        val labels = descendants(ratio).filterIsInstance<TextView>()
+                        for (id in listOf(R.string.followers, R.string.following)) {
+                            val label = labels.single { it.text == activity.getString(id) }
+                            assertTrue(label.width > 0 && label.height > 0)
+                            assertTrue(ratio.contentDescription.contains(label.text))
+                        }
+                    }
                     for (width in listOf(342, 392, 520)) {
                         val graph = activity.dashboardBinder.createCardPreview(DashboardCardType.FOLLOWERS, 2)
                         measure(graph, width)
                         val bitmap = Bitmap.createBitmap(graph.width, graph.height, Bitmap.Config.ARGB_8888)
                         graph.draw(Canvas(bitmap))
                         val chart = descendants(graph).filterIsInstance<com.tjg.twidget.ui.MetricChartView>().first()
-                        assertEquals("Graph uses concentric card/plot corners", (28f - 12f) * graph.resources.displayMetrics.density, chart.plotCornerRadiusPx, 1f)
-                        val plot = com.tjg.twidget.ui.MetricChartView::class.java.getDeclaredField("plotRect").apply { isAccessible = true }
-                            .get(chart) as android.graphics.RectF
-                        val origin = android.graphics.Rect(0, 0, chart.width, chart.height)
-                        (graph as ViewGroup).offsetDescendantRectToMyCoords(chart, origin)
-                        assertEquals("Graph has only the shared outer top inset at $width", graph.paddingTop.toFloat(), origin.top + plot.top, 1f)
-                        assertEquals("Graph has only the shared outer end inset at $width", graph.width - graph.paddingRight.toFloat(), origin.left + plot.right, 1f)
+                        val frame = graph.findViewById<View>(R.id.follower_trend_frame)
+                        val bubble = graph.findViewById<TextView>(R.id.followers_value)
+                        assertEquals("Trend spans the inset card at $width",
+                            graph.width - graph.paddingLeft - graph.paddingRight, chart.width)
+                        assertEquals("The trend fills the area below the header", frame.height, chart.height)
+                        assertTrue("Callout fits the plot at $width", bubble.left >= 0 && bubble.right <= frame.width)
                         java.io.File(activity.filesDir, "refined-graph-$width.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bitmap.recycle()
                     }
                     val count = activity.dashboardBinder.createCardPreview(DashboardCardType.FOLLOWER_COUNT, 2)
                     measure(count, 392)
                     assertNull("Stylistic worded count has no side panel", count.findViewById<View>(R.id.dashboard_stat_context))
-                    val lettering = count.findViewById<TextView>(R.id.followers_value)
-                    assertEquals("Worded count uses the full card width", count.width - count.paddingLeft - count.paddingRight, lettering.width)
+                    val lettering = count.findViewById<com.tjg.twidget.ui.FollowerCountCardView>(R.id.followers_value)
+                    assertEquals("Worded count owns the entire card", count.width, lettering.width)
+                    assertTrue("Worded count fits its text", lettering.fittedLayout()!!.lines.isNotEmpty())
                     val bitmap = Bitmap.createBitmap(count.width, count.height, Bitmap.Config.ARGB_8888)
                     count.draw(Canvas(bitmap))
                     java.io.File(activity.filesDir, "refined-worded-count.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -145,7 +156,9 @@ class DashboardRefinementInstrumentedTest {
             val bar = field("barRect") as android.graphics.RectF
             assertTrue("Numeric scale has its own visible gutter", plot.left > 0)
             assertTrue("Date labels have their own visible strip", plot.bottom < chart.height)
-            assertEquals("A value of one is one percent of the 100-unit scale", plot.height() / 100f, bar.height(), 1f)
+            // Three evenly spaced 50-unit intervals surround these data, with 4dp of plot padding per edge.
+            val seriesHeight = plot.height() - 8f * context.resources.displayMetrics.density
+            assertEquals("The last bar represents one unit on the 0–150 axis", seriesHeight / 150f, bar.height(), .1f)
             assertTrue("Date glyphs have visible ink below the plot", (plot.bottom.toInt() + 1 until bitmap.height).any { y ->
                 (0 until bitmap.width).any { x -> android.graphics.Color.alpha(bitmap.getPixel(x, y)) > 0 }
             })

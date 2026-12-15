@@ -1,6 +1,6 @@
 <resources>
     <string name="post_coverage">Posts and replies · %1$d</string>
-    <string name="plot_coverage">Latest posts and replies · %1$d</string>
+    <string name="plot_coverage">Latest %1$d</string>
     <string name="csv_coverage">X Analytics · %1$d/7 days</string>
     <string name="mixed_coverage">Posts and replies · %1$d · CSV %2$d/7 days</string>
     <string name="brief_unavailable_title">Your Brief isn’t available yet</string>

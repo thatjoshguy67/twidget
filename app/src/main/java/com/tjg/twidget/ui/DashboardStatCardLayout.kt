@@ -36,7 +36,12 @@ class DashboardStatCardLayout @JvmOverloads constructor(context: Context, attrs:
             panel?.alpha = 0f
             panel?.animate()?.alpha(1f)?.setDuration(160)?.start()
         }
-        columnWidth = if (split) ((available - dp(10)) * .40f).roundToInt() else available
+        columnWidth = if (split) {
+            val columns = available - dp(10)
+            // Keep a compact card’s value width when possible, leaving at least half for evidence.
+            val compactWidth = dp(180) - paddingLeft - paddingRight
+            maxOf((columns * .40f).roundToInt(), minOf(compactWidth, columns / 2))
+        } else available
         fun measure(view: View, w: Int, h: Int, mode: Int = MeasureSpec.EXACTLY) =
             view.measure(MeasureSpec.makeMeasureSpec(w.coerceAtLeast(1), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h.coerceAtLeast(0), mode))
         (getTag(if (split) R.id.dashboard_stat_detail_expanded else R.id.dashboard_stat_detail_compact) as? CharSequence)?.let {

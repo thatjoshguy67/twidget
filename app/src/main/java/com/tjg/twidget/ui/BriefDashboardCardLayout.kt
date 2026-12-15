@@ -377,8 +377,11 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val config = resources.configuration
-        val compact = DashboardLayoutPolicy.compactBrief(config.screenWidthDp, config.screenHeightDp)
         val widthDp = MeasureSpec.getSize(widthMeasureSpec) / resources.displayMetrics.density
+        val shortCard = MeasureSpec.getSize(heightMeasureSpec) <= dp(160)
+        // A stacked icon can leave less than one complete body line at large font scales.
+        val compact = DashboardLayoutPolicy.compactBrief(config.screenWidthDp, config.screenHeightDp) ||
+            (shortCard && config.fontScale >= 1.6f && widthDp >= 340f)
         val metrics = com.tjg.twidget.widget.BriefWidgetArtworkRenderer.tallCardMetrics(
             widthDp,
             MeasureSpec.getSize(heightMeasureSpec) / resources.displayMetrics.density,
@@ -415,7 +418,6 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
         }
         val title = findViewById<TextView>(R.id.brief_dashboard_title)
         val body = findViewById<TextView>(R.id.brief_dashboard_message)
-        val shortCard = MeasureSpec.getSize(heightMeasureSpec) <= dp(160)
         title?.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, when {
                 widthDp <= 230f -> metrics.titleSizeSp

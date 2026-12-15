@@ -40,7 +40,7 @@
     <string name="chart_range_locked">Bạn cần ít nhất %1$d ngày lịch sử để xem %2$s.</string>
     <string name="follower_ratio">Tỷ lệ người theo dõi</string>
     <string name="post_rate">Số bài thay đổi ròng mỗi ngày</string>
-    <string name="likes_per_post">Lượt thích / bài</string>
+    <string name="likes_per_post">Lượt thích mỗi bài</string>
     <string name="engagement_rate">Tỷ lệ tương tác</string>
     <string name="avg_views">Lượt xem TB</string>
     <string name="total_views">Tổng lượt xem</string>

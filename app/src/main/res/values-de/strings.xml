@@ -39,7 +39,7 @@
     <string name="chart_range_locked">Du benötigst mindestens %1$d Tage Verlauf, um %2$s anzuzeigen.</string>
     <string name="follower_ratio">Follower-Quote</string>
     <string name="post_rate">Nettobeiträge pro Tag</string>
-    <string name="likes_per_post">Erhaltene Likes / Beitrag</string>
+    <string name="likes_per_post">Likes pro Beitrag</string>
     <string name="engagement_rate">Engagement-Rate</string>
     <string name="avg_views">Ø Aufrufe</string>
     <string name="total_views">Gesamte Aufrufe</string>

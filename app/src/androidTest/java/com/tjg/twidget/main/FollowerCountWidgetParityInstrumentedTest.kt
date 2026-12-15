@@ -20,6 +20,7 @@ import com.tjg.twidget.ui.FollowerCountCardView
 import com.tjg.twidget.widget.WidgetArtworkRenderer
 import com.tjg.twidget.widget.WidgetPreviews
 import com.tjg.twidget.widget.WidgetStyle
+import com.tjg.twidget.widget.followerDescription
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -43,6 +44,31 @@ class FollowerCountWidgetParityInstrumentedTest {
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         card.layout(0, 0, width, height)
         return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { card.draw(Canvas(it)) }
+    }
+
+    @Test fun followerDescriptionsRespectWidgetLanguagePrivacyAndHiddenDeltas() {
+        val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(
+            language = "fr", tapAction = TwidgetStore.TAP_APP, showDelta = true)
+        val stats = ProfileStats("Test", "example", 42, 1, 1, 1)
+        val home = settings.followerDescription(base, stats, 3L, "example")
+        assertTrue(home, home.contains("@example") && home.contains("42 abonnés"))
+        assertTrue(home, home.contains("+3") && home.contains("Ouvrir Twidget"))
+        val locked = settings.followerDescription(base, stats, 3L)
+        assertFalse(locked, locked.contains("example"))
+        assertTrue(locked, locked.contains("Paramètres du widget"))
+        val hidden = settings.copy(showDelta = false).followerDescription(base, stats, 3L, "example")
+        assertFalse(hidden, hidden.contains("+3"))
+        val unknown = settings.followerDescription(base, stats.copy(followersKnown = false), 3L)
+        assertFalse(unknown, unknown.contains("42") || unknown.contains("+3"))
+        assertTrue(unknown, unknown.contains("indisponible"))
+    }
+
+    @Test fun sharedMetricColoursResolveInBothThemes() {
+        for (dark in listOf(true, false)) {
+            val themed = context(dark)
+            assertEquals(themed.getColor(R.color.dashboard_count_delta), themed.getColor(R.color.dashboard_count_editorial_delta))
+            assertEquals(themed.getColor(R.color.interaction_reposts_color), themed.getColor(R.color.compare_reposts_color))
+        }
     }
 
     @Test fun bothSpansUseTheFlexWidgetVariantAcrossAppFontsWithoutAnAccountFooter() {

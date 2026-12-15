@@ -224,8 +224,7 @@ class MetricChartView @JvmOverloads constructor(
         contentDescription = points.joinToString(". ") { "${it.first}: ${it.second?.let(numberFormat::format) ?: context.getString(R.string.milestone_unavailable)}" }
     }
 
-    // The dashboard owns its single outer inset. Only the date glyphs and their
-    // three-dp separation from the plot need space inside this view.
+    // Leave room for the date glyphs and their gap below the plot.
     private fun bottomLabelSpace(density: Float): Float {
         if (!compactCardInsets) return 34f * density
         val bounds = android.graphics.Rect()
@@ -423,7 +422,7 @@ class MetricChartView @JvmOverloads constructor(
                 val labelX = (x + barWidth / 2f - labelWidth / 2f)
                     .coerceIn(minimumLeft, (width - right - labelWidth).coerceAtLeast(minimumLeft))
                 if (labelX + labelWidth + 4f * resources.displayMetrics.density <= nextLabelLeft) {
-                    canvas.drawText(label, labelX, if (compactCardInsets) height - dateTextBounds.bottom.toFloat() else height - 8f * density, dateLabelPaint)
+                    canvas.drawText(label, labelX, if (compactCardInsets) height - dateTextBounds.bottom - 1f else height - 8f * density, dateLabelPaint)
                     nextLabelLeft = labelX
                 }
             }

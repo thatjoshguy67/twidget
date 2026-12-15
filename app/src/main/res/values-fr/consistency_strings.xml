@@ -1,6 +1,6 @@
 <resources>
     <string name="post_coverage">Posts et réponses · %1$d</string>
-    <string name="plot_coverage">Derniers posts et réponses · %1$d</string>
+    <string name="plot_coverage">%1$d derniers</string>
     <string name="csv_coverage">X Analytics · %1$d/7 jours</string>
     <string name="mixed_coverage">Posts et réponses · %1$d · CSV %2$d/7 jours</string>
     <string name="brief_unavailable_title">Ton Brief n’est pas encore disponible</string>

@@ -41,7 +41,7 @@
     <string name="chart_range_locked">You need at least %1$d days of history to view %2$s.</string>
     <string name="follower_ratio">Follower ratio</string>
     <string name="post_rate">Net posts per day</string>
-    <string name="likes_per_post">Likes received / post</string>
+    <string name="likes_per_post">Likes per post</string>
     <string name="engagement_rate">Engagement rate</string>
     <string name="avg_views">Avg views</string>
     <string name="total_views">Total views</string>

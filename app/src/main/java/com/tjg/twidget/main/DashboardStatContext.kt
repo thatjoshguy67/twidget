@@ -17,6 +17,7 @@ import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.TwidgetFonts
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 internal object DashboardPeriods {
     fun label(history: List<HistorySample>): String {
@@ -167,8 +168,15 @@ internal object DashboardStatContext {
             DashboardCardType.AVG_VIEWS -> {
                 val recent = data.views.posts.takeLast(14)
                 if (recent.isNotEmpty()) {
-                    caption(activity.getString(R.string.plot_coverage, recent.size))
-                    trend(recent.map { it.views }, recent.map { AppLocales.formatDate(it.timestamp, "MMMd") })
+                    val plotted = recent.map { it.views }
+                    val sorted = plotted.sorted()
+                    val middle = sorted.size / 2
+                    val median = (sorted[middle].toDouble() + sorted[(sorted.size - 1) / 2]) / 2
+                    val scope = activity.getString(R.string.plot_coverage, plotted.size)
+                    val detail = "${string(R.string.dashboard_median)} ${count(median.roundToLong())} · $scope"
+                    descriptions += detail
+                    footerContext(detail)
+                    trend(plotted, recent.map { AppLocales.formatDate(it.timestamp, "MMMd") })
                 } else if (data.views.csv.isNotEmpty()) {
                     row(string(R.string.x_impressions), count(data.views.csv.sumOf { requireNotNull(it.impressions) }))
                     row(string(R.string.posts), count(data.views.csv.sumOf { requireNotNull(it.postsCreated) }))

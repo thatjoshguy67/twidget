@@ -38,7 +38,7 @@
     <string name="chart_range_locked">Necessites almenys %1$d dies d\'historial per veure %2$s.</string>
     <string name="follower_ratio">Ràtio de seguidors</string>
     <string name="post_rate">Publicacions netes per dia</string>
-    <string name="likes_per_post">M’agrada rebuts / post</string>
+    <string name="likes_per_post">M’agrada per post</string>
     <string name="engagement_rate">Tasa d\'interacció</string>
     <string name="avg_views">Visualitzacions mitjanes</string>
     <string name="total_views">Visualitzacions totals</string>

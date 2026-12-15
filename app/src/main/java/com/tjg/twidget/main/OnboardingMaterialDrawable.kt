@@ -8,7 +8,7 @@ import android.view.animation.PathInterpolator
 import com.tjg.twidget.brief.BriefBlueBackground
 import com.tjg.twidget.brief.BriefBlueTheme
 
-/** One continuous Brief material. Stage changes morph its soft aperture instead of swapping images. */
+/** One continuous Brief material with a soft fade that follows the active onboarding step. */
 internal class OnboardingMaterialDrawable(resources: Resources, private val night: Boolean) : Drawable() {
     enum class Stage { WELCOME, PERMISSIONS, HANDLE, CONFIRM, AI, WIDGET, DONE }
     private data class Pose(val x: Float, val y: Float, val width: Float, val height: Float,
@@ -20,18 +20,19 @@ internal class OnboardingMaterialDrawable(resources: Resources, private val nigh
     }
     private val lightBackdrop = androidx.core.content.res.ResourcesCompat.getColor(
         resources, androidx.appcompat.R.color.sesl_background_color_light, null)
-    // A gentle blue wash joins the moving pools without the old grey veil or white gaps.
+    // Keep the light material blue-white as it fades into the surrounding surface.
     private val lightTop = androidx.core.graphics.ColorUtils.blendARGB(lightBackdrop, 0xFF91B5E3.toInt(), .28f)
     private val lightBottom = androidx.core.graphics.ColorUtils.blendARGB(lightBackdrop, 0xFFBDD0ED.toInt(), .18f)
     private val material = BriefBlueBackground(BriefBlueTheme.AFTERNOON, night,
         density = resources.displayMetrics.density,
         paletteOverride = if (night) null else listOf(lightTop, lightBottom,
-            0xFF3498EF.toInt(), 0xFF34BDD0.toInt(), 0xFF6B8CE4.toInt()),
-        lightPoolRadiusScale = if (night) 1f else 1.35f)
+            0xFF3498EF.toInt(), 0xFF34BDD0.toInt(), 0xFF6B8CE4.toInt()))
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private val mask = RadialGradient(0f, 0f, 1f, intArrayOf(Color.WHITE, Color.WHITE, Color.TRANSPARENT),
-        floatArrayOf(0f, .38f, 1f), Shader.TileMode.CLAMP)
+    private val mask = LinearGradient(0f, 0f, 0f, 1f, IntArray(17) { i ->
+        val t = i / 16f
+        Color.argb((255f * (1f - t * t * (3f - 2f * t))).toInt(), 255, 255, 255)
+    }, null, Shader.TileMode.CLAMP)
     private val matrix = Matrix()
     private var base: Shader? = null
     private var pose = Pose(.5f, .32f, .04f, .02f, 0f, 0f)
@@ -126,13 +127,14 @@ internal class OnboardingMaterialDrawable(resources: Resources, private val nigh
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         paint.shader = base; paint.alpha = opacity; paint.colorFilter = filter
         canvas.drawRect(0f, 0f, w, h, paint)
-        // The aperture is feathered, so the reveal and retract have no hard clip edge.
+        // Tilt the fade toward the active side without outlining the edges of a spotlight.
         val layer = canvas.saveLayer(0f, 0f, w, h, null)
         material.setMotionProgress(pose.phase + kotlin.math.sin(ambient * Math.PI * 2).toFloat() * .025f)
         material.alpha = (opacity * pose.light).toInt()
         material.colorFilter = filter
         material.draw(canvas)
         matrix.setScale(w * pose.width, h * pose.height)
+        matrix.preSkew(0f, (pose.x - .5f) * .95f)
         matrix.postTranslate(w * pose.x, h * pose.y)
         mask.setLocalMatrix(matrix); maskPaint.shader = mask
         canvas.drawRect(0f, 0f, w, h, maskPaint)

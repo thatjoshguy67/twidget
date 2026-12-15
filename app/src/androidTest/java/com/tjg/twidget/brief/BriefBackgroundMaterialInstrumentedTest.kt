@@ -13,6 +13,42 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BriefBackgroundMaterialInstrumentedTest {
+    @Test fun theGradientFillsWideWindowsAndLoopsWithoutAJump() {
+        val bitmap = Bitmap.createBitmap(1000, 700, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val field = BriefBlueBackground(BriefBlueTheme.AFTERNOON, night = true)
+        fun frame(phase: Float): IntArray {
+            bitmap.eraseColor(Color.TRANSPARENT)
+            field.setMotionProgress(phase)
+            field.draw(canvas)
+            return IntArray(35 * 50) { bitmap.getPixel(it % 50 * 20 + 10, it / 50 * 20 + 10) }
+        }
+        try {
+            field.setBounds(0, 0, 320, 700)
+            field.draw(canvas)
+            field.bounds = canvas.clipBounds
+            val start = frame(0f)
+            val halfway = frame(.5f)
+            val end = frame(1f)
+            assertTrue(start.all { Color.alpha(it) == 255 })
+            assertTrue(start.indices.all { distance(start[it], end[it]) <= 1 })
+            for (column in 0..4) {
+                val strip = start.indices.filter { it % 50 / 10 == column }
+                assertTrue("Motion reaches strip $column", strip.count { distance(start[it], halfway[it]) > 2 } > strip.size / 3)
+            }
+            // Adjacent samples should blend gradually across the unfolded screen.
+            val largestStep = start.indices.filter { it % 50 != 0 }.maxOf { distance(start[it - 1], start[it]) }
+            assertTrue("Maximum colour step was $largestStep", largestStep < 16)
+            field.alpha = 96
+            assertTrue("The same background can be translucent", frame(.25f).all { Color.alpha(it) in 95..97 })
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun distance(a: Int, b: Int) = maxOf(kotlin.math.abs(Color.red(a) - Color.red(b)),
+        kotlin.math.abs(Color.green(a) - Color.green(b)), kotlin.math.abs(Color.blue(a) - Color.blue(b)))
+
     @Test fun reviewMaterialIsDimmerInDarkModeAndQuieterInLightMode() {
         for (dark in listOf(false, true)) for (theme in BriefBlueTheme.entries) {
             fun render(quiet: Boolean) = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).also { bitmap ->

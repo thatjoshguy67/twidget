@@ -1,6 +1,9 @@
 package com.tjg.twidget.main
 
+import android.animation.ValueAnimator
+import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -28,8 +31,51 @@ internal class MainEditModeController(private val activity: MainActivity) {
     private val interacting get() = draggedCardId != null || resizeInitialState != null
     private val addCardButton by lazy { activity.findViewById<View>(R.id.dashboard_add_card) }
 
-    private fun updateAddCardButton() {
-        addCardButton.visibility = if (editMode && draggedCardId == null) View.VISIBLE else View.GONE
+    private val editActions by lazy {
+        activity.findViewById<View>(R.id.dashboard_edit_actions).apply {
+            // The fade grows with the button, its navigation inset and the space above it.
+            val surface = activity.getColor(R.color.oneui_bg)
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+                surface and 0x00ffffff, androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 184), surface,
+            ))
+        }
+    }
+    private val buttonEasing = PathInterpolator(.4f, 0f, .2f, 1f)
+
+    private fun updateAddCardButton(animate: Boolean = true) {
+        val show = editMode && draggedCardId == null
+        val actions = editActions
+        val button = addCardButton
+        (actions.getTag(R.id.dashboard_mode_transition) as? ValueAnimator)?.cancel()
+        actions.setTag(R.id.dashboard_mode_transition, null)
+        button.isClickable = show
+        val offset = activity.dp(18)
+        fun applyProgress(progress: Float) {
+            actions.alpha = progress
+            button.translationY = (1f - progress) * offset
+            button.scaleX = .9f + .1f * progress
+            button.scaleY = button.scaleX
+            // Keep the overlay measured so a drop never triggers a dashboard relayout.
+            if (progress == 0f && !show) actions.visibility = View.INVISIBLE
+        }
+        // A pickup or release can reverse an unfinished transition.
+        val start = if (actions.visibility == View.VISIBLE) actions.alpha else 0f
+        val target = if (show) 1f else 0f
+        if (show) actions.visibility = View.VISIBLE
+        if (!animate || !actions.isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled() || start == target) {
+            applyProgress(target)
+            return
+        }
+        val motion = ValueAnimator.ofFloat(start, target).apply {
+            duration = if (show) 280L else 200L
+            interpolator = buttonEasing
+            addUpdateListener {
+                applyProgress(it.animatedValue as Float)
+                if (it.animatedFraction == 1f) actions.setTag(R.id.dashboard_mode_transition, null)
+            }
+        }
+        actions.setTag(R.id.dashboard_mode_transition, motion)
+        motion.start()
     }
 
     private fun layoutState(): LayoutState {
@@ -166,10 +212,12 @@ internal class MainEditModeController(private val activity: MainActivity) {
         activity.dashboardBinder.dispose()
     }
     fun cardSpan(card: DashboardCardType): Int = activity.dashboardBinder.previewSpan(card)
-    internal fun restoreState(enabled: Boolean) {
+    internal fun restoreState(enabled: Boolean) = applyEditMode(enabled, animate = false)
+
+    private fun applyEditMode(enabled: Boolean, animate: Boolean) {
         editMode = enabled
         exitEditModeOnBack.isEnabled = enabled
-        updateAddCardButton()
+        updateAddCardButton(animate)
     }
     val exitEditModeOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() { if (!activity.dashboardBinder.dismissCardMenu()) setEditMode(false) }
@@ -177,7 +225,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
     fun setEditMode(enabled: Boolean) {
         if (editMode == enabled) return
         if (!enabled) cancelInteractions()
-        restoreState(enabled)
+        applyEditMode(enabled, animate = true)
         activity.invalidateOptionsMenu()
         activity.dashboardBinder.animateEditModeChange(enabled, onTransitionStart = {
             TwidgetHaptics.editModePop(activity.findViewById(R.id.dashboard_content), entering = enabled)

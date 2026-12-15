@@ -143,6 +143,9 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         override fun onChildDraw(canvas: Canvas, view: RecyclerView, holder: RecyclerView.ViewHolder,
             dx: Float, dy: Float, state: Int, active: Boolean) {
             if (state == ItemTouchHelper.ACTION_STATE_DRAG) {
+                // ItemTouchHelper can draw one last recovery frame after clearView.
+                // Don't reapply the drag gutter to a card already back in its slot.
+                if (!active && holder.itemView.getTag(R.id.dashboard_drag_height) == null) return
                 landingPaint.color = (activity.getColor(R.color.oneui_text_secondary) and 0x00ffffff) or 0x18000000
                 val tile = holder.itemView
                 val inset = activity.dp(2).toFloat()

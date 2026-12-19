@@ -10,6 +10,7 @@ import com.tjg.twidget.brief.*
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
+import com.tjg.twidget.ui.TwidgetFonts
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,6 +18,68 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class WidgetStylesInstrumentedTest {
+    @Test fun briefWidgetDrawsTheWideBoldHeadingWhenItFits() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = target.createConfigurationContext(android.content.res.Configuration().apply {
+            fontScale = 1f
+            setLocale(java.util.Locale.ENGLISH)
+        })
+        val title = "Moving closer"
+        val body = "See how your audience is changing and find your next step."
+        val snapshot = BriefSnapshot("widthtest", 1, 0, 0, 0, 500, 0, 0, 1, 5,
+            listOf(BriefCard("growth", BriefCardType.GROWTH, title, body, 0, narrativeGenerated = true)),
+            headline = title, subheading = body, shortDescription = body, topFollowerRanks = emptyMap(),
+            language = BriefStrings.from(context).languageTag, summaryGenerated = true, providerUsed = BriefProviderUsed.LOCAL)
+        val density = context.resources.displayMetrics.density
+        fun px(dp: Int) = (dp * density).toInt()
+        val art = BriefWidgetArtworkRenderer.render(context, px(400), px(176), snapshot.username,
+            snapshot, dark = true, fontFamily = TwidgetStore.FONT_ONE_UI_SANS_FLEX)
+        try {
+            File(context.cacheDir, "flex-brief-heading.png").outputStream().use {
+                art.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            // Measure the first text line below the icon. Paint can report the requested
+            // axes even when Android has reverted to drawing the unmodified typeface.
+            val pixels = IntArray(art.width)
+            var right = -1
+            for (y in px(64) until art.height) {
+                art.getPixels(pixels, 0, art.width, 0, y, art.width, 1)
+                val end = pixels.indexOfLast { Color.alpha(it) > 0 }
+                if (end == -1 && right >= 0) break
+                right = maxOf(right, end)
+            }
+            val expected = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                typeface = TwidgetFonts.FlexStyle.HEADING.face(context)
+                textSize = 26f * density
+            }
+            val bounds = android.graphics.Rect()
+            expected.getTextBounds(title, 0, title.length, bounds)
+            assertEquals("Actual Brief headline must match the app heading", bounds.right.toFloat(),
+                (right + 1 - px(14)).toFloat(), 2f * density)
+        } finally {
+            art.recycle()
+        }
+    }
+
+    @Test fun oneUiFlexChangesFollowerAndBriefArtworkInBothStyles() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (style in WidgetStyle.entries) for (brief in listOf(false, true)) {
+            val settings = WidgetPreviews.settings(style)
+            val flex = settings.copy(fontFamily = TwidgetStore.FONT_ONE_UI_SANS_FLEX)
+            val original = WidgetPreviews.artwork(context, settings, brief, 352, 176, false)
+            val selected = WidgetPreviews.artwork(context, flex, brief, 352, 176, false)
+            try {
+                assertFalse("Font selection must change artwork for $style / brief=$brief", original.sameAs(selected))
+                File(context.cacheDir, "flex-$style-$brief.png").outputStream().use {
+                    selected.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+            } finally {
+                original.recycle()
+                selected.recycle()
+            }
+        }
+    }
+
     @Test fun renderFigmaFixturesAndVerifyOpaqueDynamicSurfaces() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val density = context.resources.displayMetrics.density

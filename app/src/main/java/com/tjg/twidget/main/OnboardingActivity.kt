@@ -677,7 +677,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
         reviewMaterial(findViewById(R.id.ai_setup_provider))
         listOf(R.id.ai_brief_name, R.id.ai_review_name).forEach {
-            com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(findViewById(it), weight = 700)
+            com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(findViewById(it))
         }
         listOf(R.id.ai_brief_icon to R.color.oneui_accent,
             R.id.ai_review_icon to R.color.brief_insight_normal_start).forEach { (id, colour) ->
@@ -746,7 +746,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             if (!confirm && shouldShowOnboardingHistoryOption(addAccountMode)) View.VISIBLE else View.GONE
         if (confirm) accountSession.candidate?.let { stats ->
             findViewById<TextView>(R.id.detected_name).apply {
-                com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(this, weight = 700)
+                com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.BOLD)
                 text = com.tjg.twidget.ui.VerifiedBadge.decorate(this@OnboardingActivity,
                     stats.fullName.ifBlank { stats.userName }, stats.isVerified, false,
                     textSize.toInt(), scaleWithText = true)

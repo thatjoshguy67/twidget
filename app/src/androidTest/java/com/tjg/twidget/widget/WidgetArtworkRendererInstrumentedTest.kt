@@ -20,7 +20,7 @@ class WidgetArtworkRendererInstrumentedTest {
     }
 
     @Test fun squareArtworkFitsAcrossCountsFontsLanguagesAndFontScales() {
-        for (font in listOf(TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_SYSTEM)) {
+        for (font in listOf(TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_SYSTEM, TwidgetStore.FONT_ONE_UI_SANS_FLEX)) {
             for (language in listOf("en", "de")) {
                 for (size in listOf(120, 176, 224)) {
                     for (scale in listOf(1f, 2f)) {

@@ -202,7 +202,7 @@ internal class TopFollowersCardBinder(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(label("", 16f, primaryColor, 700).apply {
-                    com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(this, weight = 700)
+                    com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.BOLD)
                     text = VerifiedBadge.decorate(activity, follower.name, follower.verified, null, dp(15))
                     gravity = Gravity.START
                     textAlignment = View.TEXT_ALIGNMENT_VIEW_START

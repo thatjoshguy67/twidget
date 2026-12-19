@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -33,6 +32,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.analytics.PostAnalytics
@@ -661,8 +661,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         })
         val tint = ColorStateList.valueOf(getColor(R.color.oneui_text_primary))
         BriefPageChrome.compact(findViewById(R.id.brief_root)) { onBackPressedDispatcher.onBackPressed() }
-        findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title).typeface =
-            TwidgetFonts.forApp(this, 600)
+        findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_title).apply {
+            typeface = TwidgetFonts.forApp(context, 600)
+            FlexStyle.HEADLINE.applyTo(this)
+        }
         findViewById<NowBriefSubtitleMotionView>(R.id.brief_summary_body).typeface =
             TwidgetFonts.forApp(this, 400)
         findViewById<TextView>(R.id.brief_footer_account).text = "@$username"
@@ -777,6 +779,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 imageTintList = ColorStateList.valueOf(getColor(R.color.oneui_text_primary))
             }, LinearLayout.LayoutParams(dp(24), dp(24)))
             addView(primaryText(if (previewHistory != null || stats.followersKnown) format(previewHistory?.lastOrNull()?.followers ?: stats.followersCount) else "—", 22f, true).apply {
+                FlexStyle.FIGURE.applyTo(this)
                 setPadding(dp(20), 0, 0, 0)
             })
             val delta = previewHistory?.let { (it.lastOrNull()?.followers ?: 0) - (it.firstOrNull()?.followers ?: 0) }
@@ -865,7 +868,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     includeFontPadding = false
                     setTextColor(getColor(R.color.oneui_text_primary))
                     textSize = 30f
-                    typeface = Typeface.create("sec", Typeface.NORMAL)
+                    typeface = TwidgetFonts.forApp(context, 400)
                 }, LinearLayout.LayoutParams(dp(24), dp(40)))
                 addView(ImageView(context).apply {
                     ProfileImageLoader.loadInto(context, this, follower.avatarUrl)
@@ -1140,7 +1143,8 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         )
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(primaryText(card.title, 16f, bold = true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(primaryText(card.title, 16f, bold = true).also(FlexStyle.HEADING::applyTo),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(ImageView(context).apply {
                 setImageResource(if (card.type in setOf(BriefCardType.FOLLOWER_CONTEXT, BriefCardType.AUDIENCE_MOMENTUM)) OneUiIconR.drawable.ic_oui_community else OneUiIconR.drawable.ic_oui_equalizer_2)
                 imageTintList = ColorStateList.valueOf(getColor(R.color.oneui_text_secondary))
@@ -1148,7 +1152,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(12) })
         })
         card.metrics.firstOrNull()?.let { metric ->
-            addView(statValue(metric.value, 54f), matchWrap(top = 12))
+            addView(statValue(metric.value, 54f, FlexStyle.FIGURE), matchWrap(top = 12))
             addView(supportingText(metric.label, 13f), matchWrap(top = 2))
         }
         if (card.metrics.size > 1) {
@@ -1159,7 +1163,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 card.metrics.drop(1).forEachIndexed { index, metric ->
                     addView(LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(statValue(metric.value, 28f), matchWrap())
+                        addView(statValue(metric.value, 28f, FlexStyle.SUPPORTING), matchWrap())
                         addView(supportingText(metric.label, 12f), matchWrap(top = 4))
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                         if (index > 0) marginStart = dp(20)
@@ -1169,7 +1173,8 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         }
     }
 
-    private fun statValue(value: String, size: Float) = CardValueTextView(this).apply {
+    private fun statValue(value: String, size: Float, style: FlexStyle) = CardValueTextView(this).apply {
+        style.applyTo(this)
         text = value
         textSize = size
         configure(size, 124)
@@ -1183,7 +1188,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             Color.rgb(255, 189, 157),
             getColor(R.color.oneui_card_bg),
         ) else AppCompatResources.getDrawable(context, R.drawable.brief_card_background)
-        addView(primaryText(card.title, 18f, bold = true))
+        addView(primaryText(card.title, 18f, bold = true).also(FlexStyle.HEADING::applyTo))
         actionLabel(card)?.let { label ->
             addView(primaryText("$label  ›", 13f, bold = true).apply {
                 setTextColor(getColor(R.color.oneui_accent))
@@ -1661,8 +1666,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         includeFontPadding = false
         setTextColor(getColor(R.color.oneui_text_primary))
         textSize = size
-        typeface = TwidgetFonts.forApp(this@TwidgetBriefActivity, if (bold) 700 else 400)
-        if (bold) TwidgetFonts.dashboardHeading(this)
+        if (bold) TwidgetFonts.setRole(this, TwidgetFonts.Role.BOLD) else typeface = TwidgetFonts.forApp(context)
     }
 
     private fun supportingText(value: String, size: Float) = TextView(this).apply {
@@ -1670,7 +1674,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         includeFontPadding = false
         setTextColor(getColor(R.color.brief_text_supporting))
         textSize = size
-        typeface = Typeface.create("sec", Typeface.NORMAL)
+        typeface = TwidgetFonts.forApp(context, 400)
     }
 
     private fun matchWrap(top: Int = 0) = LinearLayout.LayoutParams(

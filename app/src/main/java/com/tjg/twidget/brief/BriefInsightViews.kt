@@ -4,11 +4,17 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.AppAppearance
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.ui.seriesGradientEnd
 
 /** Existing Brief shells and dashboard charts, with one visual takeaway per insight. */
@@ -25,7 +31,8 @@ internal object BriefInsightViews {
         setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 16))
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(BriefReviewViews.text(context, title(context, card.type), 16f, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(BriefReviewViews.text(context, title(context, card.type), 16f, bold = true).also(FlexStyle.HEADING::applyTo),
+                LinearLayout.LayoutParams(0, -2, 1f))
             addView(android.widget.ImageButton(context).apply {
                 setImageResource(dev.oneuiproject.oneui.R.drawable.ic_oui_info_outline)
                 imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.oneui_text_secondary))
@@ -59,7 +66,7 @@ internal object BriefInsightViews {
                 val previous = card.metrics.getOrNull(1)
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(BriefReviewViews.text(context, context.getString(R.string.brief_compact_this_week, current?.value.orEmpty()), 22f, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(weeklyChange(context, current?.value.orEmpty()), LinearLayout.LayoutParams(0, -2, 1f))
                     addView(BriefReviewViews.text(context, context.getString(R.string.brief_compact_previous_week, previous?.value.orEmpty()), 12f, secondary = true))
                 }, params(context, 2))
                 addView(BriefTrendView(context, card.chartPoints, splitWeeks = true), params(context, 8, 100))
@@ -88,6 +95,7 @@ internal object BriefInsightViews {
                     addView(BriefReviewViews.text(context, context.getString(R.string.brief_compact_median_views), 12f, secondary = true), params(context, 0))
                 }
                 val maximum = card.chartPoints.mapNotNull { it.value }.maxOrNull() ?: 0
+                val uniqueLeader = maximum > 0 && card.chartPoints.count { it.value == maximum } == 1
                 card.chartPoints.forEachIndexed { index, point ->
                     val color = when {
                         card.type == BriefCardType.CONVERSATION_PULSE ->
@@ -100,6 +108,8 @@ internal object BriefInsightViews {
                         gravity = Gravity.CENTER_VERTICAL
                         addView(BriefReviewViews.text(context, point.label, 14f), LinearLayout.LayoutParams(0, -2, 1f))
                         addView(BriefReviewViews.text(context, com.tjg.twidget.core.AppLocales.integer(point.value ?: 0), 16f, bold = true).apply {
+                            val style = if (uniqueLeader && point.value == maximum) FlexStyle.FIGURE else FlexStyle.SUPPORTING
+                            style.applyTo(this)
                             setPadding(dp(context, 8), 0, 0, 0)
                         })
                     }, params(context, 10))
@@ -115,6 +125,22 @@ internal object BriefInsightViews {
             }
         }
     }
+    private fun weeklyChange(context: Context, value: String): View {
+        val line = context.getString(R.string.brief_compact_this_week, value)
+        if (AppAppearance.font(context) != AppAppearance.Font.ONE_UI_SANS_FLEX)
+            return BriefReviewViews.text(context, line, 22f, bold = true)
+        val text = SpannableString(line)
+        val start = line.indexOf(value)
+        if (start >= 0 && value.any(Char::isDigit)) {
+            val face = FlexStyle.FIGURE.face(context)
+            text.setSpan(object : MetricAffectingSpan() {
+                override fun updateMeasureState(paint: TextPaint) { paint.typeface = face }
+                override fun updateDrawState(paint: TextPaint) { paint.typeface = face }
+            }, start, start + value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return BriefReviewViews.text(context, text, 22f)
+    }
+
     private fun params(context: Context, top: Int, height: Int = -2) = LinearLayout.LayoutParams(-1, if (height < 0) height else dp(context, height)).apply { topMargin = dp(context, top) }
     private fun dp(context: Context, value: Int) = BriefReviewViews.dp(context, value)
 }

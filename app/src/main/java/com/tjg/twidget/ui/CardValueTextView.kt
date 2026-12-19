@@ -5,8 +5,9 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.widget.TextViewCompat
+import com.tjg.twidget.R
 
-/** Keeps the numeral height while narrowing Google Sans Flex to the card's available width. */
+/** Keeps the numeral height while narrowing the selected variable font to the card's available width. */
 class CardValueTextView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = android.R.attr.textViewStyle,
 ) : AppCompatTextView(context, attrs, defStyleAttr) {
@@ -14,6 +15,7 @@ class CardValueTextView @JvmOverloads constructor(
     private var preferredWidth = 124
     private var minimumWidthAxis = 25
     private var designScale = 1f
+    private val probe = android.graphics.Paint()
     var fittedWidth: Int = preferredWidth
         private set
 
@@ -33,11 +35,18 @@ class CardValueTextView @JvmOverloads constructor(
 
     internal fun applyDesignScale(scale: Float) { designScale = scale }
 
+    private fun flexStyle(font: AppAppearance.Font): TwidgetFonts.FlexStyle? {
+        if (font != AppAppearance.Font.ONE_UI_SANS_FLEX) return null
+        if (id == R.id.followers_value) return TwidgetFonts.FlexStyle.STAT
+        return getTag(R.id.app_font_role) as? TwidgetFonts.FlexStyle
+    }
+
     /** Intrinsic width at the preferred axes, including the fitting inset used below. */
     internal fun preferredContentWidth(): Int {
         val preferred = android.graphics.Paint(paint).apply {
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, preferredSizeSp * designScale, resources.displayMetrics)
-            typeface = TwidgetFonts.cardValueTypeface(context, preferredWidth)
+            val font = AppAppearance.font(context)
+            typeface = flexStyle(font)?.face(context) ?: TwidgetFonts.cardValueTypeface(context, preferredWidth, font)
         }
         return kotlin.math.ceil(preferred.measureText(text.toString()) / 0.95f).toInt() + compoundPaddingLeft + compoundPaddingRight
     }
@@ -58,31 +67,38 @@ class CardValueTextView @JvmOverloads constructor(
     private fun fit(availableWidth: Int, availableHeight: Int) {
         if (availableWidth <= 0 || availableHeight <= 0) return
         textScaleX = 1f
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, preferredSizeSp * designScale)
+        // Probe candidate axes off-view so each measurement only installs the final face and size.
+        probe.set(paint)
+        probe.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, preferredSizeSp * designScale, resources.displayMetrics)
         val value = text.toString()
         // Preserve the normal width unless the value crowds the card's edges.
         val widthLimit = availableWidth * 0.95f
         // Width axes are discrete to share cached typefaces and avoid per-frame font allocations.
-        var low = minimumWidthAxis
-        var high = preferredWidth
+        val font = AppAppearance.font(context)
+        val style = flexStyle(font)
+        fun face(width: Int) = style?.face(context, width) ?: TwidgetFonts.cardValueTypeface(context, width, font)
+        var low = if (font == AppAppearance.Font.ONE_UI_SANS_FLEX)
+            minimumWidthAxis.coerceAtLeast(TwidgetFonts.oneUiFlexWidths.first) else minimumWidthAxis
+        var high = style?.width ?: preferredWidth
         var best = low
         while (low <= high) {
             val middle = (low + high) / 2
-            typeface = TwidgetFonts.cardValueTypeface(context, middle)
-            if (paint.measureText(value) <= widthLimit) {
+            probe.typeface = face(middle)
+            if (probe.measureText(value) <= widthLimit) {
                 best = middle
                 low = middle + 1
             } else high = middle - 1
         }
         fittedWidth = best
-        typeface = TwidgetFonts.cardValueTypeface(context, best)
+        probe.typeface = face(best)
+        if (typeface !== probe.typeface) typeface = probe.typeface
         // Extreme values and large accessibility text may exhaust the width axis.
         // Only then reduce height; retain the complete value even for unusually long numbers.
-        val bounds = paint.fontMetrics
+        val bounds = probe.fontMetrics
         val height = bounds.descent - bounds.ascent
-        val width = paint.measureText(value)
+        val width = probe.measureText(value)
         val scale = minOf(1f, widthLimit / width.coerceAtLeast(1f),
             availableHeight / height.coerceAtLeast(1f))
-        if (scale < 1f) setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize * scale)
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, probe.textSize * scale)
     }
 }

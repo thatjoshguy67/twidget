@@ -23,7 +23,7 @@ class AnimatedTitleRenderingInstrumentedTest {
             for (font in AppAppearance.Font.entries) {
                 AppAppearance.setFont(context, font)
                 instrumentation.runOnMainSync {
-                    val expected = TwidgetFonts.forApp(context, weight = 700)
+                    val expected = TwidgetFonts.screenTitle(context)
                     val titles = listOf(
                         AnimatedTitleView(context),
                         com.tjg.twidget.main.OnboardingTitleAnimationView(context),

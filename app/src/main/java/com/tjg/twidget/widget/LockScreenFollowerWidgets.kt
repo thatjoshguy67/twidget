@@ -191,9 +191,19 @@ object LockScreenFollowerViews {
 
         val countPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             color = primary
-            typeface = TwidgetFonts.oneUiSans(context, 700)
+            if (widgetSettings.fontFamily == TwidgetStore.FONT_ONE_UI_SANS) typeface = TwidgetFonts.oneUiSans(context, 700)
+            else TwidgetFonts.applyWidgetFont(context, this, widgetSettings.fontFamily, 700, roundness = 100)
         }
-        val deltaPaint = Paint(countPaint).apply { color = deltaColor }
+        val deltaPaint = Paint(countPaint).apply {
+            color = deltaColor
+            if (widgetSettings.fontFamily == TwidgetStore.FONT_ONE_UI_SANS_FLEX)
+                TwidgetFonts.applyWidgetFont(context, this, widgetSettings.fontFamily, 400, 85)
+        }
+        fun countSize(maxWidth: Float, size: Float): Float {
+            countPaint.textSize = size
+            TwidgetFonts.fitWidgetDisplay(context, countPaint, widgetSettings.fontFamily, count, maxWidth, 700)
+            return fitTextSize(count, countPaint, maxWidth, size)
+        }
 
         val logo = androidx.core.content.ContextCompat.getDrawable(
             context,
@@ -208,7 +218,7 @@ object LockScreenFollowerViews {
             logo?.setBounds(pad, (height - iconSize) / 2, pad + iconSize, (height + iconSize) / 2)
             logo?.draw(canvas)
 
-            countPaint.textSize = fitTextSize(count, countPaint, width - iconSize - pad * 3f, 19f * density)
+            countPaint.textSize = countSize(width - iconSize - pad * 3f, 19f * density)
             deltaPaint.textSize = 13f * density
             val countY = if (deltaText.isEmpty()) centeredBaseline(height.toFloat(), countPaint) else height * 0.46f
             canvas.drawText(count, width - pad - countPaint.measureText(count), countY, countPaint)
@@ -220,7 +230,7 @@ object LockScreenFollowerViews {
             logo?.setBounds((width - iconSize) / 2, 0, (width + iconSize) / 2, iconSize)
             logo?.draw(canvas)
 
-            countPaint.textSize = fitTextSize(count, countPaint, width.toFloat(), 18f * density)
+            countPaint.textSize = countSize(width.toFloat(), 18f * density)
             deltaPaint.textSize = fitTextSize(deltaText, deltaPaint, width.toFloat(), 12f * density)
             // fitTextSize only constrains width; the column must also fit the
             // bitmap height or the delta clips at the bottom edge. Shrink both

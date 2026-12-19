@@ -137,7 +137,8 @@ object WidgetArtworkRenderer {
         secondary: Int,
         deltaColor: Int,
     ): FollowerHeroLayout {
-        val flex = settings.fontFamily == TwidgetStore.FONT_GOOGLE_SANS_FLEX
+        val flex = TwidgetFonts.isFlexFamily(settings.fontFamily)
+        val oneUiFlex = settings.fontFamily == TwidgetStore.FONT_ONE_UI_SANS_FLEX
         val natural = textPaint(context, settings, primary, bold = false).apply { textSize = 100f }
         // Use actual glyph advances, not spelling, character counts or a word dictionary.
         // Shorter runs can carry more emphasis without crowding their neighbours.
@@ -148,6 +149,7 @@ object WidgetArtworkRenderer {
             val weight = when {
                 index > countWordCount -> 400
                 supporting || connector -> 200
+                oneUiFlex -> (400 + emphasis[index] * 370 + fullness * 70).toInt().coerceIn(400, 900)
                 flex -> (500 + emphasis[index] * 330 + fullness * 70).toInt().coerceIn(450, 900)
                 // A wider weight range gives non-width-variable fonts contrast too.
                 // Squaring the measured emphasis keeps longer words visibly lighter.
@@ -157,8 +159,8 @@ object WidgetArtworkRenderer {
             // The supporting line keeps the design's narrow proportions even when
             // count words open up to fill a short line. All runs share one size.
             val axisWidth = when (index) {
-                countWordCount -> 69
-                countWordCount + 1 -> 57
+                countWordCount -> if (oneUiFlex) 86 else 69
+                countWordCount + 1 -> if (oneUiFlex) 80 else 57
                 else -> (100 + emphasis[index] * 18 + fullness * 30).toInt()
             }
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
@@ -168,8 +170,8 @@ object WidgetArtworkRenderer {
                     else -> primary
                 }
                 applyWidgetTypeface(context, settings.fontFamily, weight, axisWidth,
-                    googleRoundness = if (index > countWordCount) 100 else 0,
-                    googleSlant = if (!supporting && words[index].endsWith(',')) -10 else 0)
+                    roundness = if (index > countWordCount) 100 else 0,
+                    slant = if (!supporting && words[index].endsWith(',')) -10 else 0)
             }
         }
     }
@@ -204,7 +206,9 @@ object WidgetArtworkRenderer {
                 textSize = size * density
                 applyWidgetTypeface(context, settings.fontFamily, weight, axisWidth, roundness)
             }
-        val valuePaint = paint(700, colors.primary, 26f, 110, 100)
+        val oneUiFlex = settings.fontFamily == TwidgetStore.FONT_ONE_UI_SANS_FLEX
+        val preferredWidth = if (oneUiFlex) 125 else 110
+        val valuePaint = paint(700, colors.primary, 26f, preferredWidth, 100)
         val labelPaint = paint(400, colors.secondary, 26f, 80, 0)
         val compact = mode == TwidgetWidget.LAYOUT_MODE_COMPACT_2X1
         val deltaPaint = paint(500, if (delta == null || delta == 0L) colors.secondary else colors.deltaColor(delta, dark),
@@ -217,8 +221,9 @@ object WidgetArtworkRenderer {
             (if (compact) logoSize + gap else gap + labelPaint.measureText(label)) +
             (if (deltaText.isEmpty()) 0f else gap + deltaPaint.measureText(deltaText))
         // Preserve the 26sp count by condensing its width first, as in the 999,999,999 design.
-        if (settings.fontFamily == TwidgetStore.FONT_GOOGLE_SANS_FLEX && lineWidth() > width - 18f * density) {
-            for (axisWidth in 109 downTo 25) {
+        if (TwidgetFonts.isFlexFamily(settings.fontFamily) && lineWidth() > width - 18f * density) {
+            val minimumWidth = if (oneUiFlex) TwidgetFonts.oneUiFlexWidths.first else 25
+            for (axisWidth in preferredWidth - 1 downTo minimumWidth) {
                 valuePaint.applyWidgetTypeface(context, settings.fontFamily, 700, axisWidth, 100)
                 if (lineWidth() <= width - 18f * density) break
             }
@@ -298,14 +303,6 @@ object WidgetArtworkRenderer {
     private fun withAlpha(color: Int, fraction: Float): Int =
         Color.argb((255 * fraction).toInt(), Color.red(color), Color.green(color), Color.blue(color))
 
-    private fun gsfTypeface(context: Context) =
-        TwidgetFonts.googleSansFlex(context)
-
-    // Use the bundled variable face rather than Samsung's system aliases. Some
-    // One UI releases map their nominal Bold face closer to ExtraBold.
-    private fun oneUiTypeface(context: Context) =
-        TwidgetFonts.oneUiSansVariable(context)
-
     private fun textPaint(context: Context, settings: TwidgetWidgetSettings, color: Int, bold: Boolean): Paint =
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             this.color = color
@@ -316,31 +313,19 @@ object WidgetArtworkRenderer {
         context: Context,
         fontFamily: String,
         weight: Int,
-        googleWidth: Int? = null,
-        googleRoundness: Int = 0,
-        googleSlant: Int = 0,
+        axisWidth: Int? = null,
+        roundness: Int = 0,
+        slant: Int = 0,
     ) {
-        val flex = fontFamily == TwidgetStore.FONT_GOOGLE_SANS_FLEX
-        val key = FontStyle(fontFamily, weight, if (flex) (googleWidth ?: 100).coerceIn(25, 151) else 100,
-            if (flex) googleRoundness else 0, if (flex) googleSlant else 0)
+        val flex = TwidgetFonts.isFlexFamily(fontFamily)
+        val key = FontStyle(fontFamily, weight, if (flex) (axisWidth ?: 100).coerceIn(25, 151) else 100,
+            if (flex) roundness else 0, if (flex) slant else 0)
         val oldColor = color
         val oldSize = textSize
         synchronized(fontPaints) {
             val template = fontPaints[key] ?: Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                when (fontFamily) {
-                    TwidgetStore.FONT_SYSTEM -> typeface = TwidgetFonts.system(weight)
-                    TwidgetStore.FONT_GOOGLE_SANS_FLEX -> {
-                        fontFeatureSettings = "'dlig' 1, 'lnum' 1, 'pnum' 1"
-                        typeface = gsfTypeface(context)
-                        setFontVariationSettings(
-                            "'wght' $weight, 'wdth' ${key.width}, 'ROND' ${key.roundness}, 'slnt' ${key.slant}",
-                        )
-                    }
-                    else -> {
-                        typeface = oneUiTypeface(context)
-                        setFontVariationSettings("'wght' $weight")
-                    }
-                }
+                if (flex) fontFeatureSettings = "'dlig' 1, 'lnum' 1, 'pnum' 1"
+                TwidgetFonts.applyWidgetFont(context, this, fontFamily, weight, key.width, key.roundness, key.slant != 0)
             }.also { fontPaints.put(key, it) }
             set(template)
         }

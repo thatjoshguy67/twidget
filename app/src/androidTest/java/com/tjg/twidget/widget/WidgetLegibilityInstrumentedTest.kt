@@ -45,11 +45,11 @@ class WidgetLegibilityInstrumentedTest {
     }
 
     @Test fun compactLogosStayProportionalWhenCountsAndWidgetsResize() {
-        val sheet = Bitmap.createBitmap(520, 684, Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(520, 912, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet).apply { drawColor(0xFF126775.toInt()) }
         try {
             for ((fontIndex, font) in listOf(TwidgetStore.FONT_ONE_UI_SANS,
-                TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_SYSTEM).withIndex()) {
+                TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_SYSTEM, TwidgetStore.FONT_ONE_UI_SANS_FLEX).withIndex()) {
                 for ((row, count) in listOf(4683L, 999_999_999L).withIndex()) {
                     var left = 8f
                     for ((width, height) in listOf(100 to 56, 162 to 76, 222 to 100)) {

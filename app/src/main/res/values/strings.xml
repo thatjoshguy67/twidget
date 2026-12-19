@@ -308,6 +308,7 @@
     <string name="widget_font">Font</string>
     <string name="widget_font_system">System default</string>
     <string name="widget_font_one_ui" translatable="false">One UI Sans</string>
+    <string name="widget_font_one_ui_flex" translatable="false">One UI Sans Flex</string>
     <string name="widget_font_google" translatable="false">Google Sans Flex</string>
     <string name="clear_cache">Clear cached data</string>
     <string name="about_twidget">About Twidget</string>

@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.FoldablePopOverActivity
+import com.tjg.twidget.ui.TwidgetFonts
 import dev.oneuiproject.oneui.R as OneUiIconR
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.launch
@@ -116,6 +117,7 @@ class BriefOnboardingActivity : FoldablePopOverActivity() {
         val subtitle = findViewById<TextView>(R.id.brief_onboarding_subtitle)
         val continueContainer = findViewById<android.view.View>(R.id.brief_onboarding_continue_container)
         val action = findViewById<TextView>(R.id.brief_onboarding_continue)
+        TwidgetFonts.applyTo(findViewById(R.id.brief_onboarding_root))
         title.text = getString(R.string.brief_onboarding_title, name)
         if (ValueAnimator.areAnimatorsEnabled()) {
             title.prepareNowBriefOnboardingTitleMotion()

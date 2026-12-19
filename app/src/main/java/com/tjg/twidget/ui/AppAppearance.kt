@@ -48,7 +48,14 @@ object AppAppearance {
     }
 
     enum class Font(val value: String) {
-        DEFAULT("default"), GOOGLE_SANS_FLEX("google_sans_flex"), SYSTEM("system")
+        DEFAULT("default"),
+        ONE_UI_SANS_FLEX(TwidgetStore.FONT_ONE_UI_SANS_FLEX),
+        GOOGLE_SANS_FLEX(TwidgetStore.FONT_GOOGLE_SANS_FLEX),
+        SYSTEM(TwidgetStore.FONT_SYSTEM);
+
+        // Display numerals and the follower artwork always need a width axis.
+        val displayFamily: String get() = if (this == ONE_UI_SANS_FLEX) value else GOOGLE_SANS_FLEX.value
+        val isFlex: Boolean get() = this == ONE_UI_SANS_FLEX || this == GOOGLE_SANS_FLEX
     }
 
     fun font(context: Context): Font {

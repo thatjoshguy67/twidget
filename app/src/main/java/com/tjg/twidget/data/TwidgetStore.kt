@@ -152,6 +152,7 @@ object TwidgetStore {
     const val COLOR_MODE_SYSTEM = "system"
     const val FONT_SYSTEM = "system"
     const val FONT_ONE_UI_SANS = "one_ui_sans"
+    const val FONT_ONE_UI_SANS_FLEX = "one_ui_sans_flex"
     const val FONT_GOOGLE_SANS_FLEX = "google_sans_flex"
 
     private const val KEY_USERNAME = "username"
@@ -575,6 +576,7 @@ object TwidgetStore {
 
     fun normalizeWidgetFont(fontFamily: String?): String = when (fontFamily) {
         FONT_SYSTEM -> FONT_SYSTEM
+        FONT_ONE_UI_SANS_FLEX -> FONT_ONE_UI_SANS_FLEX
         FONT_GOOGLE_SANS_FLEX -> FONT_GOOGLE_SANS_FLEX
         else -> FONT_ONE_UI_SANS
     }

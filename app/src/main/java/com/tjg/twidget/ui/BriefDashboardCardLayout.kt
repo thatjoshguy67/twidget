@@ -202,9 +202,8 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        val face = TwidgetFonts.forApp(context, 700)
         findViewById<TextView>(R.id.brief_dashboard_title).apply {
-            typeface = face
+            typeface = TwidgetFonts.forApp(context, 700)
             paint.isFakeBoldText = false
         }
         findViewById<TextView>(R.id.brief_dashboard_message).apply {
@@ -215,6 +214,7 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
             typeface = TwidgetFonts.forApp(context, 400)
             paint.isFakeBoldText = false
         }
+        TwidgetFonts.applyTo(this)
         findViewById<LottieAnimationView>(R.id.brief_dashboard_generating)?.let { lottie ->
             val tintColor = context.getColor(R.color.brief_explore_title)
             val applyTint = {
@@ -445,18 +445,30 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
             val available = (MeasureSpec.getSize(heightMeasureSpec) - inset * 2 -
                 if (compact) 0 else dp(iconSize + iconGap)).coerceAtLeast(0)
             val gap = dp(6)
-            var titleLines = 3
-            var titleHeight = intrinsic(title, titleLines)
-            val bodyHeights = (1..3).associateWith { intrinsic(body, it) }
             // Reserve two complete description lines before allocating a third
             // heading line. Long headlines must not squeeze the description out.
-            val minimumBody = bodyHeights.getValue(2)
-            while (titleLines > 1 && titleHeight + gap + minimumBody > available) {
-                titleHeight = intrinsic(title, --titleLines)
+            if (AppAppearance.font(context) == AppAppearance.Font.ONE_UI_SANS_FLEX) {
+                // Compute capacity independently of any narrower face left by a previous measure.
+                val titleLine = intrinsic(title, 1).coerceAtLeast(1)
+                val bodyLine = intrinsic(body, 1).coerceAtLeast(1)
+                val reserve = intrinsic(body, 2)
+                title.maxLines = ((available - gap - reserve) / titleLine).coerceIn(1, 3)
+                TwidgetFonts.fitToWidth(title, textWidth)
+                val titleHeight = intrinsic(title, title.maxLines)
+                body.maxLines = ((available - titleHeight - gap) / bodyLine).coerceIn(1, 3)
+                TwidgetFonts.fitToWidth(body, textWidth)
+            } else {
+                var titleLines = 3
+                var titleHeight = intrinsic(title, titleLines)
+                val bodyHeights = (1..3).associateWith { intrinsic(body, it) }
+                val minimumBody = bodyHeights.getValue(2)
+                while (titleLines > 1 && titleHeight + gap + minimumBody > available) {
+                    titleHeight = intrinsic(title, --titleLines)
+                }
+                title.maxLines = titleLines
+                val remaining = (available - titleHeight - gap).coerceAtLeast(0)
+                body.maxLines = (3 downTo 1).firstOrNull { bodyHeights.getValue(it) <= remaining } ?: 1
             }
-            title.maxLines = titleLines
-            val remaining = (available - titleHeight - gap).coerceAtLeast(0)
-            body.maxLines = (3 downTo 1).firstOrNull { bodyHeights.getValue(it) <= remaining } ?: 1
             (body.layoutParams as LayoutParams).topMargin = gap
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

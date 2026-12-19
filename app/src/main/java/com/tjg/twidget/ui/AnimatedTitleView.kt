@@ -32,7 +32,7 @@ class AnimatedTitleView @JvmOverloads constructor(
     private val fadeInterpolator = PathInterpolator(0.333f, 0f, 0.667f, 1f)
     private val movementInterpolator = PathInterpolator(0.22f, 0.25f, 0f, 1f)
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        typeface = TwidgetFonts.forApp(context, weight = 700)
+        typeface = TwidgetFonts.screenTitle(context)
     }
     @get:androidx.annotation.ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     private val usesHardwareBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

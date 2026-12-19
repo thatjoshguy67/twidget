@@ -25,7 +25,7 @@ class FollowerHeroLayoutInstrumentedTest {
         fontScale = 1f
         setLocale(Locale.ENGLISH)
     })
-    private val fonts = listOf(TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_SYSTEM)
+    private val fonts = listOf(TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_SYSTEM, TwidgetStore.FONT_ONE_UI_SANS_FLEX)
 
     @Test fun fittedRunsPreserveWholeWordsAndStayInsideTheHero() {
         for (font in fonts) for (language in listOf("en", "de"))
@@ -71,6 +71,40 @@ class FollowerHeroLayoutInstrumentedTest {
             assertTrue(runs[3].paint.fontVariationSettings!!.contains("'wght' 400"))
             assertEquals(runs[0].paint.textSize, runs[3].paint.textSize, 0f)
         }
+    }
+
+    @Test fun oneUiFlexUsesNativeItalicAndVariableWidthWithoutRounding() {
+        val words = "Seven Thousand, Six Hundred and Seventy One Followers".split(" ")
+        val hero = WidgetArtworkRenderer.followerHero(context,
+            WidgetPreviews.settings(WidgetStyle.ONE_UI).copy(fontFamily = TwidgetStore.FONT_ONE_UI_SANS_FLEX),
+            words, words.size - 1, Color.BLACK, Color.GRAY, Color.GREEN)
+        val runs = hero.fit(328f, 130f, 4f, 4f).lines.flatten()
+        val axes = runs.map { requireNotNull(it.paint.fontVariationSettings) }
+        assertTrue(axes.all { "ROND" !in it && "slnt" !in it })
+        assertTrue("'ital' 1" in axes[1])
+        assertTrue("'wght' 200" in axes.last())
+        val widths = axes.map { it.substringAfter("'wdth' ").substringBefore(',').toFloat() }
+        assertTrue(widths.all { it in 60f..151f })
+        assertEquals(86f, widths.last(), 0f)
+        val countWidths = widths.dropLast(1)
+        assertTrue("Count words should use both condensed and expanded cuts: $countWidths",
+            countWidths.min() < 95f && countWidths.max() > 110f)
+    }
+
+    @Test fun oneUiFlexFitsWidgetTitlesAcrossTheNativeWidthRange() {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 32f }
+        val text = "Your Brief"
+        fun measure(space: Float): Float {
+            com.tjg.twidget.ui.TwidgetFonts.fitWidgetDisplay(context, paint,
+                TwidgetStore.FONT_ONE_UI_SANS_FLEX, text, space, 700)
+            return paint.measureText(text)
+        }
+        val wide = measure(500f)
+        assertTrue("'wdth' 151" in requireNotNull(paint.fontVariationSettings))
+        val narrow = measure(40f)
+        assertTrue("'wdth' 60" in requireNotNull(paint.fontVariationSettings))
+        assertTrue(wide > narrow * 1.4f)
+        assertTrue(measure((wide + narrow) / 2) in (narrow + 1f)..(wide - 1f))
     }
 
     @Test fun oneUiHeroHasDistinctLightAndBoldRunsWithLightSupportingText() {
@@ -154,7 +188,7 @@ class FollowerHeroLayoutInstrumentedTest {
     }
 
     @Test fun exportRefinedHeroPreviews() {
-        val sheet = Bitmap.createBitmap(1104, 1258, Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(368 * fonts.size, 1258, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.rgb(65, 65, 65))
         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 14f }

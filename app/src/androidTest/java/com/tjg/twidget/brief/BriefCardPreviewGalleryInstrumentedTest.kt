@@ -8,9 +8,13 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
+import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.settings.BriefDebugActivity
 import com.tjg.twidget.settings.BriefDebugFragment
+import com.tjg.twidget.ui.AppAppearance
+import com.tjg.twidget.ui.CardValueTextView
+import com.tjg.twidget.ui.TwidgetFonts
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.Assert.*
@@ -30,9 +34,11 @@ class BriefCardPreviewGalleryInstrumentedTest {
         val saved = keys.associateWith { prefs.all[it] }
         val settings = context.getSharedPreferences("twidget_brief_settings", Context.MODE_PRIVATE)
         val enabled = settings.all["enabled"]
+        val originalFont = AppAppearance.font(context)
         val lock = BriefAiCoordinator::class.java.getDeclaredField("generationMutex").apply { isAccessible = true }.get(BriefAiCoordinator) as Mutex
         lock.lock()
         try {
+            AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
             prefs.edit().putBoolean("debug_menu_unlocked", true).putBoolean(BriefCardPreviewParameters.PREFIX + "all", true).commit()
             ActivityScenario.launch<BriefDebugActivity>(android.content.Intent(context, BriefDebugActivity::class.java)).use { debug ->
                 debug.onActivity { page ->
@@ -64,9 +70,28 @@ class BriefCardPreviewGalleryInstrumentedTest {
                         val caption = views.filterIsInstance<TextView>().first { it.text.toString() == label }
                         assertEquals(label, page.getColor(R.color.brief_text_supporting), caption.currentTextColor)
                     }
-                    val guide = views.filterIsInstance<TextView>().first {
+                    val guideLabel = views.filterIsInstance<TextView>().first {
                         it.text.toString() == "Plan for the evening" && (it.parent as? View)?.background != null
-                    }.parent as View
+                    }
+                    TwidgetFonts.applyTo(page.findViewById<View>(R.id.brief_root))
+                    val headline = page.findViewById<TextView>(R.id.brief_summary_title)
+                    val body = page.findViewById<TextView>(R.id.brief_summary_body)
+                    assertSame(TwidgetFonts.forApp(page, 400), body.typeface)
+                    assertSame(TwidgetFonts.forApp(page, 700), guideLabel.typeface)
+                    fun width(face: android.graphics.Typeface) = android.graphics.Paint().apply {
+                        typeface = face
+                        textSize = 60f
+                    }.measureText("Weekly 0123456789")
+                    if (android.os.Build.VERSION.SDK_INT >= 28) assertEquals(700, headline.paint.typeface.weight)
+                    assertFalse(headline.paint.isFakeBoldText)
+                    assertTrue(width(headline.typeface) > width(TwidgetFonts.forApp(page, 700)))
+                    val history = views.first { it.tag == "brief_preview_group:Follower history" }
+                        .walk().filterIsInstance<TextView>().toList()
+                    val total = history.first { it.text.toString() == AppLocales.integer(1_024) }
+                    assertTrue(width(total.typeface) > width(TwidgetFonts.forApp(page, 700)))
+                    val change = history.first { it.text.toString() == TwidgetStore.signedNumber(24) }
+                    assertSame(body.typeface, change.typeface)
+                    val guide = guideLabel.parent as View
                     assertNotNull("The button owns its rounded fill and rim", guide.background)
                     for (width in listOf(162, 352, 600)) {
                         val px = (width * context.resources.displayMetrics.density).toInt()
@@ -93,10 +118,32 @@ class BriefCardPreviewGalleryInstrumentedTest {
                         val root = page.findViewById<View>(R.id.brief_root)
                         val content = page.findViewById<View>(R.id.brief_content)
                         assertTrue("Content fits the live viewport after resizing to $widthDp", content.left >= 0 && content.right <= root.width)
+                        if (widthDp == 360) {
+                            val postActivity = cards.walk().first { it.tag == "brief_preview_group:Post activity" }
+                            val values = postActivity.walk().filterIsInstance<CardValueTextView>().toList()
+                            assertEquals(3, values.size)
+                            assertTrue(values.first().fittedWidth > 100)
+                            assertSame(TwidgetFonts.FlexStyle.FIGURE.face(page), values.first().typeface)
+                            values.drop(1).forEach { assertSame(TwidgetFonts.forApp(page, 400), it.typeface) }
+                            val preview = android.graphics.Bitmap.createBitmap(postActivity.width, postActivity.height,
+                                android.graphics.Bitmap.Config.ARGB_8888)
+                            postActivity.draw(android.graphics.Canvas(preview))
+                            java.io.File(page.cacheDir, "brief-flex-post-activity.png").outputStream().use {
+                                preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                            preview.recycle()
+                            val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+                            root.draw(android.graphics.Canvas(bitmap))
+                            java.io.File(page.cacheDir, "brief-flex-overview.png").outputStream().use {
+                                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                            bitmap.recycle()
+                        }
                     }
                 }
             }
         } finally {
+            AppAppearance.setFont(context, originalFont)
             prefs.edit().apply { saved.forEach { (key, value) -> if (value is Boolean) putBoolean(key, value) else remove(key) } }.commit()
             settings.edit().apply { if (enabled is Boolean) putBoolean("enabled", enabled) else remove("enabled") }.commit()
             lock.unlock()

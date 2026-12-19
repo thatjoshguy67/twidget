@@ -44,8 +44,7 @@ internal object BriefReviewViews {
             text = value
             textSize = size
             includeFontPadding = false
-            typeface = TwidgetFonts.forApp(context, if (bold) 700 else 400)
-            if (bold) TwidgetFonts.dashboardHeading(this)
+            if (bold) TwidgetFonts.setRole(this, TwidgetFonts.Role.BOLD) else typeface = TwidgetFonts.forApp(context)
             setTextColor(context.getColor(if (secondary) R.color.oneui_text_secondary else R.color.oneui_text_primary))
             setLineSpacing(dp(context, 1).toFloat(), 1f)
         }

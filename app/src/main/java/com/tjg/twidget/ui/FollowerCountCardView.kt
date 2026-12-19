@@ -24,7 +24,7 @@ internal class FollowerCountCardView(context: Context) : View(context) {
     fun bind(stats: ProfileStats, delta: Long?) {
         val settings = TwidgetWidgetSettings(tintAlpha = 255, tintColor = 0, logo = TwidgetStore.LOGO_X,
             tapAction = TwidgetStore.TAP_APP, accountUsername = stats.userName, colorMode = TwidgetStore.COLOR_MODE_SYSTEM,
-            fontFamily = TwidgetStore.FONT_GOOGLE_SANS_FLEX, language = AppLocales.applicationLocale().toLanguageTag(), style = WidgetStyle.MATERIAL)
+            fontFamily = AppAppearance.font(context).displayFamily, language = AppLocales.applicationLocale().toLanguageTag(), style = WidgetStyle.MATERIAL)
         val (words, countWordCount) = WidgetArtworkRenderer.followerHeroWords(context, settings, stats, delta)
         footerStart = countWordCount
         hero = WidgetArtworkRenderer.followerHero(context, settings, words, countWordCount,

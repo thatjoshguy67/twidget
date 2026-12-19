@@ -220,9 +220,15 @@ internal object BriefWidgetArtworkRenderer {
         fontFamily: String,
     ) {
         val paint = textPaint(context, fontFamily, 700, sizeSp, color)
-        var lines = wrap(title, paint, width, maxLines)
         // Keep a wrapped headline inside short widgets at larger system font scales.
         val availableHeight = height - dp(context, 12)
+        TwidgetFonts.fitWidgetDisplay(context, paint, fontFamily, title, width, 700, TwidgetFonts.FlexStyle.HEADING) {
+            val lines = wrap(title, paint, width, maxLines)
+            val metrics = paint.fontMetrics
+            val blockHeight = metrics.bottom - metrics.top + (lines.size - 1) * paint.textSize * 1.13f
+            (lines.size == 1 || blockHeight <= availableHeight) && lines.all { paint.measureText(it) <= width }
+        }
+        var lines = wrap(title, paint, width, maxLines)
         repeat(8) {
             val metrics = paint.fontMetrics
             val blockHeight = metrics.bottom - metrics.top + (lines.size - 1) * paint.textSize * 1.13f
@@ -299,11 +305,22 @@ internal object BriefWidgetArtworkRenderer {
         var scale = 1f
         var titleLayout: StaticLayout
         var bodyLayout: StaticLayout
+        val body = emphasizedBody(context, card.body, fontFamily)
         do {
             val titlePaint = TextPaint(textPaint(context, fontFamily, titleWeight, titleSizeSp * scale, primary))
             val bodyPaint = TextPaint(textPaint(context, fontFamily, 400, bodySizeSp * scale, secondary))
+            TwidgetFonts.fitWidgetDisplay(context, bodyPaint, fontFamily, card.body, textWidth.toFloat(), 400,
+                TwidgetFonts.FlexStyle.SUPPORTING) {
+                textLayout(body, bodyPaint, textWidth, bodyLines).hasFullText()
+            }
+            bodyLayout = textLayout(body, bodyPaint, textWidth, bodyLines)
+            TwidgetFonts.fitWidgetDisplay(context, titlePaint, fontFamily, card.title, textWidth.toFloat(), titleWeight,
+                TwidgetFonts.FlexStyle.HEADING) {
+                val candidate = textLayout(card.title, titlePaint, textWidth, titleLines)
+                candidate.hasFullText() && (candidate.lineCount == 1 ||
+                    candidate.height + gap + bodyLayout.height <= availableHeight)
+            }
             titleLayout = textLayout(card.title, titlePaint, textWidth, titleLines)
-            bodyLayout = textLayout(emphasizedBody(context, card.body, fontFamily), bodyPaint, textWidth, bodyLines)
             if (titleLayout.height + gap + bodyLayout.height <= availableHeight || scale <= .6f) break
             scale -= .05f
         } while (true)
@@ -316,6 +333,8 @@ internal object BriefWidgetArtworkRenderer {
         bodyLayout.draw(canvas)
         canvas.restore()
     }
+
+    private fun StaticLayout.hasFullText() = (0 until lineCount).all { getEllipsisCount(it) == 0 }
 
     private fun textLayout(text: CharSequence, paint: TextPaint, width: Int, maxLines: Int): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
@@ -407,17 +426,7 @@ internal object BriefWidgetArtworkRenderer {
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             this.color = color
             textSize = sizeSp * context.resources.displayMetrics.scaledDensity
-            when (fontFamily) {
-                TwidgetStore.FONT_SYSTEM -> typeface = TwidgetFonts.system(weight)
-                TwidgetStore.FONT_GOOGLE_SANS_FLEX -> {
-                    typeface = TwidgetFonts.googleSansFlex(context)
-                    setFontVariationSettings("'wght' $weight, 'wdth' 100, 'ROND' 100, 'slnt' 0")
-                }
-                else -> {
-                    typeface = TwidgetFonts.oneUiSansVariable(context)
-                    setFontVariationSettings("'wght' $weight")
-                }
-            }
+            TwidgetFonts.applyWidgetFont(context, this, fontFamily, weight, roundness = 100)
         }
 
     private fun wrap(text: String, paint: Paint, width: Float, maxLines: Int): List<String> {

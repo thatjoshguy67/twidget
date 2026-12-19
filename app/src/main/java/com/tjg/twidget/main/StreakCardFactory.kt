@@ -59,7 +59,7 @@ internal object StreakCardFactory {
             }
             findViewById<TextView>(R.id.brief_streak_state).apply {
                 text = context.getString(label(state))
-                com.tjg.twidget.ui.TwidgetFonts.dashboardHeading(this)
+                com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.BOLD)
                 setTextColor(context.getColor(R.color.oneui_text_secondary))
             }
             contentDescription = "${context.getString(label(state))}. $title"

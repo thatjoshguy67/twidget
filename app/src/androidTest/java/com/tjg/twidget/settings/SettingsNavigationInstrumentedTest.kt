@@ -497,6 +497,67 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test fun oneUiFlexUsesRegularRowsAndContrastingTitleWidths() {
+        AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+        ActivityScenario.launch<SettingsCategoryActivity>(
+            SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE)
+        ).use { scenario ->
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                TwidgetFonts.applyTo(activity.window.decorView)
+                val label = activity.window.decorView.findViewById<android.widget.TextView>(android.R.id.title)
+                assertEquals(400, label.paint.typeface.weight)
+                assertFalse(label.paint.isFakeBoldText)
+                val sample = "Appearance 123"
+                val paint = android.graphics.Paint(label.paint)
+                val width = paint.measureText(sample)
+                paint.typeface = context.resources.getFont(R.font.one_ui_sans)
+                paint.fontVariationSettings = "'wght' 400"
+                assertEquals(paint.measureText(sample), width, 0.5f)
+                val row = android.widget.TextView(activity).apply {
+                    id = android.R.id.title
+                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)
+                    this.paint.isFakeBoldText = true
+                }
+                TwidgetFonts.applyTo(row)
+                assertEquals(400, row.typeface.weight)
+                assertFalse(row.paint.isFakeBoldText)
+                val category = android.widget.TextView(activity).apply { tag = "preferencecategory" }
+                TwidgetFonts.applyTo(category)
+                val title = activity.findViewById<android.widget.TextView>(com.google.android.material.R.id.collapsing_appbar_extended_title)
+                fun measure(face: android.graphics.Typeface) = android.graphics.Paint(label.paint).apply {
+                    typeface = face
+                }.measureText(sample)
+                val bold = measure(TwidgetFonts.forApp(activity, 700))
+                val separator = dev.oneuiproject.oneui.widget.Separator(activity)
+                TwidgetFonts.applyTo(separator)
+                assertSame(category.typeface, separator.typeface)
+                assertEquals(700, category.typeface.weight)
+                val reference = android.graphics.Paint(label.paint).apply {
+                    typeface = context.resources.getFont(R.font.one_ui_sans_flex)
+                    fontVariationSettings = "'wght' 700, 'wdth' 96, 'opsz' 18"
+                }
+                assertEquals(reference.measureText(sample), measure(category.typeface), 0.5f)
+                reference.fontVariationSettings = "'wght' 700, 'wdth' 110, 'opsz' 48"
+                assertEquals(reference.measureText(sample), measure(title.typeface), 0.5f)
+                val toolbar = androidx.appcompat.widget.Toolbar(activity).apply {
+                    setTitle("@account")
+                    setSubtitle("@account")
+                }
+                repeat(2) { TwidgetFonts.applyTo(toolbar) }
+                assertSame(title.typeface, requireNotNull(toolbar.titleTextView).typeface)
+                assertSame(TwidgetFonts.forApp(activity, 700), requireNotNull(toolbar.subtitleTextView).typeface)
+                assertTrue(measure(title.typeface) > bold)
+                val action = androidx.appcompat.widget.AppCompatButton(activity).apply {
+                    text = "Save"
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                }
+                TwidgetFonts.applyTo(action)
+                assertSame(TwidgetFonts.forApp(activity, 700), action.typeface)
+            }
+        }
+    }
+
     @Test fun changingAppFontPreservesSystemScaledTextSizes() {
         onMain {
             for (scale in listOf(.85f, 1f, 1.5f, 2f)) {
@@ -511,7 +572,7 @@ class SettingsNavigationInstrumentedTest {
                             textSize = size
                         }
                         val expectedSize = label.textSize
-                        for (font in listOf(AppAppearance.Font.DEFAULT, AppAppearance.Font.GOOGLE_SANS_FLEX,
+                        for (font in listOf(AppAppearance.Font.DEFAULT, AppAppearance.Font.ONE_UI_SANS_FLEX, AppAppearance.Font.GOOGLE_SANS_FLEX,
                             AppAppearance.Font.SYSTEM, AppAppearance.Font.GOOGLE_SANS_FLEX)) {
                             AppAppearance.setFont(context, font)
                             repeat(3) { TwidgetFonts.applyTo(label) }
@@ -524,13 +585,23 @@ class SettingsNavigationInstrumentedTest {
     }
 
     @Test fun googleAppWeightsMatchVariableOutlinesWithoutSyntheticBold() {
-        AppAppearance.setFont(context, AppAppearance.Font.GOOGLE_SANS_FLEX)
+        checkFlexOutlines(AppAppearance.Font.GOOGLE_SANS_FLEX)
+    }
+
+    @Test fun oneUiFlexUsesUnroundedOutlinesEvenAtBoldWeights() {
+        checkFlexOutlines(AppAppearance.Font.ONE_UI_SANS_FLEX)
+    }
+
+    private fun checkFlexOutlines(font: AppAppearance.Font) {
+        AppAppearance.setFont(context, font)
+        val oneUi = font == AppAppearance.Font.ONE_UI_SANS_FLEX
         onMain {
             for (weight in listOf(400, 500, 700)) {
                 val reference = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    typeface = TwidgetFonts.googleSansFlex(context)
+                    typeface = if (oneUi) context.resources.getFont(R.font.one_ui_sans_flex) else TwidgetFonts.googleSansFlex(context)
                     textSize = 48f
-                    fontVariationSettings = "'wght' $weight, 'wdth' 100, 'ROND' ${if (weight == 700) 100 else 0}, 'slnt' 0"
+                    fontVariationSettings = if (oneUi) "'wght' $weight, 'wdth' 100, 'ROND' 0, 'ital' 0"
+                        else "'wght' $weight, 'wdth' 100, 'ROND' ${if (weight == 700) 100 else 0}, 'slnt' 0"
                 }
                 val actual = android.graphics.Paint(reference).apply { typeface = TwidgetFonts.forApp(context, weight) }
                 fun render(paint: android.graphics.Paint) = android.graphics.Bitmap.createBitmap(600, 90, android.graphics.Bitmap.Config.ARGB_8888).apply {
@@ -551,11 +622,12 @@ class SettingsNavigationInstrumentedTest {
         ActivityScenario.launch<SettingsCategoryActivity>(
             SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE)
         ).use { scenario ->
-            listOf(AppAppearance.Font.GOOGLE_SANS_FLEX, AppAppearance.Font.SYSTEM,
+            listOf(AppAppearance.Font.ONE_UI_SANS_FLEX, AppAppearance.Font.GOOGLE_SANS_FLEX, AppAppearance.Font.SYSTEM,
                 AppAppearance.Font.DEFAULT).forEach { font ->
                 scenario.onActivity { activity ->
                     val preference = fragment(activity).findPreference<ListPreference>("settings_app_font")!!
                     assertEquals(listOf(context.getString(R.string.settings_app_font_default),
+                        context.getString(R.string.widget_font_one_ui_flex),
                         context.getString(R.string.widget_font_google), context.getString(R.string.widget_font_system)),
                         preference.entries.map { it.toString() })
                     assertTrue(preference.callChangeListener(font.value))
@@ -567,7 +639,7 @@ class SettingsNavigationInstrumentedTest {
                     assertEquals(widgets, TwidgetStore.widgetSettings(activity))
                     val title = activity.findViewById<android.widget.TextView>(
                         com.google.android.material.R.id.collapsing_appbar_extended_title)
-                    assertEquals(TwidgetFonts.forApp(activity, 700), title.typeface)
+                    assertEquals(TwidgetFonts.screenTitle(activity), title.typeface)
                 }
                 scenario.recreate()
                 scenario.onActivity { assertEquals(font, AppAppearance.font(it)) }

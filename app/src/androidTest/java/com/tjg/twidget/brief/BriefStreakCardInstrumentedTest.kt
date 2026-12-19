@@ -38,6 +38,8 @@ class BriefStreakCardInstrumentedTest {
                     StreakSnapshot(12, true, null, longestStreak = 120),
                     StreakSnapshot(120, true, null, longestStreak = 120),
                     StreakSnapshot(12, false, null), StreakSnapshot(4, false, null), StreakSnapshot(0, false, null),
+                    StreakSnapshot(0, false, null, activityComplete = true,
+                        activityWindowStartAt = 1, activityCheckedAt = System.currentTimeMillis()),
                     StreakSnapshot(1, true, null, longestStreak = 120),
                     StreakSnapshot(12_345, true, null, longestStreak = 20_000))
                 for (snapshot in fixtures) for (widthDp in listOf(399, 300)) {
@@ -51,7 +53,9 @@ class BriefStreakCardInstrumentedTest {
                     val value = card.findViewById<CardValueTextView>(R.id.brief_streak_value)
                     val label = card.findViewById<TextView>(R.id.brief_streak_state)
                     val icon = card.findViewById<ImageView>(R.id.brief_streak_icon)
-                    assertEquals(context.resources.getQuantityString(R.plurals.streak_days, snapshot.streak, snapshot.streak), value.text.toString())
+                    val expected = if (snapshot.streak == 0 && !snapshot.activityComplete) "—"
+                        else context.resources.getQuantityString(R.plurals.streak_days, snapshot.streak, snapshot.streak)
+                    assertEquals(expected, value.text.toString())
                     assertTrue("The complete count and unit fit at $widthDp dp ($language)", value.paint.measureText(value.text.toString()) <= value.width + 1)
                     assertTrue("Status remains below the count", label.top >= (value.parent as View).bottom)
                     assertTrue("Status remains inside the card", label.bottom <= card.height - card.paddingBottom)

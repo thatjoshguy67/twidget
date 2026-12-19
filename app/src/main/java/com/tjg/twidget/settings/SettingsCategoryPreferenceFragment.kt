@@ -594,7 +594,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             isPersistent = false
             setTitle(R.string.settings_app_font)
             setDialogTitle(R.string.settings_app_font)
-            entries = arrayOf(getString(R.string.settings_app_font_default),
+            entries = arrayOf(getString(R.string.settings_app_font_default), getString(R.string.widget_font_one_ui_flex),
                 getString(R.string.widget_font_google), getString(R.string.widget_font_system))
             entryValues = AppAppearance.Font.entries.map { it.value }.toTypedArray()
             value = AppAppearance.font(context).value

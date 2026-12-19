@@ -125,9 +125,9 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             buttonBar.updateBottomMarginForNavigationBar(baseButtonMargin, navigationBarInset)
         }
         if (isLockWidget) {
-            // Lock screen artwork is monotone white — opacity, tint, font, and
+            // Lock screen artwork is monotone white — opacity, tint and
             // tap action don't apply there; account and logo do.
-            listOf(R.id.opacity_block, R.id.tint_row, R.id.font_row, R.id.tap_separator, R.id.tap_action_card)
+            listOf(R.id.opacity_block, R.id.tint_row, R.id.tap_separator, R.id.tap_action_card)
                 .forEach { findViewById<View>(it).visibility = View.GONE }
             findViewById<View>(R.id.preview_container).layoutParams =
                 findViewById<View>(R.id.preview_container).layoutParams.apply { height = dp(220) }
@@ -406,7 +406,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             if (isBriefWidget) { if (briefBackgroundEnabled) View.VISIBLE else View.GONE }
             else if (isLockWidget || widgetStyle == WidgetStyle.MATERIAL) View.GONE else View.VISIBLE
         findViewById<CardItemView>(R.id.font_row).showTopDivider = findViewById<View>(R.id.opacity_block).visibility == View.VISIBLE
-        findViewById<CardItemView>(R.id.language_row).showTopDivider = !isLockWidget
+        findViewById<CardItemView>(R.id.language_row).showTopDivider = true
         findViewById<CardItemView>(R.id.logo_row).showTopDivider = true
         findViewById<CardItemView>(R.id.tint_row).apply {
             val automatic = isBriefWidget && briefBackgroundEnabled && briefDynamic
@@ -556,6 +556,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         val values = arrayOf(
             TwidgetStore.FONT_SYSTEM,
             TwidgetStore.FONT_ONE_UI_SANS,
+            TwidgetStore.FONT_ONE_UI_SANS_FLEX,
             TwidgetStore.FONT_GOOGLE_SANS_FLEX,
         )
         showDropDown(anchor, values.map { fontLabel(it) }, values.indexOf(fontFamily).coerceAtLeast(0)) { which ->
@@ -680,6 +681,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
     }
     private fun fontLabel(font: String): String = when (font) {
         TwidgetStore.FONT_SYSTEM -> getString(R.string.widget_font_system)
+        TwidgetStore.FONT_ONE_UI_SANS_FLEX -> getString(R.string.widget_font_one_ui_flex)
         TwidgetStore.FONT_GOOGLE_SANS_FLEX -> getString(R.string.widget_font_google)
         else -> getString(R.string.widget_font_one_ui)
     }

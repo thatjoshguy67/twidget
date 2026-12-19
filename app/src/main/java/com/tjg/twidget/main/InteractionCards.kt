@@ -18,8 +18,10 @@ import com.tjg.twidget.analytics.InteractionMetric
 import com.tjg.twidget.analytics.InteractionStore
 import com.tjg.twidget.analytics.MixSource
 import com.tjg.twidget.core.AppLocales
+import com.tjg.twidget.ui.AppAppearance
 import com.tjg.twidget.ui.MetricChartView
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import dev.oneuiproject.oneui.R as OneUiIconR
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -194,16 +196,29 @@ internal object InteractionCards {
         })
         root.addView(View(activity), LinearLayout.LayoutParams(-1, 0, 1f))
         val values = row(activity)
-        fun value(amount: Long?) = text(activity, count(activity, amount), 40f, true).apply {
-            setTag(R.id.dashboard_card_span, if (wide) 140 else 79)
-            TwidgetFonts.setRole(this, TwidgetFonts.Role.INTERACTION_VALUE)
+        val oneUiFlex = AppAppearance.font(activity) == AppAppearance.Font.ONE_UI_SANS_FLEX
+        fun value(amount: Long?, other: Long?) = text(activity, count(activity, amount), 40f, true).apply {
+            if (oneUiFlex) {
+                val leading = amount != null && other != null && amount > other
+                val style = when {
+                    wide && leading -> FlexStyle.FIGURE
+                    wide -> FlexStyle.SUPPORTING
+                    leading -> FlexStyle.COMPACT_FIGURE
+                    else -> FlexStyle.COMPACT_SUPPORTING
+                }
+                setTag(R.id.dashboard_card_span, style.width)
+                style.applyTo(this)
+            } else {
+                setTag(R.id.dashboard_card_span, if (wide) 140 else 79)
+                TwidgetFonts.setRole(this, TwidgetFonts.Role.INTERACTION_VALUE)
+            }
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(16, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        values.addView(value(left), LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
+        values.addView(value(left, right), LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
             marginEnd = dp(activity, 8)
         })
-        values.addView(value(right).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
+        values.addView(value(right, left).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, dp(activity, 50), 1f).apply {
             marginStart = dp(activity, 8)
         })
         root.addView(values)

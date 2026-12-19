@@ -16,8 +16,10 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.ui.AppAppearance
 import com.tjg.twidget.ui.DashboardCardDesign
 import com.tjg.twidget.ui.MetricChartView
+import com.tjg.twidget.ui.TwidgetFonts
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -315,6 +317,63 @@ class DashboardCardVariantsInstrumentedTest {
                     } finally { instrumentation.removeMonitor(monitor) }
                 } finally { activity.analytics = previous }
             }
+        }
+    }
+
+    @Test fun flexPostPreviewLimitsCondensingAndRestoresRegularWidth() = withDashboardTestLayout { context ->
+        val originalFont = AppAppearance.font(context)
+        try {
+            AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    val previous = activity.analytics
+                    try {
+                        val account = activity.selectedAccount
+                        val post = com.tjg.twidget.analytics.PostSummary("https://x.com/$account/status/1",
+                            "This post has a long paragraph next to a thumbnail. ".repeat(6),
+                            100, 5, 1, 1, 0, 7, System.currentTimeMillis(), "", "Fixture", account, "",
+                            media = listOf(com.tjg.twidget.analytics.PostMedia("photo", "", "Fixture", 128, 100)))
+                        activity.analytics = com.tjg.twidget.analytics.AnalyticsClient.analyticsFromPosts(
+                            account, 100, 7, false, listOf(post), cachedAt = System.currentTimeMillis())
+                            .copy(best = post, postsAnalyzed = 2)
+                        val tile = activity.postAnalyticsBinder.createGridCard(DashboardCardType.BEST_POST, account)
+                        val body = tile.findViewById<TextView>(R.id.dashboard_post_body)
+                        val media = tile.findViewById<ViewGroup>(R.id.dashboard_post_media)
+                        val image = (media.getChildAt(0) as ViewGroup).getChildAt(0) as android.widget.ImageView
+                        image.visibility = View.VISIBLE
+                        image.setImageDrawable(android.graphics.drawable.ColorDrawable(0xff447799.toInt()))
+                        val width = activity.dp(454)
+                        val height = activity.dp(160)
+                        fun layoutCard() {
+                            repeat(3) {
+                                TwidgetFonts.applyTo(tile)
+                                DashboardCardDesign.apply(tile, height, width)
+                                tile.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+                                tile.layout(0, 0, width, height)
+                            }
+                        }
+                        layoutCard()
+                        assertEquals(View.VISIBLE, media.visibility)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        tile.draw(Canvas(bitmap))
+                        java.io.File(context.cacheDir, "flex-post-preview.png").outputStream().use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                        bitmap.recycle()
+                        assertTrue(body.layout.getEllipsisCount(body.lineCount - 1) > 0)
+                        assertEquals(post.text, body.text.toString())
+                        assertSame(TwidgetFonts.FlexStyle.SUPPORTING.face(activity, 90), body.paint.typeface)
+                        body.text = "Short post"
+                        layoutCard()
+                        assertSame(TwidgetFonts.FlexStyle.SUPPORTING.face(activity), body.paint.typeface)
+                    } finally {
+                        activity.analytics = previous
+                    }
+                }
+            }
+        } finally {
+            AppAppearance.setFont(context, originalFont)
         }
     }
 

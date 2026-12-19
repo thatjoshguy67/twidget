@@ -7,6 +7,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 
 /** Figma 372:11735: a regular Brief card that opens the complete review library. */
 internal object BriefReviewLibraryCard {
@@ -36,6 +37,7 @@ internal object BriefReviewLibraryCard {
                 addView(BriefReviewViews.column(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
                     addView(BriefReviewViews.text(context, context.getString(R.string.review_library_title), 14f, bold = true).apply {
+                        FlexStyle.HEADING.applyTo(this)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     })
                     addView(BriefReviewViews.text(context, context.getString(R.string.review_library_body), 12f).apply {

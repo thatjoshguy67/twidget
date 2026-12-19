@@ -459,7 +459,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
                 name.typeface = TwidgetFonts.forApp(itemView.context, 700)
                 handle.typeface = TwidgetFonts.forApp(itemView.context, 400)
                 count.typeface = TwidgetFonts.forApp(itemView.context, 400)
-                TwidgetFonts.dashboardHeading(name, weight = 700)
+                TwidgetFonts.setRole(name, TwidgetFonts.Role.BOLD)
                 TwidgetFonts.setRole(handle, TwidgetFonts.Role.SUMMARY)
                 TwidgetFonts.setRole(count, TwidgetFonts.Role.SUMMARY)
                 TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(

@@ -71,6 +71,18 @@ class WidgetDefaultsInstrumentedTest {
         assertEquals(240, TwidgetStore.widgetSettings(context).tintAlpha)
     }
 
+    @Test fun oneUiFlexPersistsForEachWidgetKindAndInstance() {
+        for ((index, kind) in WidgetKind.entries.withIndex()) {
+            val settings = TwidgetStore.widgetSettings(context, kind = kind).copy(fontFamily = TwidgetStore.FONT_ONE_UI_SANS_FLEX)
+            val id = 987660 + index
+            TwidgetStore.saveWidgetSettings(context, id, settings, kind)
+            TwidgetStore.saveWidgetSettings(context, 0, settings, kind)
+            assertEquals(settings.fontFamily, TwidgetStore.widgetSettings(context, kind = kind).fontFamily)
+            TwidgetStore.saveWidgetSettings(context, 0, settings.copy(fontFamily = TwidgetStore.FONT_SYSTEM), kind)
+            assertEquals(settings.fontFamily, TwidgetStore.widgetSettings(context, id, kind).fontFamily)
+        }
+    }
+
     @Test fun newDefaultsOpenTwidgetAndKeepExplicitTapChoices() {
         preferences.edit().remove("widget_tap_action").remove("widget_tap_action_brief")
             .remove("widget_tap_action_lock_screen").remove("widget_tap_action_987654")
@@ -301,7 +313,9 @@ class WidgetDefaultsInstrumentedTest {
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.tap_action_card).visibility)
                 assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.logo_row).visibility)
                 assertEquals((220 * activity.resources.displayMetrics.density).toInt(), activity.findViewById<View>(R.id.preview_container).layoutParams.height)
-                assertFalse(activity.findViewById<dev.oneuiproject.oneui.widget.CardItemView>(R.id.language_row).showTopDivider)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.font_row).visibility)
+                assertFalse(activity.findViewById<dev.oneuiproject.oneui.widget.CardItemView>(R.id.font_row).showTopDivider)
+                assertTrue(activity.findViewById<dev.oneuiproject.oneui.widget.CardItemView>(R.id.language_row).showTopDivider)
                 assertTrue(activity.findViewById<dev.oneuiproject.oneui.widget.CardItemView>(R.id.logo_row).showTopDivider)
                 activity.findViewById<View>(R.id.btn_cancel).performClick()
             }

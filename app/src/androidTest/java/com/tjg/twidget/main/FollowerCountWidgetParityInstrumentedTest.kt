@@ -106,7 +106,9 @@ class FollowerCountWidgetParityInstrumentedTest {
                     AppAppearance.setFont(base, font)
                     for (dark in listOf(false, true)) {
                         val context = context(dark)
-                        val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(fontFamily = TwidgetStore.FONT_GOOGLE_SANS_FLEX,
+                        val family = if (font == AppAppearance.Font.ONE_UI_SANS_FLEX) TwidgetStore.FONT_ONE_UI_SANS_FLEX
+                            else TwidgetStore.FONT_GOOGLE_SANS_FLEX
+                        val settings = WidgetPreviews.settings(WidgetStyle.MATERIAL).copy(fontFamily = family,
                             language = AppLocales.applicationLocale().toLanguageTag(), showDelta = true)
                         for (count in listOf(116L, 8079L, 999_999_999L)) {
                             val stats = ProfileStats("Test", "not_in_the_card", count, 1, 1, 1)

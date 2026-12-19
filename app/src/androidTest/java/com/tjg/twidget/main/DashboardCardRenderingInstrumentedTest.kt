@@ -12,7 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.data.StreakSnapshot
+import com.tjg.twidget.ui.AppAppearance
 import com.tjg.twidget.ui.TwidgetFonts
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,6 +23,168 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class DashboardCardRenderingInstrumentedTest {
+    @Test fun oneUiFlexFitsClippedCopyAndRestoresThePreferredWidth() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = ContextThemeWrapper(instrumentation.targetContext, R.style.Theme_Twidget)
+        val original = AppAppearance.font(context)
+        try {
+            AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+            instrumentation.runOnMainSync {
+                fun px(dp: Int) = (dp * context.resources.displayMetrics.density).toInt()
+                val card = LayoutInflater.from(context).inflate(R.layout.brief_dashboard_card, null)
+                val title = card.findViewById<TextView>(R.id.brief_dashboard_title)
+                val body = card.findViewById<TextView>(R.id.brief_dashboard_message)
+                title.text = "Progress brings your goal closer"
+                body.setText(R.string.brief_home_description_audience)
+                card.findViewById<ImageView>(R.id.brief_dashboard_icon).setImageBitmap(
+                    com.tjg.twidget.widget.BriefWidgetArtworkRenderer.stateIcon(context,
+                        com.tjg.twidget.brief.BriefCardType.GROWTH, "", px(48), android.graphics.Color.WHITE))
+                fun checkCard(width: Int) {
+                    render(card, px(width), px(164), File(context.cacheDir, "flex-fit-$width-${title.text.length}.png"))
+                    TwidgetFonts.applyTo(card)
+                    for (view in listOf(title, body)) {
+                        assertTrue("Full copy visible at $width dp", (0 until view.lineCount).all {
+                            view.layout.getEllipsisCount(it) == 0
+                        })
+                        assertTrue(view.layout.height <= view.height)
+                    }
+                }
+                checkCard(400)
+                val normal = FlexStyle.HEADING.face(context)
+                val measure = android.graphics.Paint(title.paint).apply { typeface = normal }
+                assertTrue(measure.measureText(title.text.toString()) > title.width)
+                assertEquals(1, title.lineCount)
+                assertEquals(700, title.typeface.weight)
+                val size = title.textSize
+                checkCard(600)
+                assertTypefaceMatches(title, normal)
+                assertEquals(size, title.textSize, 0f)
+                checkCard(400)
+                title.text = "Your Brief"
+                checkCard(400)
+                assertTypefaceMatches(title, normal)
+
+                val row = TextView(context).apply {
+                    text = "Manage alternate sources"
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(px(8), 0, px(8), 0)
+                    TwidgetFonts.setRole(this, TwidgetFonts.Role.LABEL)
+                }
+                val preferred = row.typeface
+                val naturalWidth = row.paint.measureText(row.text.toString())
+                fun layoutRow(width: Int) {
+                    repeat(3) {
+                        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(px(48), View.MeasureSpec.EXACTLY))
+                        row.layout(0, 0, width, row.measuredHeight)
+                        TwidgetFonts.applyTo(row)
+                    }
+                    assertEquals(0, row.layout.getEllipsisCount(0))
+                }
+                layoutRow((naturalWidth * .88f).toInt() + px(16))
+                assertTrue(row.paint.measureText(row.text.toString()) < naturalWidth)
+                layoutRow(naturalWidth.toInt() + px(24))
+                assertTypefaceMatches(row, preferred)
+
+                val parent = android.widget.FrameLayout(context).apply {
+                    addView(row, android.widget.FrameLayout.LayoutParams(-2, -2))
+                }
+                fun layoutParent(width: Int) {
+                    repeat(4) {
+                        parent.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(px(48), View.MeasureSpec.EXACTLY))
+                        parent.layout(0, 0, width, parent.measuredHeight)
+                        TwidgetFonts.applyTo(parent)
+                    }
+                    assertEquals(0, row.layout.getEllipsisCount(0))
+                }
+                val narrow = (naturalWidth * .88f).toInt() + px(16)
+                layoutParent(narrow)
+                assertTrue(row.paint.measureText(row.text.toString()) < naturalWidth)
+                layoutParent(naturalWidth.toInt() + px(24))
+                assertTypefaceMatches(row, preferred)
+                layoutParent(narrow)
+                row.text = "Refresh"
+                layoutParent(narrow)
+                assertTypefaceMatches(row, preferred)
+            }
+        } finally {
+            AppAppearance.setFont(context, original)
+        }
+    }
+
+    @Test fun oneUiFlexSeparatesBriefHeadingsAndTheEditActionFromRegularCopy() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val original = AppAppearance.font(context)
+        try {
+            AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+            androidx.test.core.app.ActivityScenario.launch(com.tjg.twidget.brief.BriefCoachTestActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    val density = activity.resources.displayMetrics.density
+                    fun px(dp: Int) = (dp * density).toInt()
+                    fun preview(view: View, name: String, height: Int) {
+                        repeat(2) {
+                            TwidgetFonts.applyTo(view)
+                            view.measure(View.MeasureSpec.makeMeasureSpec(px(320), View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(px(height), View.MeasureSpec.EXACTLY))
+                            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                        }
+                        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                        view.draw(Canvas(bitmap))
+                        File(activity.cacheDir, "flex-$name.png").outputStream().use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                        bitmap.recycle()
+                    }
+                    val intro = activity.layoutInflater.inflate(R.layout.activity_brief_onboarding, null)
+                    val title = intro.findViewById<com.tjg.twidget.brief.NowBriefSubtitleMotionView>(R.id.brief_onboarding_title)
+                    TwidgetFonts.applyTo(intro)
+                    title.text = activity.getString(R.string.brief_onboarding_title, "Alex")
+                    title.prepareNowBriefOnboardingTitleMotion()
+                    assertTypefaceMatches(title, FlexStyle.HEADLINE.face(activity))
+                    title.finishMotion()
+                    preview(intro, "intro", 600)
+                    assertTypefaceMatches(title, FlexStyle.HEADLINE.face(activity))
+                    assertTypefaceMatches(intro.findViewById(R.id.brief_onboarding_subtitle), TwidgetFonts.forApp(activity))
+                    assertTypefaceMatches(intro.findViewById(R.id.brief_onboarding_continue), TwidgetFonts.forApp(activity, 700))
+                    val brief = activity.layoutInflater.inflate(R.layout.brief_dashboard_card, null)
+                    val heading = brief.findViewById<TextView>(R.id.brief_dashboard_title)
+                    assertTypefaceMatches(heading, FlexStyle.HEADING.face(activity))
+                    heading.text = "Your Brief"
+                    brief.findViewById<TextView>(R.id.brief_dashboard_message).text = "You gained 18 followers this week."
+                    preview(brief, "dashboard-brief", 160)
+                    assertTypefaceMatches(heading, FlexStyle.HEADING.face(activity))
+                    assertTypefaceMatches(brief.findViewById(R.id.brief_dashboard_message), TwidgetFonts.forApp(activity))
+                    assertTypefaceMatches(brief.findViewById(R.id.brief_dashboard_status), TwidgetFonts.forApp(activity))
+                    val stat = activity.layoutInflater.inflate(R.layout.metric_card_small_stat, null)
+                    val label = stat.findViewById<TextView>(R.id.metric_label)
+                    label.text = "Engagements per post"
+                    stat.findViewById<TextView>(R.id.followers_value).text = "9"
+                    stat.findViewById<TextView>(R.id.stat_detail).text = "Posts and replies"
+                    render(stat, px(172), px(160), File(activity.cacheDir, "flex-long-stat.png"))
+                    TwidgetFonts.applyTo(stat)
+                    assertEquals(0, label.layout.getEllipsisCount(0))
+                    label.text = "Avg views"
+                    render(stat, px(172), px(160), File(activity.cacheDir, "flex-short-stat.png"))
+                    assertTypefaceMatches(label, FlexStyle.HEADING.face(activity))
+                    val toolbar = activity.layoutInflater.inflate(R.layout.main_dashboard_toolbar, null)
+                    val actions = toolbar.findViewById<View>(R.id.dashboard_edit_actions)
+                    actions.visibility = View.VISIBLE
+                    preview(actions, "add-card", 140)
+                    val fab = actions.findViewById<TextView>(R.id.dashboard_add_card)
+                    assertTypefaceMatches(fab, FlexStyle.PRIMARY_ACTION.face(activity))
+                    assertEquals(1, fab.lineCount)
+                    assertEquals(0, fab.layout.getEllipsisCount(0))
+                    assertTrue(fab.width <= px(288))
+                }
+            }
+        } finally {
+            AppAppearance.setFont(context, original)
+        }
+    }
+
     @Test fun tweetFadeRevealsNormalAndPressedCardSurfaces() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
@@ -83,11 +247,13 @@ class DashboardCardRenderingInstrumentedTest {
                 val value = root.findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_value).apply { text = "9.22k" }
                 render(root, (189 * density).toInt(), (160 * density).toInt(), File(context.filesDir, "font-${font.value}.png"))
                 TwidgetFonts.applyTo(root)
-                assertTypefaceMatches(heading, TwidgetFonts.forApp(context, 700))
+                val flex = font == AppAppearance.Font.ONE_UI_SANS_FLEX
+                assertTypefaceMatches(heading, if (flex) FlexStyle.HEADING.face(context) else TwidgetFonts.forApp(context, 700))
                 val actionHeading = TextView(context).apply { text = heading.text }
                 TwidgetFonts.dashboardHeading(actionHeading)
                 assertTypefaceMatches(heading, actionHeading.paint.typeface)
-                assertTypefaceMatches(value, TwidgetFonts.cardValueTypeface(context, value.fittedWidth))
+                assertTypefaceMatches(value, if (flex) FlexStyle.STAT.face(context, value.fittedWidth)
+                    else TwidgetFonts.cardValueTypeface(context, value.fittedWidth))
                 val brief = TextView(context)
                 TwidgetFonts.setRole(brief, TwidgetFonts.Role.DASHBOARD_EDITORIAL)
                 assertTypefaceMatches(brief, TwidgetFonts.forApp(context, 400))
@@ -113,7 +279,11 @@ class DashboardCardRenderingInstrumentedTest {
                     val nativeLabel = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, context.resources.displayMetrics)
                     assertTrue("Headings stay readable at every width and system font size", kotlin.math.abs(label.textSize - nativeLabel) < 1f)
                     TwidgetFonts.applyTo(root)
-                    assertTypefaceMatches(label, TwidgetFonts.forApp(context, 700))
+                    if (AppAppearance.font(context) == AppAppearance.Font.ONE_UI_SANS_FLEX) {
+                        assertEquals(700, label.typeface.weight)
+                        if (widthDp >= 189 || fontScale > 1f) assertTypefaceMatches(label, FlexStyle.HEADING.face(context))
+                        if (fontScale == 1f) assertEquals(0, label.layout.getEllipsisCount(0))
+                    } else assertTypefaceMatches(label, TwidgetFonts.forApp(context, 700))
                     assertTrue("Headings keep their complete line height", label.layout.height <= label.height + 1)
                     assertTrue("Primary values remain complete", number.paint.measureText(number.text.toString()) <=
                         number.width - number.compoundPaddingLeft - number.compoundPaddingRight + 1f)
@@ -245,7 +415,9 @@ class DashboardCardRenderingInstrumentedTest {
                     assertTrue("Both count sizes use complete lettered text", text.contentDescription.toString().contains("Seven"))
                     assertTrue("All words fit within the count card", fitted.height <= text.height - text.paddingTop - text.paddingBottom)
                     val spokenDelta = context.getString(R.string.followers_net_today, com.tjg.twidget.data.TwidgetStore.signedNumber(21L))
-                    assertEquals("No count words are ellipsized", fitted.lines.flatten().joinToString(" ") { it.text } + ". " + spokenDelta,
+                    val words = fitted.lines.flatten().map { it.text }
+                    assertEquals(com.tjg.twidget.data.TwidgetStore.signedNumber(21L), words.last())
+                    assertEquals("No count words are ellipsized", words.dropLast(1).joinToString(" ") + ". " + spokenDelta,
                         text.contentDescription.toString())
                 }
                 for (count in listOf(7671L, 8051L)) {
@@ -257,7 +429,9 @@ class DashboardCardRenderingInstrumentedTest {
                     assertTrue("Count and supporting copy share the widget's fitting area",
                         fitted.height <= compact.height - compact.paddingTop - compact.paddingBottom)
                     val spokenDelta = context.getString(R.string.followers_net_today, com.tjg.twidget.data.TwidgetStore.signedNumber(21L))
-                    assertEquals("Every count word remains visible", fitted.lines.flatten().joinToString(" ") { it.text } + ". " + spokenDelta,
+                    val words = fitted.lines.flatten().map { it.text }
+                    assertEquals(com.tjg.twidget.data.TwidgetStore.signedNumber(21L), words.last())
+                    assertEquals("Every count word remains visible", words.dropLast(1).joinToString(" ") + ". " + spokenDelta,
                         compact.contentDescription.toString())
                 }
                 val states = listOf(

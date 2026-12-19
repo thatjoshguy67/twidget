@@ -28,7 +28,6 @@ internal object DashboardCardDensity {
             TextViewCompat.setAutoSizeTextTypeWithDefaults(label, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
             label.maxLines = if (root.resources.configuration.fontScale > 1.3f) 2 else 1
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            TwidgetFonts.dashboardHeading(label)
             val streak = root.getTag(R.id.dashboard_stat_streak) == true
             root.findViewById<ImageView>(R.id.metric_platform_icon).apply {
                 visibility = if (streak && widthDp >= 170f) View.VISIBLE else View.GONE

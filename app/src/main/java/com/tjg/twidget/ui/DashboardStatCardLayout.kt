@@ -48,6 +48,9 @@ class DashboardStatCardLayout @JvmOverloads constructor(context: Context, attrs:
             if (detail.text != it) detail.text = it
             detail.visibility = if (it.isBlank()) View.GONE else View.VISIBLE
         }
+        val icon = findViewById<View>(R.id.metric_platform_icon)
+        val iconSpace = if (icon.visibility == GONE) 0 else icon.layoutParams.width + (icon.layoutParams as LayoutParams).marginEnd
+        TwidgetFonts.fitStatHeading(findViewById(R.id.metric_label), columnWidth - iconSpace)
         measure(header, columnWidth, height, MeasureSpec.AT_MOST)
         headerHeight = maxOf(dp(24), header.measuredHeight)
         measure(detail, columnWidth, (height - paddingTop - paddingBottom - headerHeight).coerceAtLeast(0), MeasureSpec.AT_MOST)

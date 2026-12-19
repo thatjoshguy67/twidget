@@ -13,6 +13,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.analytics.ImportedChartPoint
 import com.tjg.twidget.analytics.PostSummary
 import com.tjg.twidget.core.AppLocales
@@ -49,14 +50,18 @@ internal class BriefReviewScreen(
         BriefReviewViews.text(context, value, size, bold, secondary)
     private fun add(value: View, top: Int = 20) { body.addView(value, BriefReviewViews.params(context, top)) }
     private fun heading(res: Int) {
-        add(BriefReviewViews.label(context, context.getString(res)).apply { setPadding(dp(19), 0, dp(19), 0) })
+        add(BriefReviewViews.label(context, context.getString(res)).apply {
+            FlexStyle.HEADING.applyTo(this)
+            setPadding(dp(19), 0, dp(19), 0)
+        })
     }
     private fun adviceHeading(res: Int) {
         add(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), 0, dp(10), 0)
             addView(BriefReviewViews.icon(context, R.drawable.ic_review_ai))
-            addView(text(context.getString(res)), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
+            addView(text(context.getString(res)).also(FlexStyle.HEADING::applyTo),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
             androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
         })
     }
@@ -232,7 +237,8 @@ internal class BriefReviewScreen(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(BriefReviewViews.column(context).apply {
-                    addView(text(context.getString(R.string.review_performance_ranking), 18f, bold = true))
+                    addView(text(context.getString(R.string.review_performance_ranking), 18f, bold = true)
+                        .also(FlexStyle.HEADING::applyTo))
                     val others = evidence.viewsRankTotal - 1
                     val explanation = when {
                         others == 0 -> context.getString(if (evidence.post.isReply) R.string.review_rank_only_reply else R.string.review_rank_only_post)
@@ -288,13 +294,14 @@ internal class BriefReviewScreen(
                         }
                         imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(color))
                     })
-                    addView(text(context.getString(label), 14f, bold = true, secondary = true),
+                    addView(text(context.getString(label), 14f, bold = true, secondary = true).also(FlexStyle.SUPPORTING::applyTo),
                         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(7) })
                 })
                 addView(CardValueTextView(context).apply {
                     text = value
                     setTextColor(context.getColor(R.color.oneui_text_primary))
                     gravity = Gravity.CENTER
+                    FlexStyle.SUPPORTING.applyTo(this)
                     configure(80f, 130)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(108)).apply { topMargin = dp(8) })

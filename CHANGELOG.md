@@ -6,7 +6,15 @@ All notable changes to Twidget are documented here.
 
 ## [1.4.0-beta.2]
 
-Beta 2 makes your stats easier to read, gives you more control over widgets and haptics, and brings Twidget to Vietnamese speakers.
+Beta 2 makes your stats easier to read, introduces a brand new font, and sprikles inprovements across the app.
+
+### One UI Sans Flex
+
+Say hello to the new main font for Twidget. **One UI Sans Flex** is a more adaptive, more dynamic font that stills feels famiiliar. 
+
+Disabled by default for now, you can try out the new font in **Settings → Appearance → App Font**. Other existing font options remain. 
+
+One UI Sans Flex will continue to improve as time goes on, to please do report back any issues you find with the new font. 
 
 ### Dashboard and charts
 
@@ -20,15 +28,15 @@ Beta 2 makes your stats easier to read, gives you more control over widgets and 
 
 ### Haptics and widgets
 
-- Beta 2 lays a new foundation for haptics in Twidget. We’ll keep refining it in future updates. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics)!
-- The new **Haptics intensity** slider in **Settings → Appearance** has four levels. **System** is the default. Slide down to **Minimal** or **Off**, or up to **Expressive**. Tap any active level to replay its preview.
-- **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it. The refresh button and the title animation in Your Brief each have their own rhythm, too.
+- Beta 2 lays a new foundation for haptics in Twidget. Keep your eyes peeled, as this will improve in the future. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics).
+- The new **Haptics intensity** slider in **Settings → Appearance** has four levels. **System** is the default. Slide down to **Minimal** or **Off**, or up to **Expressive**.
+- **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it, for example. 
 - Widget settings show only the selected account. Tap it to choose **Follow main account** or pin the widget to a specific profile, including your current main one.
 - Widget previews better match the rounded corners on your home screen. Widgets also size themselves more reliably when first added.
 
 ### Your Brief and Tweet Reviews
 
-- The blue sweep and gradual reveal are back when you open a saved Brief. Your Brief keeps your place as it refreshes, even when unfolding your phone moves cards into a different column.
+- Cleaned up animations.
 - AI settings explain when Your Brief runs on your device. Saved Tweet Reviews show which cloud provider wrote them, even after you switch providers.
 - Reviews distinguish missing counts from zero. If the quote count is missing, you’ll still see likes, replies and reposts without a misleading total.
 - Fixed an issue that could save a review to the wrong account when you switched profiles during a refresh.

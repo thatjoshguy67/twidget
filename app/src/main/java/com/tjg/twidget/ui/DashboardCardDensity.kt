@@ -68,6 +68,8 @@ internal object DashboardCardDensity {
                 (media.layoutParams as ViewGroup.MarginLayoutParams).apply {
                     width = media.preferredWidth
                     marginStart = gap
+                    // Match the card's end inset without reducing the post's text area.
+                    bottomMargin = root.paddingEnd - root.paddingBottom
                     // Card design reapplies margins during measurement. Resolve
                     // the relative gutter before LinearLayout measures the text.
                     resolveLayoutDirection(root.layoutDirection)

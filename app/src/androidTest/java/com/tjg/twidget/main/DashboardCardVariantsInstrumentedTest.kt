@@ -282,6 +282,7 @@ class DashboardCardVariantsInstrumentedTest {
                         assertEquals("The two shadowed previews remain stacked without a badge", 2, media.childCount)
                         if (media.visibility == View.VISIBLE) {
                             assertEquals("Preview shares the right inset", width - inset, bounds(media).right)
+                            assertEquals("Preview shares the bottom inset", height - inset, bounds(media).bottom)
                             val mediaGap = (16f * activity.resources.displayMetrics.density).roundToInt()
                             assertEquals("Text keeps its clear media gutter through remeasurement", mediaGap, bounds(media).left - bounds(body).right)
                             assertTrue("Thumbnail fits inside the content row", media.getChildAt(0).height <= media.height)
@@ -380,7 +381,8 @@ class DashboardCardVariantsInstrumentedTest {
                             tile.clipToPadding = true
                             val clipped = draw()
                             try {
-                                val y = bounds(media).bottom + activity.dp(2)
+                                // Sample inside the card padding, beyond the thumbnail's own margin.
+                                val y = tile.height - tile.paddingBottom + activity.dp(2)
                                 val x = bounds(frame).centerX()
                                 assertTrue("The soft shadow reaches into the bottom inset in theme $mode",
                                     android.graphics.Color.red(fixed.getPixel(x, y)) < android.graphics.Color.red(clipped.getPixel(x, y)))

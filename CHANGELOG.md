@@ -6,19 +6,19 @@ All notable changes to Twidget are documented here.
 
 ## [1.4.0-beta.2]
 
-Beta 2 makes your stats easier to read, introduces a brand new font, and sprikles inprovements across the app.
+Beta 2 makes your stats easier to read, introduces a brand-new font, and sprinkles improvements across the app.
 
 ### One UI Sans Flex
 
-Say hello to the new main font for Twidget. **One UI Sans Flex** is a more adaptive, more dynamic font that stills feels famiiliar. 
+Say hello to the new main font for Twidget. **One UI Sans Flex** is a more adaptive, more dynamic font that still feels familiar.
 
-Disabled by default for now, you can try out the new font in **Settings → Appearance → App Font**. Other existing font options remain. 
+The new font is disabled by default for now, but you can try it out in **Settings → Appearance → App font**. Other existing font options remain.
 
-One UI Sans Flex will continue to improve as time goes on, to please do report back any issues you find with the new font. 
+One UI Sans Flex will continue to improve as time goes on, so please do report any issues you find with the new font.
 
 ### Dashboard and charts
 
-- Tweaked stat colours to make more sense
+- Tweaked stat colours to make more sense.
 - The **Followers** card now shows the past week as a blue line with a soft gradient underneath. Tap or slide across the chart to see your follower count for each day.
 - Add the new **Unfollows** card in Edit Mode to see daily losses. Tap or slide across the bars to check the figures. Estimates show the dates they cover, and striped gaps mark days with no data.
 - Expanded stat cards now show a small trend line beside the main figure. Tap or slide along the line to check individual values.
@@ -30,7 +30,7 @@ One UI Sans Flex will continue to improve as time goes on, to please do report b
 
 - Beta 2 lays a new foundation for haptics in Twidget. Keep your eyes peeled, as this will improve in the future. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics).
 - The new **Haptics intensity** slider in **Settings → Appearance** has four levels. **System** is the default. Slide down to **Minimal** or **Off**, or up to **Expressive**.
-- **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it, for example. 
+- **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it, for example.
 - Widget settings show only the selected account. Tap it to choose **Follow main account** or pin the widget to a specific profile, including your current main one.
 - Widget previews better match the rounded corners on your home screen. Widgets also size themselves more reliably when first added.
 

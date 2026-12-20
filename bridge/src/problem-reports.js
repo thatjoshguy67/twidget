@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { mountReportAuthorization, reportPolicy, verifyReportBody } from "./report-authorization.js";
 import { renderDiagnostics } from "./report-diagnostics.js";
 import express from "express";
 import { setTimeout as delay } from "node:timers/promises";
@@ -191,18 +192,21 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
   res.status(201).json({ reference: `GH-${number}` });
 }
 
-export function mountProblemReports(app, { key, token, teamId, redisClient, request = fetch }) {
+export function mountProblemReports(app, { key, token, teamId, redisClient, reportEnvironment, releaseSigners, attestation, request = fetch }) {
   if (!key || !token || !teamId || !redisClient) return;
+  const policy = reportPolicy(reportEnvironment, releaseSigners);
+  if (!policy) return;
+  const authorize = mountReportAuthorization(app, redisClient, policy, attestation);
   const windowMs = 3600000;
   const limiter = new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:reports", windowMs });
   let active = 0;
-  app.post("/problem-reports", rateLimit(limiter, 3), async (req, res, next) => {
+  app.post("/problem-reports", rateLimit(limiter, 3), authorize, (req, res, next) => {
     if (!req.is("multipart/form-data")) return res.sendStatus(415);
     if (active >= 2) return res.sendStatus(503);
     active++;
     res.once("close", () => { active--; });
     next();
-  }, express.raw({ type: "multipart/form-data", limit: "16mb", inflate: false }), async (req, res) => {
+  }, express.raw({ type: "multipart/form-data", limit: "16mb", inflate: false }), verifyReportBody, async (req, res) => {
     let report;
     try { report = await parseReport(req); }
     catch { return res.status(400).json({ error: "invalid_report" }); }

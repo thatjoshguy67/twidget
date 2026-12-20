@@ -21,13 +21,38 @@ The first-party Android client sends reports to the shared bridge, even when
 profile data comes from a custom server. Leave `REPORT_LINEAR_API_KEY` unset
 on self-hosted bridges. The route is disabled by default.
 
-On the Twidget bridge, configure Redis, the team ID and both server-only secrets.
+The report routes require Redis, a recognized Railway environment, the team ID
+and both server-only secrets. Without a matching policy the routes stay disabled.
 
 - `REPORT_GITHUB_TOKEN` is a fine-grained token for `thatjoshguy67/twidget`
   with Issues read and write access.
 - `REPORT_LINEAR_TEAM_ID` is the stable UUID of the team that receives GitHub issues.
 - `REPORT_LINEAR_API_KEY` is a maintainer key for that team with read, issue update,
   file upload and attachment write access.
+
+Only Twidget Debug can request staging access. Its checked-in debug signing
+certificate identifies the development package but does not prove a specific
+APK was built by the maintainers. Production requires a separate
+`REPORT_RELEASE_SIGNERS_SHA256` list of comma-separated certificate fingerprints
+for the released APK and Play App Signing, excluding the debug certificate.
+Use the Play app signing certificate for Play installs.
+
+For each attempt the app gets a two-minute challenge and generates a fresh
+P-256 Android Keystore key. The bridge verifies the chain, Google revocation
+status, locked verified boot, hardware security level, app package and signing
+certificate. The app signs the challenge and a digest covering the exact
+content type and multipart bytes. A one-use grant authorizes only that upload
+for up to two minutes. Redis atomically consumes both challenge and grant.
+Retries need fresh authorization but reuse the same report fields and files.
+Older clients and devices without trusted hardware attestation cannot submit.
+There is no unsigned fallback. Keep authorization headers and proofs out of logs.
+
+The pinned classical roots in `src/android-attestation-roots.json` come from
+[Google’s Android attestation roots](https://android.googleapis.com/attestation/root).
+Review [Android’s trust anchor guidance](https://developer.android.com/privacy-and-security/security-key-attestation)
+on rotations. Keep the RSA and ECDSA roots for classical EC attestation.
+Run the opt-in debug device test with instrumentation argument
+`verifyReportAuthorization=true` to verify a synthetic digest without posting.
 
 Keep GitHub → Linear issue sync enabled for Twidget. The team-wide reverse
 mapping can target a different repo, so the bridge posts directly to Twidget

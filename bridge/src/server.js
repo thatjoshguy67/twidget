@@ -254,6 +254,8 @@ mountProblemReports(app, {
   key: process.env.REPORT_LINEAR_API_KEY?.trim(),
   teamId: process.env.REPORT_LINEAR_TEAM_ID?.trim(),
   token: process.env.REPORT_GITHUB_TOKEN?.trim(),
+  reportEnvironment: process.env.RAILWAY_ENVIRONMENT_NAME,
+  releaseSigners: process.env.REPORT_RELEASE_SIGNERS_SHA256,
   redisClient,
 });
 

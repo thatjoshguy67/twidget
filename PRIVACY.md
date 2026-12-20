@@ -194,7 +194,17 @@ be directed to Google.
 
 ### Reporting a problem
 
-When you confirm **Send report**, Twidget sends your report to the developers.
+When you confirm **Send report**, Twidget first asks the bridge to verify the
+app and device to reduce spam. This check also runs if app logs are off.
+Android generates a temporary signing key. The bridge receives an Android
+attestation certificate chain, a signature and a digest of the report.
+The certificates can identify the app and signing certificate and describe
+Android security, patch and boot status. Twidget does not request a device
+serial number or IMEI. The bridge checks Google’s revocation list locally,
+keeps the challenge and upload authorization for up to two minutes each,
+and does not include the verification data in the issue or its attachments.
+
+After verification, Twidget sends your report to the developers.
 Your title, description, category and frequency appear in a public GitHub
 issue. You can track it from the confirmation screen. Anyone can read or
 copy the issue, regardless of your data source and shared history setting.

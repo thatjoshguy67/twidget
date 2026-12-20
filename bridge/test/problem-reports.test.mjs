@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { once } from "node:events";
 import test from "node:test";
 import express from "express";
+import { reportPolicy } from "../src/report-authorization.js";
 import { mountProblemReports } from "../src/problem-reports.js";
 
 function form() {
@@ -14,11 +16,17 @@ function form() {
   return data;
 }
 
-async function setup(t, { key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
+async function setup(t, { environment = "staging", realVerifier = false, redisFails = false, key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
   const app = express();
   const issues = [], attachments = [], uploads = [], updates = [];
   const values = new Map();
   const redisClient = {
+    async getDel(key) {
+      if (redisFails) throw new Error("not available");
+      const value = values.get(key);
+      values.delete(key);
+      return value;
+    },
     async get(key) { return values.get(key); },
     async set(key, value, options) {
       if (options.NX && values.has(key)) return null;
@@ -31,7 +39,9 @@ async function setup(t, { key = "testing", token = "github", teamId = "team", fa
       return [count, 3600000];
     },
   };
+  let trackerCalls = 0;
   async function request(url, options) {
+    trackerCalls++;
     if (options.method === "PUT") {
       assert.equal(options.headers.get("Authorization"), null);
       assert.equal(options.headers.get("x-signed"), "value");
@@ -78,12 +88,45 @@ async function setup(t, { key = "testing", token = "github", teamId = "team", fa
     }
     return Response.json({ data });
   }
-  mountProblemReports(app, { key, token, teamId, redisClient, request });
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  // Keep real signature, request binding and nonce checks. Only the hardware
+  // certificate and external revocation service are replaced in local fixtures.
+  const attestation = {
+    status: { async get() { return new Map(); } },
+    ...(!realVerifier && { checkKey: () => publicKey.export({ format: "pem", type: "spki" }) }),
+  };
+  mountProblemReports(app, { key, token, teamId, redisClient, request, reportEnvironment: environment, attestation });
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
-  const post = body => fetch(`http://127.0.0.1:${server.address().port}/problem-reports`, { method: "POST", body });
-  return { issues, updates, uploads, attachments, post };
+  const base = `http://127.0.0.1:${server.address().port}/problem-reports`;
+  const authorize = proof => fetch(base + "/authorize", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(proof),
+  });
+  const upload = ({ body, type, grant }) => fetch(base, { method: "POST", body, headers: {
+    "Content-Type": type, ...(grant && { Authorization: "Bearer " + grant }),
+  } });
+  async function prepare(form) {
+    const response = new Response(form);
+    const type = response.headers.get("content-type");
+    const body = Buffer.from(await response.arrayBuffer());
+    const digest = createHash("sha256").update(type + "\n").update(body).digest("base64url");
+    const start = await fetch(base + "/challenge", { method: "POST" });
+    if (!start.ok) return { error: start };
+    const { challenge } = await start.json();
+    const signature = sign("sha256", Buffer.from("twidget-report-v1\n" + challenge + "\n" + digest), privateKey);
+    const proof = { chain: ["A".repeat(128), "B".repeat(128)], challenge, digest, signature: signature.toString("base64") };
+    return { body, type, proof };
+  }
+  async function post(form) {
+    const prepared = await prepare(form);
+    if (prepared.error) return prepared.error;
+    const response = await authorize(prepared.proof);
+    if (!response.ok) return response;
+    const { grant } = await response.json();
+    return upload({ ...prepared, grant });
+  }
+  return { issues, updates, uploads, attachments, post, prepare, authorize, upload, values, calls: () => trackerCalls };
 }
 
 test("no configured credential leaves the reporting endpoint disabled", async t => {
@@ -242,4 +285,74 @@ test("diagnostic schema rejects malformed JSON, invalid versions and file parts"
     assert.equal((await post(data)).status, 400);
   }
   assert.equal(issues.length, 0);
+});
+
+test("staging and production never trust each other's package and signing identity", () => {
+  const release = "b".repeat(64);
+  const debug = reportPolicy("staging", release);
+  assert.equal(debug.packageName, "com.tjg.twidget.debug");
+  assert.equal(debug.signingCertDigests.includes(release), false);
+  assert.equal(reportPolicy(undefined, release), null);
+  assert.equal(reportPolicy("production", ""), null);
+  assert.equal(reportPolicy("production", release + "," + debug.signingCertDigests[0]), null);
+  assert.deepEqual(reportPolicy("production", release), {
+    packageName: "com.tjg.twidget", signingCertDigests: [release],
+  });
+});
+
+test("staging reporting requires authorization even with valid multipart input", async t => {
+  const prod = await setup(t, { environment: "production" });
+  assert.equal((await prod.post(form())).status, 404);
+  assert.equal((await prod.upload({ body: form(), type: "multipart/form-data" })).status, 404);
+  const app = await setup(t);
+  const data = await app.prepare(form());
+  assert.equal((await app.upload(data)).status, 403);
+  assert.equal((await app.upload({ ...data, grant: "a".repeat(43) })).status, 403);
+  assert.equal(app.calls(), 0);
+});
+
+test("invalid attestation, stale challenges and modified signatures cannot mint grants", async t => {
+  const real = await setup(t, { realVerifier: true });
+  assert.equal((await real.post(form())).status, 403);
+  assert.equal(real.calls(), 0);
+  const app = await setup(t);
+  const { proof } = await app.prepare(form());
+  assert.equal((await app.authorize({ ...proof, digest: "a".repeat(43) })).status, 403);
+  assert.equal((await app.authorize(proof)).status, 403);
+  const stale = await app.prepare(form());
+  app.values.clear();
+  assert.equal((await app.authorize(stale.proof)).status, 403);
+  assert.equal(app.calls(), 0);
+});
+
+test("each challenge and grant can be redeemed only once, even concurrently", async t => {
+  const app = await setup(t);
+  const prepared = await app.prepare(form());
+  const auth = await Promise.all([app.authorize(prepared.proof), app.authorize(prepared.proof)]);
+  assert.deepEqual(auth.map(r => r.status).sort(), [200, 403]);
+  const { grant } = await auth.find(r => r.ok).json();
+  const post = () => app.upload({ ...prepared, grant });
+  const responses = await Promise.all([post(), post()]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [201, 403]);
+  assert.equal(app.issues.length, 1);
+});
+
+test("the upload grant covers every file byte and the multipart content type", async t => {
+  const app = await setup(t);
+  for (const changeType of [false, true]) {
+    const data = form();
+    data.append("bug", new Blob(["private file"]), "test.txt");
+    const upload = await app.prepare(data);
+    const { grant } = await (await app.authorize(upload.proof)).json();
+    if (changeType) upload.type += "; charset=utf-8";
+    else upload.body[upload.body.indexOf("private file")] ^= 1;
+    assert.equal((await app.upload({ ...upload, grant })).status, 403);
+  }
+  assert.equal(app.calls(), 0);
+});
+
+test("missing Redis blocks authorization without contacting trackers", async t => {
+  const app = await setup(t, { redisFails: true });
+  assert.equal((await app.post(form())).status, 503);
+  assert.equal(app.calls(), 0);
 });

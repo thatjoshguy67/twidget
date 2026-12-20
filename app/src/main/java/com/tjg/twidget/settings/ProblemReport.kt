@@ -56,17 +56,28 @@ internal data class ProblemReport(
             return ReportResult(R.string.report_file_error)
         }
         // Use the first-party endpoint even for people using a custom data source.
+        val endpoint = ReportAuthorization.endpoint
         val boundary = UUID.randomUUID().toString()
+        val contentType = "multipart/form-data; boundary=$boundary"
+        val fields = fields()
+        val digest = ReportAuthorization.digest(contentType) { writeReport(it, boundary, fields, files) }
+        val grant = try {
+            ReportAuthorization.grant(digest)
+        } catch (e: ReportAuthorization.Denied) {
+            return ReportResult(if (e.status == 429) R.string.report_rate_limit else R.string.report_unavailable)
+        } catch (_: Exception) {
+            return ReportResult(R.string.report_unavailable)
+        }
         val connection = HttpTransport.openConnection(
-            TwidgetStore.sharedBridgeUrl(context) + "/problem-reports", "POST",
-            mapOf("Content-Type" to "multipart/form-data; boundary=$boundary"), readTimeoutMs = 75_000,
+            endpoint, "POST",
+            mapOf("Content-Type" to contentType, "Authorization" to "Bearer $grant"), readTimeoutMs = 75_000,
         )
         try {
             connection.instanceFollowRedirects = false
             connection.doOutput = true
             connection.setChunkedStreamingMode(64 * 1024)
             connection.outputStream.buffered().use { output ->
-                writeReport(output, boundary, fields(), files)
+                writeReport(output, boundary, fields, files)
             }
             return when (connection.responseCode) {
                 201 -> {
@@ -76,7 +87,7 @@ internal data class ProblemReport(
                     ReportResult(reference = reference)
                 }
                 400, 413, 415 -> ReportResult(R.string.report_invalid)
-                404, 503 -> ReportResult(R.string.report_unavailable)
+                401, 403, 404, 503 -> ReportResult(R.string.report_unavailable)
                 429 -> ReportResult(R.string.report_rate_limit)
                 else -> ReportResult(R.string.report_retry)
             }

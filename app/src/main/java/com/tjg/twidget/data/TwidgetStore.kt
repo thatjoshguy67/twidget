@@ -188,7 +188,7 @@ object TwidgetStore {
     private const val KEY_UPDATE_SUGGESTION_DISMISSED = "update_suggestion_dismissed"
     private const val STAGING_BRIDGE_HOST = "twidget-bridge-staging.up.railway.app"
     const val DEFAULT_BRIDGE_URL = "https://twidget-bridge-production.up.railway.app"
-    private const val STAGING_BRIDGE_URL = "https://$STAGING_BRIDGE_HOST"
+    internal const val STAGING_BRIDGE_URL = "https://$STAGING_BRIDGE_HOST"
     private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_HISTORY_DAYS = 400
     // v5 persists per-metric provenance while retaining v4's removal of

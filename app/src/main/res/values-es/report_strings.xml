@@ -37,7 +37,7 @@
     <string name="report_required">Rellena este campo</string>
     <string name="report_unavailable">Los informes no están disponibles. Contacta con support@tjg.gg.</string>
     <string name="report_invalid">Comprueba el formato y el tamaño de los archivos e inténtalo de nuevo.</string>
-    <string name="report_rate_limit">Demasiados informes. Inténtalo dentro de una hora.</string>
+    <string name="report_rate_limit">Demasiados informes. Inténtalo más tarde.</string>
     <string name="report_retry">Es posible que tu incidencia ya esté en GitHub. Vuelve a intentarlo sin editarla para evitar duplicados.</string>
     <string name="report_file_error">No se pudo leer el archivo. Elige otro.</string>
     <string name="report_issue">Informar de un problema</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">Tu incidencia y los registros sin datos sensibles serán públicos en GitHub. Los archivos adjuntos seguirán siendo privados.</string>
     <string name="report_failed">No se pudo enviar</string>
     <string name="report_edit">Editar informe</string>
+    <string name="report_debug_logs">Compartir diagnósticos filtrados en privado</string>
+    <string name="report_debug_disclosure">Este informe de prueba y los archivos o registros adjuntos se enviarán a los desarrolladores en privado.</string>
+    <string name="report_in_review">Hemos recibido tu informe y está pendiente de revisión.</string>
 </resources>

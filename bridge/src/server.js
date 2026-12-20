@@ -23,7 +23,7 @@ import { excludedTopFollowersUsernames, assertTopFollowersAllowed } from "./top-
 import { TopFollowersBudget, TopFollowersBudgetPause } from "./top-followers-budget.js";
 import { benchmarkTopFollowersPageSize } from "./top-followers-benchmark.js";
 import { TopFollowersPriority } from "./top-followers-priority.js";
-import { mountProblemReports } from "./problem-reports.js";
+import { mountReportProxy } from "./report-proxy.js";
 import { mountPrimaryProfileRoutes } from "./primary-profiles.js";
 import {
   fetchTwitterApisFollowersPage,
@@ -250,14 +250,7 @@ app.use((req, res, next) => {
   res.status(401).json({ error: "unauthorized" });
 });
 
-mountProblemReports(app, {
-  key: process.env.REPORT_LINEAR_API_KEY?.trim(),
-  teamId: process.env.REPORT_LINEAR_TEAM_ID?.trim(),
-  token: process.env.REPORT_GITHUB_TOKEN?.trim(),
-  reportEnvironment: process.env.RAILWAY_ENVIRONMENT_NAME,
-  releaseSigners: process.env.REPORT_RELEASE_SIGNERS_SHA256,
-  redisClient,
-});
+if (process.env.REPORT_PROXY_ENABLED === "true") mountReportProxy(app);
 
 app.get("/admin/top-followers/usage", async (_req, res) => {
   res.json({ ...(await topFollowersBudget.usage()), excludedUsernames: [...topFollowersExcluded].sort() });

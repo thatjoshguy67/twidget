@@ -80,6 +80,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/report_sent_message"
                         android:text="@string/report_sent_message"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

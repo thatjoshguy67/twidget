@@ -17,68 +17,15 @@ self-hosted deployments and provider integration tests.
 
 ## In-app problem reports
 
-The first-party Android client sends reports to the shared bridge, even when
-profile data comes from a custom server. Leave `REPORT_LINEAR_API_KEY` unset
-on self-hosted bridges. The route is disabled by default.
+Reporting is off by default. The first-party bridge uses
+`REPORT_PROXY_ENABLED=true` only when its environment has a private
+`twidget-reports` service. It forwards the three submission POST routes to
+that service over Railway private networking. Keep tracker credentials, the
+review encryption key and signing access off the bridge. Remove all legacy
+report credentials from bridge variables and revoke them at their issuers.
 
-The report routes require Redis, a recognized Railway environment, the team ID
-and both server-only secrets. Without a matching policy the routes stay disabled.
-
-- `REPORT_GITHUB_TOKEN` is a fine-grained token for `thatjoshguy67/twidget`
-  with Issues read and write access.
-- `REPORT_LINEAR_TEAM_ID` is the stable UUID of the team that receives GitHub issues.
-- `REPORT_LINEAR_API_KEY` is a maintainer key for that team with read, issue update,
-  file upload and attachment write access.
-
-Only Twidget Debug can request staging access. Its checked-in debug signing
-certificate identifies the development package but does not prove a specific
-APK was built by the maintainers. Production requires a separate
-`REPORT_RELEASE_SIGNERS_SHA256` list of comma-separated certificate fingerprints
-for the released APK and Play App Signing, excluding the debug certificate.
-Use the Play app signing certificate for Play installs.
-
-For each attempt the app gets a two-minute challenge and generates a fresh
-P-256 Android Keystore key. The bridge verifies the chain, Google revocation
-status, locked verified boot, hardware security level, app package and signing
-certificate. The app signs the challenge and a digest covering the exact
-content type and multipart bytes. A one-use grant authorizes only that upload
-for up to two minutes. Redis atomically consumes both challenge and grant.
-Retries need fresh authorization but reuse the same report fields and files.
-Older clients and devices without trusted hardware attestation cannot submit.
-There is no unsigned fallback. Keep authorization headers and proofs out of logs.
-
-The pinned classical roots in `src/android-attestation-roots.json` come from
-[Google’s Android attestation roots](https://android.googleapis.com/attestation/root).
-Review [Android’s trust anchor guidance](https://developer.android.com/privacy-and-security/security-key-attestation)
-on rotations. Keep the RSA and ECDSA roots for classical EC attestation.
-Run the opt-in debug device test with instrumentation argument
-`verifyReportAuthorization=true` to verify a synthetic digest without posting.
-
-Keep GitHub → Linear issue sync enabled for Twidget. The team-wide reverse
-mapping can target a different repo, so the bridge posts directly to Twidget
-and matches the resulting Linear issue by exact GitHub URL. It assigns new
-untriaged reports to the key owner in Twidget / Todo with the Bug label and
-matching area when available. File links stay on Linear attachments, outside
-the public Markdown. Treat all reports and files as untrusted.
-
-`POST /problem-reports` accepts multipart fields `id` (random UUID per draft),
-`title` (120 characters), `body` (6000), `area` (AI, UI, Widgets, Dashboard,
-Data Sources, Bridge, Accounts or Other), `frequency` (Once, Often or Sometimes),
-optional `media` (10 MiB PNG/JPEG/GIF/WebP,
-MP4 or WebM), optional `bug` (5 MiB UTF-8 text or ZIP) and optional
-`publicDiagnostics` (16 KiB UTF-8 JSON text, schema 1). The bridge renders
-only recognized diagnostic fields in a collapsible section of the GitHub issue.
-Omit that field when the user unchecks **Send app logs**. Older clients can
-still send a private `logs` file (16 KiB UTF-8 text). The two fields are
-mutually exclusive. Keep the diagnostic snapshot unchanged on retry.
-
-The hourly limits
-are three attempts per IP and 30 valid uploads across the service, shared by
-Redis. Redis keeps only a hash and issue number for seven days to resume
-partial submissions. HTTP 201 returns the public GitHub issue number as
-`{"reference":"GH-123"}` after all files are attached. A timeout or 502 can occur after issue creation. Retry the same
-draft and files unchanged to resume. Run `node --test test/problem-reports.test.mjs`
-for a local integration check without publishing an issue.
+See [private intake, publishing setup and incident response](../reports/README.md).
+Self-hosted data sources do not receive app reports.
 
 ## Local development
 

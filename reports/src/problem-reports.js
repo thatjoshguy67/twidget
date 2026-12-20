@@ -3,13 +3,14 @@ import { mountReportAuthorization, reportPolicy, verifyReportBody } from "./repo
 import { renderDiagnostics } from "./report-diagnostics.js";
 import express from "express";
 import { setTimeout as delay } from "node:timers/promises";
-import { RedisFixedWindowLimiter } from "./infrastructure.js";
-import { rateLimit } from "./http-policy.js";
+import { day, network, rateLimit } from "./ledger.js";
+import { admit, duplicateKey, reservePublication } from "./moderation.js";
+import { destination } from "./github-app.js";
 
 const MiB = 1024 * 1024;
 const areas = ["AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other"];
 const frequencies = ["Once", "Often", "Sometimes"];
-const repo = "thatjoshguy67/twidget";
+
 const lookup = `query ReportContext($teamId: String!) {
   viewer { id }
   team(id: $teamId) {
@@ -52,7 +53,7 @@ function fileType(field, bytes) {
   throw new Error("invalid_file");
 }
 
-async function parseReport(req) {
+async function parseReport(req, installation) {
   const form = await new Response(req.body, { headers: { "content-type": req.get("content-type") } }).formData();
   const fields = [...form.keys()];
   if (new Set(fields).size !== fields.length || fields.some(k => !["id", "title", "body", "area", "frequency", "media", "bug", "logs", "publicDiagnostics"].includes(k)))
@@ -62,7 +63,7 @@ async function parseReport(req) {
   const body = form.get("body").trim();
   const area = form.get("area");
   const frequency = form.get("frequency");
-  if (!/^[a-f0-9-]{36}$/.test(nonce) || !title || title.length > 120 || /[\r\n]/.test(title) ||
+  if (typeof nonce !== "string" || !/^[a-f0-9-]{36}$/.test(nonce) || !title || title.length > 120 || /[\r\n]/.test(title) ||
       !body || body.length > 6000 || !areas.includes(area) || !frequencies.includes(frequency)) throw new Error("invalid_report");
   const raw = form.get("publicDiagnostics");
   if (raw !== null && form.has("logs")) throw new Error("ambiguous_logs");
@@ -78,23 +79,23 @@ async function parseReport(req) {
     const [contentType, extension] = fileType(field, bytes);
     files.push({ bytes, contentType, filename: names[field] + "." + extension });
   }
-  const id = reportId(nonce, title, body, area, frequency, ...(diagnostics ? ["publicDiagnostics", raw] : []),
+  const id = reportId(installation, title, body, area, frequency, diagnostics,
     ...files.flatMap(f => [f.filename, f.bytes]));
   return { id, title, body, area, frequency, files, diagnostics };
 }
 
 // A team can mirror outbound issues to only one repository, regardless of project.
 // Create directly in Twidget and attach files only to its exact inbound Linear copy.
-async function githubIssue(report, token, redis, request, signal) {
-  const receipt = "twidget:report:github:" + report.id;
-  const claimed = await redis.set(receipt, "pending", { NX: true, EX: 86400 });
-  if (!claimed) {
-    const number = await redis.get(receipt);
-    if (/^[1-9][0-9]*$/.test(number)) return number;
-    // Another request may still be publishing. Never POST twice on an uncertain result.
-    throw new Error("pending");
-  }
-  const literal = text => text.replaceAll("@", "＠").replaceAll("`", "ˋ");
+async function githubIssue(report, { appToken, db, request, reportEnvironment }, signal) {
+  const repo = destination(reportEnvironment);
+  const receipt = "github:" + report.id;
+  const saved = db.get(receipt);
+  if (saved && saved !== "pending") return saved;
+  if (saved || db.get("paused")) throw new Error("Publication unavailable");
+  const token = await appToken(signal);
+  const existing = reservePublication(db, report.id);
+  if (existing) return existing;
+  const literal = text => text.replaceAll("@", "＠").replaceAll("#", "＃").replaceAll("`", "ˋ");
   const result = await request("https://api.github.com/repos/" + repo + "/issues", {
     method: "POST", signal, redirect: "error",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json",
@@ -103,21 +104,23 @@ async function githubIssue(report, token, redis, request, signal) {
       title: "[In-app report] " + literal(report.title),
       body: `Submitted by a Twidget user.\n\nCategory: ${report.area} · Frequency: ${report.frequency}` +
         "\n\n```\n" + literal(report.body) + "\n```" + report.diagnostics,
-      labels: ["bug"],
+      labels: ["user-report", "needs-triage"],
     }),
   });
   if (result.status !== 201) {
-    if (result.status >= 400 && result.status < 500) await redis.del(receipt);
+    if (result.status >= 400 && result.status < 500) db.del(receipt);
     console.warn("Report GitHub issue failed", result.status);
     throw new Error("github_error");
   }
   const { number } = await result.json();
   if (!Number.isSafeInteger(number) || number <= 0) throw new Error("github_issue_missing");
-  await redis.set(receipt, String(number), { EX: 7 * 86400 });
+  db.set(receipt, String(number), { EX: 7 * day });
   return number;
 }
 
-async function submit(report, { key, token, teamId, redisClient, request }, res) {
+async function submit(report, config) {
+  const { key, teamId, request, reportEnvironment } = config;
+  const repo = destination(reportEnvironment);
   const { id, area, files } = report;
   const signal = AbortSignal.timeout(60_000);
   async function graphql(query, variables) {
@@ -136,14 +139,14 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
 
   const context = await graphql(lookup, { teamId });
   const team = context.team;
-  if (team?.id !== teamId) throw new Error("report_team_mismatch");
+  if (team?.id !== teamId || context.viewer?.id !== config.actorId || team.projects.nodes[0]?.id !== config.projectId) throw new Error("report_team_mismatch");
   const labels = context.issueLabels.nodes.filter(l => !l.team || l.team.id === team.id);
   const input = {
     projectId: team.projects.nodes[0].id, stateId: team.states.nodes[0].id,
-    assigneeId: context.viewer.id, priority: 3,
+    priority: 3,
     addedLabelIds: labels.filter(l => l.name === "Bug" || l.name === area).map(l => l.id),
   };
-  const number = await githubIssue(report, token, redisClient, request, signal);
+  const number = await githubIssue(report, config, signal);
   const url = `https://github.com/${repo}/issues/${number}`;
   let issue;
   for (const wait of [0, 1000, 2000, 4000, 8000, 12000]) {
@@ -158,7 +161,7 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
       break;
     }
   }
-  if (issue?.team.id !== team.id || (issue.project && issue.project.id !== input.projectId))
+  if (issue?.team?.id !== team.id || (issue.project && issue.project.id !== input.projectId))
     throw new Error("mirror_unavailable");
   if (!issue.project) {
     const { issueUpdate } = await graphql(`mutation ReportTriage($id: String!, $input: IssueUpdateInput!) {
@@ -176,7 +179,7 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
     }`, { contentType, filename, size: bytes.length });
     if (!fileUpload.success) throw new Error("file_failed");
     const { uploadUrl, assetUrl, headers } = fileUpload.uploadFile;
-    const uploadHeaders = new Headers({ "Content-Type": contentType, "Cache-Control": "public, max-age=31536000" });
+    const uploadHeaders = new Headers({ "Content-Type": contentType, "Cache-Control": "private, no-store" });
     for (const header of headers) uploadHeaders.set(header.key, header.value);
     const upload = await request(uploadUrl, { method: "PUT", body: bytes, headers: uploadHeaders, signal, redirect: "error" });
     if (!upload.ok) {
@@ -188,35 +191,54 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
     }`, { input: { id: attachmentId, issueId: issue.id, title: filename, url: assetUrl } });
     if (!attachmentCreate.success) throw new Error("attachment_failed");
   }
-  // Older clients require a PREFIX-number receipt. Only expose the public issue.
-  res.status(201).json({ reference: `GH-${number}` });
+  return (reportEnvironment === "production" ? "GH-" : "DEBUG-") + number;
 }
 
-export function mountProblemReports(app, { key, token, teamId, redisClient, reportEnvironment, releaseSigners, attestation, request = fetch }) {
-  if (!key || !token || !teamId || !redisClient) return;
+export async function publish(report, config) {
+  const { db, appToken } = config;
+  if (!appToken || db.get("paused")) throw new Error("Publication disabled");
+  const lock = "busy:" + report.id;
+  if (!db.set(lock, "1", { NX: true, EX: 120 })) throw new Error("In progress");
+  try {
+    const reference = await submit(report, config);
+    db.atomic(() => {
+      db.set("result:" + report.id, reference, { EX: 7 * day });
+      if (!report.files.length && reference.startsWith("GH-"))
+        db.set(duplicateKey(report), reference, { EX: 7 * day });
+      db.remove(report.id);
+    });
+    return reference;
+  } finally { db.del(lock); }
+}
+
+export function mountProblemReports(app, config) {
+  const { key, teamId, db, reportEnvironment, releaseSigners, attestation, appToken, alert } = config;
   const policy = reportPolicy(reportEnvironment, releaseSigners);
-  if (!policy) return;
-  const authorize = mountReportAuthorization(app, redisClient, policy, attestation);
-  const windowMs = 3600000;
-  const limiter = new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:reports", windowMs });
+  if (!policy || !db || (!appToken && reportEnvironment !== "staging") || (appToken && (!key || !teamId || !config.actorId || !config.projectId))) return false;
+  const authorize = mountReportAuthorization(app, db, policy, attestation);
   let active = 0;
-  app.post("/problem-reports", rateLimit(limiter, 3), authorize, (req, res, next) => {
+  app.post("/problem-reports", rateLimit(db, "upload", 12), authorize, (req, res, next) => {
     if (!req.is("multipart/form-data")) return res.sendStatus(415);
-    if (active >= 2) return res.sendStatus(503);
+    if (active >= 4) return res.sendStatus(503);
     active++;
     res.once("close", () => { active--; });
     next();
   }, express.raw({ type: "multipart/form-data", limit: "16mb", inflate: false }), verifyReportBody, async (req, res) => {
+    const { installation } = res.locals;
     let report;
-    try { report = await parseReport(req); }
+    try { report = await parseReport(req, installation); }
     catch { return res.status(400).json({ error: "invalid_report" }); }
+    const decision = admit(db, report, installation, network(req), Boolean(appToken));
+    if (decision.alert) alert(decision.alert);
+    if (decision.error) return res.sendStatus(decision.error);
+    if (decision.reference) return res.status(201).json({ reference: decision.reference });
     try {
-      const budget = await limiter.take("global");
-      if (budget.capacityReached || budget.count > 30) return res.sendStatus(429);
-      await submit(report, { key, token, teamId, redisClient, request }, res);
+      const reference = await publish(report, config);
+      res.status(201).json({ reference });
     } catch {
-      // Never log user input, signed URLs, vendor responses or credentials.
+      alert("delivery_failed");
       res.status(502).json({ error: "report_incomplete" });
     }
-  }, (error, _req, res, _next) => res.sendStatus(error.status === 413 ? 413 : 400));
+  }, (error, _req, res, _next) => res.sendStatus(error.type === "entity.too.large" ? 413 : 503));
+  return true;
 }

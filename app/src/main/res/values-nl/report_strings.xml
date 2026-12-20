@@ -37,7 +37,7 @@
     <string name="report_required">Vul dit veld in</string>
     <string name="report_unavailable">Melden is nu niet mogelijk. Neem contact op via support@tjg.gg.</string>
     <string name="report_invalid">Controleer de bestandstypen en groottes en probeer het opnieuw.</string>
-    <string name="report_rate_limit">Te veel meldingen. Probeer het over een uur opnieuw.</string>
+    <string name="report_rate_limit">Te veel meldingen. Probeer het later opnieuw.</string>
     <string name="report_retry">Je melding staat mogelijk al op GitHub. Probeer het opnieuw zonder wijzigingen om een dubbele melding te voorkomen.</string>
     <string name="report_file_error">Kan het bestand niet lezen. Kies een ander bestand.</string>
     <string name="report_issue">Probleem melden</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">Je melding en opgeschoonde applogboeken worden openbaar op GitHub. Bijlagen blijven privé.</string>
     <string name="report_failed">Verzenden mislukt</string>
     <string name="report_edit">Melding bewerken</string>
+    <string name="report_debug_logs">Gefilterde diagnostische gegevens privé delen</string>
+    <string name="report_debug_disclosure">Deze testmelding en alle bijgevoegde bestanden of logboeken worden privé naar de ontwikkelaars gestuurd.</string>
+    <string name="report_in_review">Je melding is ontvangen en wacht op beoordeling.</string>
 </resources>

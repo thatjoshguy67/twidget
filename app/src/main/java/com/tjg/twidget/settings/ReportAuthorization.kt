@@ -9,6 +9,7 @@ import com.tjg.twidget.data.TwidgetStore
 import java.io.OutputStream
 import java.security.DigestOutputStream
 import java.security.KeyPairGenerator
+import java.security.PrivateKey
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.Signature
@@ -64,6 +65,28 @@ internal object ReportAuthorization {
         }
     }
 
+    // This identity is scoped to feedback and resets on uninstall. It never appears in an issue.
+    @Synchronized
+    private fun installationKey(store: KeyStore): String {
+        val alias = "twidget.feedback.installation"
+        if (!store.containsAlias(alias)) {
+            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE).apply {
+                initialize(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+                    .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_SHA256).build())
+                generateKeyPair()
+            }
+        }
+        return alias
+    }
+
+    private fun signature(key: PrivateKey, data: ByteArray): String =
+        Signature.getInstance("SHA256withECDSA").run {
+            initSign(key)
+            update(data)
+            Base64.encodeToString(sign(), Base64.NO_WRAP)
+        }
+
     private fun sign(challenge: String, digest: String): JSONObject {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         val alias = "twidget.report." + UUID.randomUUID()
@@ -79,13 +102,13 @@ internal object ReportAuthorization {
             for (cert in store.getCertificateChain(alias)) {
                 chain.put(Base64.encodeToString(cert.encoded, Base64.NO_WRAP))
             }
-            val signature = Signature.getInstance("SHA256withECDSA").run {
-                initSign(pair.private)
-                update("twidget-report-v1\n$challenge\n$digest".toByteArray())
-                sign()
-            }
+            val installation = installationKey(store)
+            val publicKey = Base64.encodeToString(store.getCertificate(installation).publicKey.encoded, Base64.NO_WRAP)
+            val data = "twidget-report-v2\n$challenge\n$digest\n$publicKey".toByteArray()
             return JSONObject().put("challenge", challenge).put("digest", digest).put("chain", chain)
-                .put("signature", Base64.encodeToString(signature, Base64.NO_WRAP))
+                .put("signature", signature(pair.private, data))
+                .put("installation", publicKey)
+                .put("installationSignature", signature(store.getKey(installation, null) as PrivateKey, data))
         } finally {
             store.deleteEntry(alias)
         }

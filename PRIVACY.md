@@ -196,24 +196,32 @@ be directed to Google.
 
 When you confirm **Send report**, Twidget first asks the bridge to verify the
 app and device to reduce spam. This check also runs if app logs are off.
-Android generates a temporary signing key. The bridge receives an Android
-attestation certificate chain, a signature and a digest of the report.
+Android generates a temporary signing key and a separate signing key for
+this app installation. The reporting service receives an Android attestation
+certificate chain, the installation public key, signatures and a report digest.
+It uses hashes of the installation key and network address (IPv6 prefix)
+to limit submissions over 24 hours. The installation key is used only for
+feedback, stays in Android Keystore and resets when you uninstall the app.
 The certificates can identify the app and signing certificate and describe
 Android security, patch and boot status. Twidget does not request a device
-serial number or IMEI. The bridge checks Google’s revocation list locally,
+serial number or IMEI. The reporting service checks Google’s revocation list locally,
 keeps the challenge and upload authorization for up to two minutes each,
 and does not include the verification data in the issue or its attachments.
 
 After verification, Twidget sends your report to the developers.
-Your title, description, category and frequency appear in a public GitHub
-issue. You can track it from the confirmation screen. Anyone can read or
+Your title, description, category and frequency may appear in a public GitHub
+issue. If published immediately, you can track it from the confirmation screen.
+Reports flagged for review or received while publishing is paused may be held
+privately in encrypted storage for up to seven days, including any attachments.
+Debug builds send reports to a separate private staging environment and never
+publish them to the public repository. Anyone can read or
 copy the issue, regardless of your data source and shared history setting.
-The bridge keeps a report hash and issue number for up to seven days
+The reporting service keeps report hashes and receipts for up to seven days
 to prevent duplicate submissions. Avoid including personal details,
 credentials or security vulnerabilities.
 
-**Send app logs** is checked by default. When checked, the public GitHub issue
-also includes a redacted diagnostics section. Uncheck it to leave that section
+**Send app logs** is checked by default. When checked, any resulting public
+GitHub issue includes a redacted diagnostics section. Uncheck it to leave that section
 out. The app keeps up to 40 recent event groups in memory. These can include
 screens opened, refresh and import results, AI processing outcomes, and network
 operations with elapsed times, status codes, failure types and repeat counts.
@@ -232,7 +240,7 @@ the crash report with **Send app logs** checked.
 
 Images, videos and bug report files you select go to the developers through a
 private issue tracker. App log files sent by older versions stay private.
-The bridge processes attachments in memory and uses generic filenames. Files
+The reporting service uses generic filenames. Files
 are sent as-is and may include metadata, account information or logs. Check
 their contents before sending.
 

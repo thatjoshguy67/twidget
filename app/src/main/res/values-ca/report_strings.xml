@@ -37,7 +37,7 @@
     <string name="report_required">Emplena aquest camp</string>
     <string name="report_unavailable">Els informes no estan disponibles. Contacta amb support@tjg.gg.</string>
     <string name="report_invalid">Comprova el format i la mida dels fitxers i torna-ho a provar.</string>
-    <string name="report_rate_limit">Massa informes. Torna-ho a provar d’aquí a una hora.</string>
+    <string name="report_rate_limit">Massa informes. Torna-ho a provar més tard.</string>
     <string name="report_retry">És possible que la incidència ja sigui a GitHub. Torna-ho a provar sense canviar res per evitar duplicats.</string>
     <string name="report_file_error">No s’ha pogut llegir el fitxer. Tria’n un altre.</string>
     <string name="report_issue">Informa d’un problema</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">La incidència i els registres sense dades sensibles seran públics a GitHub. Els fitxers adjunts continuaran sent privats.</string>
     <string name="report_failed">No s’ha pogut enviar</string>
     <string name="report_edit">Edita l’informe</string>
+    <string name="report_debug_logs">Comparteix els diagnòstics filtrats en privat</string>
+    <string name="report_debug_disclosure">Aquest informe de prova i els fitxers o registres adjunts s’enviaran en privat als desenvolupadors.</string>
+    <string name="report_in_review">Hem rebut l’informe i està pendent de revisió.</string>
 </resources>

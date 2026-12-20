@@ -37,7 +37,7 @@
     <string name="report_required">Fülle dieses Feld aus</string>
     <string name="report_unavailable">Berichte sind derzeit nicht verfügbar. Wende dich an support@tjg.gg.</string>
     <string name="report_invalid">Prüfe Dateiformat und Größe und versuche es erneut.</string>
-    <string name="report_rate_limit">Zu viele Berichte. Versuche es in einer Stunde erneut.</string>
+    <string name="report_rate_limit">Zu viele Berichte. Versuche es später erneut.</string>
     <string name="report_retry">Deine Meldung ist möglicherweise schon auf GitHub. Versuche es ohne Änderungen erneut, um Duplikate zu vermeiden.</string>
     <string name="report_file_error">Datei konnte nicht gelesen werden. Wähle eine andere aus.</string>
     <string name="report_issue">Problem melden</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">Deine Meldung und bereinigte App-Protokolle werden auf GitHub veröffentlicht. Anhänge bleiben privat.</string>
     <string name="report_failed">Meldung nicht gesendet</string>
     <string name="report_edit">Meldung bearbeiten</string>
+    <string name="report_debug_logs">Bereinigte Diagnosedaten privat teilen</string>
+    <string name="report_debug_disclosure">Dieser Testbericht und alle angehängten Dateien und Protokolle werden privat an die Entwickler gesendet.</string>
+    <string name="report_in_review">Dein Bericht ist eingegangen und wartet auf Prüfung.</string>
 </resources>

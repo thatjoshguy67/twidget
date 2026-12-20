@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.brief.BriefBlueTheme
 import com.tjg.twidget.brief.BriefFlowBackground
@@ -144,7 +145,8 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             }
         }
         val logs = form.findViewById<CardItemView>(R.id.report_logs)
-        if (intent.hasExtra("crash")) logs.summary = getString(R.string.report_crash_logs)
+        if (BuildConfig.DEBUG) logs.summary = getString(R.string.report_debug_logs)
+        else if (intent.hasExtra("crash")) logs.summary = getString(R.string.report_crash_logs)
         bindLogConsent(logs)
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)
@@ -270,6 +272,9 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
                 draft.receipt.value = result.reference
                 setResult(RESULT_OK)
                 back.remove()
+                findViewById<TextView>(R.id.report_sent_message).setText(
+                    if (result.reference.startsWith("REVIEW-")) R.string.report_in_review else R.string.report_sent_message
+                )
                 bindTrackingLink(result.reference)
                 Triple(success, BriefFlowBackground.State.SUCCESS, R.string.report_sent)
             }
@@ -368,7 +373,11 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         val report = ProblemReport(draft.id, title.text.toString().trim(), body.text.toString().trim(),
             ReportArea.entries[requireNotNull(draft.category.value)].wireName, frequency, draft.media.value, draft.bug.value, logs)
         AlertDialog.Builder(this).setTitle(R.string.report_send)
-            .setMessage(if (logs == null) R.string.report_disclosure else R.string.report_public_disclosure)
+            .setMessage(when {
+                BuildConfig.DEBUG -> R.string.report_debug_disclosure
+                logs == null -> R.string.report_disclosure
+                else -> R.string.report_public_disclosure
+            })
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.report_send) { _, _ -> draft.submit(applicationContext, report) }.show()
     }

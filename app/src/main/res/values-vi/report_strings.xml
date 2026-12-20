@@ -37,7 +37,7 @@
     <string name="report_required">Điền vào trường này</string>
     <string name="report_unavailable">Không thể gửi báo cáo lúc này. Hãy liên hệ support@tjg.gg.</string>
     <string name="report_invalid">Kiểm tra định dạng và kích thước tệp rồi thử lại.</string>
-    <string name="report_rate_limit">Có quá nhiều báo cáo. Vui lòng thử lại sau một giờ.</string>
+    <string name="report_rate_limit">Có quá nhiều báo cáo. Vui lòng thử lại sau.</string>
     <string name="report_retry">Báo cáo có thể đã có trên GitHub. Hãy thử lại mà không chỉnh sửa để tránh tạo bản trùng lặp.</string>
     <string name="report_file_error">Không thể đọc tệp. Hãy chọn tệp khác.</string>
     <string name="report_issue">Báo cáo sự cố</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">Báo cáo và nhật ký đã lọc sẽ được công khai trên GitHub. Tệp đính kèm vẫn được giữ riêng tư.</string>
     <string name="report_failed">Không gửi được báo cáo</string>
     <string name="report_edit">Sửa báo cáo</string>
+    <string name="report_debug_logs">Chia sẻ riêng thông tin chẩn đoán đã lọc</string>
+    <string name="report_debug_disclosure">Báo cáo thử nghiệm này cùng các tệp hoặc nhật ký đính kèm sẽ được gửi riêng cho nhà phát triển.</string>
+    <string name="report_in_review">Đã nhận báo cáo của bạn và đang chờ xem xét.</string>
 </resources>

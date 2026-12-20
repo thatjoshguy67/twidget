@@ -37,7 +37,7 @@
     <string name="report_required">Remplissez ce champ</string>
     <string name="report_unavailable">Envoi indisponible. Contactez support@tjg.gg.</string>
     <string name="report_invalid">Vérifiez le format et la taille des fichiers, puis réessayez.</string>
-    <string name="report_rate_limit">Trop de rapports. Réessayez dans une heure.</string>
+    <string name="report_rate_limit">Trop de rapports. Réessayez plus tard.</string>
     <string name="report_retry">Votre signalement figure peut-être déjà sur GitHub. Réessayez sans le modifier pour éviter un doublon.</string>
     <string name="report_file_error">Impossible de lire le fichier. Choisissez-en un autre.</string>
     <string name="report_issue">Signaler un problème</string>
@@ -50,4 +50,7 @@
     <string name="report_public_disclosure">Votre signalement et les journaux expurgés seront publics sur GitHub. Les pièces jointes resteront privées.</string>
     <string name="report_failed">Échec de l’envoi</string>
     <string name="report_edit">Modifier</string>
+    <string name="report_debug_logs">Partager les diagnostics filtrés en privé</string>
+    <string name="report_debug_disclosure">Ce rapport de test et les fichiers ou journaux joints seront envoyés aux développeurs en privé.</string>
+    <string name="report_in_review">Votre rapport a été reçu et attend un examen.</string>
 </resources>

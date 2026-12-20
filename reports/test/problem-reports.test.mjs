@@ -3,42 +3,28 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { once } from "node:events";
 import test from "node:test";
 import express from "express";
+import { Ledger } from "../src/ledger.js";
+import { destination } from "../src/github-app.js";
 import { reportPolicy } from "../src/report-authorization.js";
 import { mountProblemReports } from "../src/problem-reports.js";
 
 function form() {
   const data = new FormData();
   data.append("id", crypto.randomUUID());
-  data.append("title", "Refresh fails @someone");
-  data.append("body", "Tap refresh\n```\n![](https://example.org) @someone");
+  data.append("title", "Refresh fails");
+  data.append("body", "Tap refresh\n```\nunexpected output");
   data.append("area", "Widgets");
   data.append("frequency", "Often");
   return data;
 }
 
-async function setup(t, { environment = "staging", realVerifier = false, redisFails = false, key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
+async function setup(t, { environment = "production", releaseSigners = "b".repeat(64), realVerifier = false, dbFails = false, key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
   const app = express();
   const issues = [], attachments = [], uploads = [], updates = [];
-  const values = new Map();
-  const redisClient = {
-    async getDel(key) {
-      if (redisFails) throw new Error("not available");
-      const value = values.get(key);
-      values.delete(key);
-      return value;
-    },
-    async get(key) { return values.get(key); },
-    async set(key, value, options) {
-      if (options.NX && values.has(key)) return null;
-      values.set(key, value);
-      return "OK";
-    },
-    async eval(_script, { keys: [key] }) {
-      const count = (values.get(key) || 0) + 1;
-      values.set(key, count);
-      return [count, 3600000];
-    },
-  };
+  const db = new Ledger(":memory:", Buffer.alloc(32));
+  t.after(() => db.db.close());
+  if (dbFails) db.limit = () => { throw new Error("storage offline"); };
+  const repo = destination(environment);
   let trackerCalls = 0;
   async function request(url, options) {
     trackerCalls++;
@@ -49,7 +35,7 @@ async function setup(t, { environment = "staging", realVerifier = false, redisFa
       if (failUpload && uploads.length === 2) return new Response(null, { status: 500 });
       return new Response();
     }
-    if (url === "https://api.github.com/repos/thatjoshguy67/twidget/issues") {
+    if (url === "https://api.github.com/repos/" + repo + "/issues") {
       assert.equal(options.headers.Authorization, "Bearer github");
       issues.push(JSON.parse(options.body));
       return Response.json({ number: 987 }, { status: 201 });
@@ -67,7 +53,7 @@ async function setup(t, { environment = "staging", realVerifier = false, redisFa
         issueLabels: { nodes: [{ id: "bug", name: "Bug" }, { id: "widgets", name: "Widgets" }] },
       };
     } else if (query.includes("query ReportMirror")) {
-      assert.equal(variables.url, "https://github.com/thatjoshguy67/twidget/issues/987");
+      assert.equal(variables.url, "https://github.com/" + repo + "/issues/987");
       data = { attachmentsForURL: { nodes: [{ issue: {
         id: "mirror", identifier: "TJG-1", team: { id: "team" }, attachments: { nodes: attachments },
         project: wrongProject ? { id: "other" } : updates.length ? { id: "project" } : null,
@@ -95,7 +81,12 @@ async function setup(t, { environment = "staging", realVerifier = false, redisFa
     status: { async get() { return new Map(); } },
     ...(!realVerifier && { checkKey: () => publicKey.export({ format: "pem", type: "spki" }) }),
   };
-  mountProblemReports(app, { key, token, teamId, redisClient, request, reportEnvironment: environment, attestation });
+  const installationPair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const installation = installationPair.publicKey.export({ type: "spki", format: "der" }).toString("base64");
+  const alerts = [];
+  const config = { key, actorId: "owner", projectId: "project", appToken: token && (async () => token), teamId, db, request,
+    reportEnvironment: environment, attestation, releaseSigners, alert: code => alerts.push(code) };
+  mountProblemReports(app, config);
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
@@ -114,8 +105,10 @@ async function setup(t, { environment = "staging", realVerifier = false, redisFa
     const start = await fetch(base + "/challenge", { method: "POST" });
     if (!start.ok) return { error: start };
     const { challenge } = await start.json();
-    const signature = sign("sha256", Buffer.from("twidget-report-v1\n" + challenge + "\n" + digest), privateKey);
-    const proof = { chain: ["A".repeat(128), "B".repeat(128)], challenge, digest, signature: signature.toString("base64") };
+    const message = Buffer.from(["twidget-report-v2", challenge, digest, installation].join("\n"));
+    const signature = sign("sha256", message, privateKey);
+    const installationSignature = sign("sha256", message, installationPair.privateKey).toString("base64");
+    const proof = { installation, installationSignature, chain: ["A".repeat(128), "B".repeat(128)], challenge, digest, signature: signature.toString("base64") };
     return { body, type, proof };
   }
   async function post(form) {
@@ -126,7 +119,7 @@ async function setup(t, { environment = "staging", realVerifier = false, redisFa
     const { grant } = await response.json();
     return upload({ ...prepared, grant });
   }
-  return { issues, updates, uploads, attachments, post, prepare, authorize, upload, values, calls: () => trackerCalls };
+  return { issues, updates, uploads, attachments, post, prepare, authorize, upload, db, alerts, config, calls: () => trackerCalls };
 }
 
 test("no configured credential leaves the reporting endpoint disabled", async t => {
@@ -173,7 +166,7 @@ test("partial failure and lost response retries reuse the issue and skip finishe
   assert.equal(issues.length, 1);
   assert.equal(uploads.length, 3);
   assert.deepEqual(attachments.map(a => a.title), ["media.jpg", "bug-report.txt"]);
-  assert.equal((await post(data)).status, 429);
+  assert.equal((await post(data)).status, 201);
 });
 
 test("reject malformed, oversized and disguised files before contacting Linear", async t => {
@@ -256,6 +249,7 @@ test("public logs become bounded inline diagnostics, never a file, even when ret
   assert.equal(uploads.length, 1);
   assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt"]);
   data.delete("publicDiagnostics");
+  data.set("body", "A separate issue without logs");
   assert.equal((await post(data)).status, 201);
   assert.doesNotMatch(issues[1].body, /App diagnostics|TIMEOUT/);
 });
@@ -301,10 +295,10 @@ test("staging and production never trust each other's package and signing identi
 });
 
 test("staging reporting requires authorization even with valid multipart input", async t => {
-  const prod = await setup(t, { environment: "production" });
+  const prod = await setup(t, { environment: "production", releaseSigners: "" });
   assert.equal((await prod.post(form())).status, 404);
   assert.equal((await prod.upload({ body: form(), type: "multipart/form-data" })).status, 404);
-  const app = await setup(t);
+  const app = await setup(t, { environment: "staging" });
   const data = await app.prepare(form());
   assert.equal((await app.upload(data)).status, 403);
   assert.equal((await app.upload({ ...data, grant: "a".repeat(43) })).status, 403);
@@ -320,7 +314,7 @@ test("invalid attestation, stale challenges and modified signatures cannot mint 
   assert.equal((await app.authorize({ ...proof, digest: "a".repeat(43) })).status, 403);
   assert.equal((await app.authorize(proof)).status, 403);
   const stale = await app.prepare(form());
-  app.values.clear();
+  app.db.db.exec("DELETE FROM kv");
   assert.equal((await app.authorize(stale.proof)).status, 403);
   assert.equal(app.calls(), 0);
 });
@@ -351,8 +345,83 @@ test("the upload grant covers every file byte and the multipart content type", a
   assert.equal(app.calls(), 0);
 });
 
-test("missing Redis blocks authorization without contacting trackers", async t => {
-  const app = await setup(t, { redisFails: true });
+test("missing ledger blocks authorization without contacting trackers", async t => {
+  const app = await setup(t, { dbFails: true });
   assert.equal((await app.post(form())).status, 503);
   assert.equal(app.calls(), 0);
+});
+
+test("staging only publishes to the sandbox, with no public issue link", async t => {
+  const app = await setup(t, { environment: "staging" });
+  const response = await app.post(form());
+  assert.deepEqual(await response.json(), { reference: "DEBUG-987" });
+  assert.equal(app.issues.length, 1);
+  assert.equal(destination("staging"), "thatjoshguy67/twidget-reports-staging");
+});
+
+test("unprovisioned staging holds encrypted submissions with attachments and no external calls", async t => {
+  const app = await setup(t, { environment: "staging", token: "", key: "", teamId: "" });
+  const data = form();
+  data.set("bug", new Blob(["private contents"]), "private.txt");
+  const receipt = await (await app.post(data)).json();
+  assert.match(receipt.reference, /^REVIEW-/);
+  data.set("id", crypto.randomUUID());
+  assert.deepEqual(await (await app.post(data)).json(), receipt);
+  assert.equal(app.calls(), 0);
+  const rows = app.db.db.prepare("SELECT * FROM review").all();
+  assert.equal(rows.length, 1);
+  assert.equal(Buffer.from(rows[0].payload).includes("Refresh fails"), false);
+  assert.equal(app.db.read(rows[0].id).files[0].bytes.toString(), "private contents");
+  app.db.now = () => Math.floor(Date.now()/1000) + 8 * 86400;
+  app.db.purge();
+  assert.throws(() => app.db.read(rows[0].id));
+});
+
+test("suspicious and sensitive submissions stay private, plain spam is denied", async t => {
+  const app = await setup(t);
+  for (const body of ["Contact test@example.com", "https://example.test/path", "token=examplevalue"]) {
+    const data = form();
+    data.set("body", body);
+    assert.match((await (await app.post(data)).json()).reference, /^REVIEW-/);
+  }
+  const spam = form();
+  spam.set("body", "a".repeat(150));
+  assert.equal((await app.post(spam)).status, 400);
+  assert.equal(app.calls(), 0);
+});
+
+test("a new nonce does not duplicate an identical submission or consume the installation budget", async t => {
+  const app = await setup(t);
+  for (const body of ["first", "first", "second", "third", "fourth"]) {
+    const data = form();
+    data.set("body", body);
+    assert.equal((await app.post(data)).status, body === "fourth" ? 429 : 201);
+  }
+  assert.equal(app.issues.length, 3);
+});
+
+test("a changed installation key or signature cannot obtain an authorization", async t => {
+  const app = await setup(t);
+  const { proof } = await app.prepare(form());
+  assert.equal((await app.authorize({ ...proof, installationSignature: "A".repeat(96) })).status, 403);
+  const next = await app.prepare(form());
+  assert.equal((await app.authorize({ ...next.proof, installation: undefined })).status, 403);
+});
+
+test("emergency pause holds new reports and cannot be bypassed by approval", async t => {
+  const { pause } = await import("../src/moderation.js");
+  const { publish } = await import("../src/problem-reports.js");
+  const app = await setup(t);
+  pause(app.db, "manual_pause");
+  const data = form();
+  assert.match((await (await app.post(data)).json()).reference, /^REVIEW-/);
+  const { id } = app.db.db.prepare("SELECT id FROM review").get();
+  const report = app.db.read(id);
+  await assert.rejects(publish(report, app.config));
+  assert.equal(app.calls(), 0);
+  app.db.del("paused");
+  assert.equal(await publish(report, app.config), "GH-987");
+  assert.throws(() => app.db.read(id));
+  assert.deepEqual(await (await app.post(data)).json(), { reference: "GH-987" });
+  assert.equal(app.issues.length, 1);
 });

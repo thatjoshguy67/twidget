@@ -16,7 +16,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@attestkit/verifier": "0.1.1",
     "express": "^5.1.0",
     "pg": "^8.22.0",
     "redis": "^5.12.1",

@@ -19,6 +19,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.withResumed
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
+import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.core.CrashReport
 import kotlinx.coroutines.CoroutineScope
@@ -156,7 +157,7 @@ internal class CrashRecovery {
 class CrashPrompt : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?) =
         AlertDialog.Builder(requireContext()).setTitle(R.string.report_crash)
-            .setMessage(R.string.report_crash_prompt)
+            .setMessage(if (BuildConfig.DEBUG) R.string.report_debug_disclosure else R.string.report_crash_prompt)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.report_issue) { _, _ ->
                 ReportSite.CRASH.open(requireContext(), R.string.report_crash, requireArguments().getString("crash"))

@@ -3,6 +3,7 @@ package com.tjg.twidget.brief
 import android.content.Context
 import android.util.Base64
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.SecureCredentialStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -99,12 +100,12 @@ internal object BriefOpenAi {
         val refreshToken = refreshToken(account) ?: return true
         var revoked = false
         try {
-            val discovery = JSONObject(HttpTransport.requireSuccess(HttpTransport.get("https://auth.openai.com/.well-known/openid-configuration"), "OpenAI discovery"))
+            val discovery = JSONObject(HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.OPENAI_AUTH, "https://auth.openai.com/.well-known/openid-configuration"), "OpenAI discovery"))
             val endpoint = discovery.getString("revocation_endpoint")
             check(endpoint.startsWith("https://auth.openai.com/"))
             repeat(2) { attempt ->
                 if (!revoked) {
-                    val response = HttpTransport.post(endpoint, form(mapOf("token" to refreshToken, "token_type_hint" to "refresh_token", "client_id" to account.getString("client_id"))), mapOf("Content-Type" to "application/x-www-form-urlencoded"))
+                    val response = HttpTransport.post(ReportOperation.OPENAI_AUTH, endpoint, form(mapOf("token" to refreshToken, "token_type_hint" to "refresh_token", "client_id" to account.getString("client_id"))), mapOf("Content-Type" to "application/x-www-form-urlencoded"))
                     revoked = response.code == 200
                     if (!revoked && response.code >= 500 && attempt == 0) Thread.sleep(500)
                 }
@@ -117,7 +118,7 @@ internal object BriefOpenAi {
     }
     fun token(values: Map<String, String>, beforeSend: () -> Unit = {}): JSONObject = BriefOAuthNetwork.resolveAndRequest {
         beforeSend()
-        val response = HttpTransport.post("https://auth.openai.com/api/accounts/oauth/token", form(values),
+        val response = HttpTransport.post(ReportOperation.OPENAI_AUTH, "https://auth.openai.com/api/accounts/oauth/token", form(values),
             mapOf("Content-Type" to "application/x-www-form-urlencoded"))
         if (values["grant_type"] == "refresh_token" && rejectedRefresh(response)) {
             throw BriefReviewException(BriefReviewFailure.AUTHENTICATION)
@@ -178,7 +179,7 @@ internal object BriefOpenAi {
         }
     }
     fun models(context: Context): List<Pair<String, String>> {
-        val root = JSONObject(HttpTransport.requireSuccess(HttpTransport.get("https://api.openai.com/v1/models",
+        val root = JSONObject(HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.OPENAI_MODELS, "https://api.openai.com/v1/models",
             mapOf("Authorization" to "Bearer ${bearer(context).token}")), "OpenAI"))
         val items = root.optJSONArray("models") ?: root.getJSONArray("data")
         return (0 until items.length()).map { items.getJSONObject(it) }.filter {
@@ -220,7 +221,7 @@ internal object BriefOpenAi {
         fun post(bearer: Bearer): HttpTransport.Response {
             route.requireCloud(context)
             if (bearer.token.isBlank()) throw BriefReviewException(BriefReviewFailure.MISSING_KEY)
-            return HttpTransport.post("https://api.openai.com/v1/responses", payload,
+            return HttpTransport.post(ReportOperation.OPENAI_GENERATE, "https://api.openai.com/v1/responses", payload,
                 mapOf("Content-Type" to "application/json", "Authorization" to "Bearer ${bearer.token}"), readTimeoutMs = 75_000)
         }
         val access = bearer(context, method, route = route)

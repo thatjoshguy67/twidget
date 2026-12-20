@@ -3,6 +3,7 @@ package com.tjg.twidget.providers
 import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.SecureCredentialStore
 import java.net.URLEncoder
@@ -28,7 +29,7 @@ object TwitterApisClient {
         val apiKey = SecureCredentialStore.read(context, SecureCredentialStore.TWITTERAPIS_API_KEY)
         require(apiKey.isNotBlank()) { "TwitterAPIs key is not configured" }
         val url = "$PROFILE_ENDPOINT?username=${encode(username.trim().trimStart('@'))}"
-        val response = HttpTransport.get(
+        val response = HttpTransport.get(ReportOperation.TWITTERAPIS_PROFILE,
             url,
             headers = mapOf("Authorization" to "Bearer $apiKey"),
             userAgent = "Twidget (Android)",
@@ -98,7 +99,7 @@ object TwitterApisClient {
                 .append(encode(username.trim().trimStart('@')))
             if (cursor.isNotBlank()) append("&cursor=").append(encode(cursor))
         }
-        val response = HttpTransport.get(
+        val response = HttpTransport.get(ReportOperation.TWITTERAPIS_TIMELINE,
             url,
             headers = mapOf("Authorization" to "Bearer ${apiKey.trim()}"),
             userAgent = "Twidget (Android)",
@@ -111,7 +112,7 @@ object TwitterApisClient {
         val apiKey = SecureCredentialStore.read(context, SecureCredentialStore.TWITTERAPIS_API_KEY)
         require(apiKey.isNotBlank())
         val endpoint = if (thread) "thread" else "replies"
-        val response = HttpTransport.get("https://api.twitterapis.com/twitter/tweet/$endpoint?id=$id" +
+        val response = HttpTransport.get(ReportOperation.TWITTERAPIS_CONVERSATION, "https://api.twitterapis.com/twitter/tweet/$endpoint?id=$id" +
             if (thread) "" else "&sort=latest",
             headers = mapOf("Authorization" to "Bearer ${apiKey.trim()}"),
             connectTimeoutMs = 3000, readTimeoutMs = 5000, userAgent = "Twidget (Android)")

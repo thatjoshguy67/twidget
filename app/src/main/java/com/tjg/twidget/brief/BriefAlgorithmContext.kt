@@ -2,6 +2,7 @@ package com.tjg.twidget.brief
 
 import android.content.Context
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -93,7 +94,7 @@ internal object BriefAlgorithmContext {
 
     /** At most one daily check; offline/rate-limit/schema failures back off for an hour. No post data or auth headers. */
     fun refresh(context: Context, now: Long = System.currentTimeMillis(),
-        fetch: (String) -> String = { url -> HttpTransport.requireSuccess(HttpTransport.get(url,
+        fetch: (String) -> String = { url -> HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.AI_CONTEXT, url,
             connectTimeoutMs = 1500, readTimeoutMs = 1500), "Algorithm context") }): Snapshot = synchronized(lock) {
         val prefs = context.getSharedPreferences("brief_algorithm_context", 0)
         val existing = current(context)

@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -213,11 +214,11 @@ class BriefChatGptActivity : FragmentActivity() {
         val header = JSONObject(String(decode(parts[0]), Charsets.UTF_8))
         check(header.getString("alg") == "RS256")
         stage = "openid_discovery"
-        val config = JSONObject(HttpTransport.requireSuccess(HttpTransport.get("https://auth.openai.com/.well-known/openid-configuration"), "OpenAI discovery"))
+        val config = JSONObject(HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.OPENAI_AUTH, "https://auth.openai.com/.well-known/openid-configuration"), "OpenAI discovery"))
         val jwks = config.getString("jwks_uri")
         check(jwks.startsWith("https://auth.openai.com/"))
         stage = "signing_keys"
-        val keys = JSONObject(HttpTransport.requireSuccess(HttpTransport.get(jwks), "OpenAI keys")).getJSONArray("keys")
+        val keys = JSONObject(HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.OPENAI_AUTH, jwks), "OpenAI keys")).getJSONArray("keys")
         val key = (0 until keys.length()).map { keys.getJSONObject(it) }.first { it.getString("kid") == header.getString("kid") && it.getString("kty") == "RSA" }
         stage = "token_signature"
         val publicKey = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(BigInteger(1, decode(key.getString("n"))), BigInteger(1, decode(key.getString("e")))))

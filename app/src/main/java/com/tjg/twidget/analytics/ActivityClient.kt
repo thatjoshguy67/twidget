@@ -4,6 +4,7 @@ import android.content.Context
 import com.tjg.twidget.core.ActivityPostPolicy
 import com.tjg.twidget.core.FxStatusCandidate
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.ProviderFallback
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.DailyStreakStore
@@ -173,7 +174,7 @@ object ActivityClient {
             "Authorization" to "Bearer $token",
             "X-Rettiwt-Api-Key" to token,
         )
-        return HttpTransport.requireSuccess(HttpTransport.get(url, headers), "Activity")
+        return HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.BRIDGE_ACTIVITY, url, headers), "Activity")
     }
 
     internal fun clearRefreshTimestamps(context: Context, username: String) {

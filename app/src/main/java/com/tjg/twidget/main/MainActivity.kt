@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.PostAnalytics
@@ -106,6 +107,7 @@ class MainActivity : EdgeToEdgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ReportLog.record(ReportLog.Event.DASHBOARD_OPEN)
         if (!TwidgetStore.isOnboarded(this)) {
             startActivity(Intent(this, OnboardingActivity::class.java))
             finish()

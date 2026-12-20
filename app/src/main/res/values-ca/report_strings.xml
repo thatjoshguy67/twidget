@@ -12,7 +12,7 @@
         <item>De vegades</item>
     </string-array>
     <string name="report_logs">Envia els registres de l’aplicació</string>
-    <string name="report_log_summary">Informació del dispositiu i esdeveniments recents de l’aplicació</string>
+    <string name="report_log_summary">Publica els registres de l’aplicació sense dades sensibles a GitHub</string>
     <string name="report_attach">Adjunta</string>
     <string name="report_send_action">Envia</string>
     <string name="report_attachments">Fitxers adjunts</string>
@@ -30,7 +30,7 @@
     <string name="report_bug">Adjunta un informe d’errors</string>
     <string name="report_remove">Treu %1$s</string>
     <string name="report_limits">Imatges (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de fins a 10 MB. Informes d’errors de fins a 5 MB.</string>
-    <string name="report_disclosure">La incidència serà pública a GitHub. Només els desenvolupadors podran veure els fitxers adjunts i els registres de l’aplicació.</string>
+    <string name="report_disclosure">La incidència serà pública a GitHub. Els fitxers adjunts continuaran sent privats.</string>
     <string name="report_send">Envia l’informe</string>
     <string name="report_sending">S’està enviant…</string>
     <string name="report_sent">Incidència enviada</string>
@@ -38,13 +38,16 @@
     <string name="report_unavailable">Els informes no estan disponibles. Contacta amb support@tjg.gg.</string>
     <string name="report_invalid">Comprova el format i la mida dels fitxers i torna-ho a provar.</string>
     <string name="report_rate_limit">Massa informes. Torna-ho a provar d’aquí a una hora.</string>
-    <string name="report_retry">No s’ha pogut confirmar l’informe complet. Torna’l a enviar sense canvis per completar-lo.</string>
+    <string name="report_retry">És possible que la incidència ja sigui a GitHub. Torna-ho a provar sense canviar res per evitar duplicats.</string>
     <string name="report_file_error">No s’ha pogut llegir el fitxer. Tria’n un altre.</string>
     <string name="report_issue">Informa d’un problema</string>
     <string name="report_issue_at">Problema a %1$s</string>
     <string name="report_crash">Twidget s’ha tancat inesperadament</string>
-    <string name="report_crash_prompt">Pots explicar què ha passat i triar si vols incloure els detalls de la fallada als registres de l’aplicació.</string>
-    <string name="report_crash_logs">Informació del dispositiu, esdeveniments recents i detalls de la fallada</string>
+    <string name="report_crash_prompt">Pots explicar què ha passat i triar si vols publicar a GitHub els detalls de la fallada sense dades sensibles.</string>
+    <string name="report_crash_logs">Publica els registres i els detalls de l’error sense dades sensibles a GitHub</string>
     <string name="report_sent_message">S’ha enviat la incidència als desenvolupadors.</string>
     <string name="report_track">Segueix la incidència núm. %1$s a GitHub</string>
+    <string name="report_public_disclosure">La incidència i els registres sense dades sensibles seran públics a GitHub. Els fitxers adjunts continuaran sent privats.</string>
+    <string name="report_failed">No s’ha pogut enviar</string>
+    <string name="report_edit">Edita l’informe</string>
 </resources>

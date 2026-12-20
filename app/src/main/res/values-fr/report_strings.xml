@@ -12,7 +12,7 @@
         <item>Parfois</item>
     </string-array>
     <string name="report_logs">Envoyer les journaux de l’application</string>
-    <string name="report_log_summary">Informations sur l’appareil et événements récents de l’application</string>
+    <string name="report_log_summary">Publier les journaux expurgés sur GitHub</string>
     <string name="report_attach">Joindre</string>
     <string name="report_send_action">Envoyer</string>
     <string name="report_attachments">Pièces jointes</string>
@@ -30,7 +30,7 @@
     <string name="report_bug">Joindre un rapport de bug</string>
     <string name="report_remove">Retirer %1$s</string>
     <string name="report_limits">Images (PNG, JPG, GIF, WebP) ou vidéos (MP4, WebM) jusqu’à 10 Mo. Rapports de bug jusqu’à 5 Mo.</string>
-    <string name="report_disclosure">Votre signalement sera public sur GitHub. Seuls les développeurs pourront voir les pièces jointes et les journaux de l’application.</string>
+    <string name="report_disclosure">Votre signalement sera public sur GitHub. Les pièces jointes resteront privées.</string>
     <string name="report_send">Envoyer le rapport</string>
     <string name="report_sending">Envoi…</string>
     <string name="report_sent">Signalement envoyé</string>
@@ -38,13 +38,16 @@
     <string name="report_unavailable">Envoi indisponible. Contactez support@tjg.gg.</string>
     <string name="report_invalid">Vérifiez le format et la taille des fichiers, puis réessayez.</string>
     <string name="report_rate_limit">Trop de rapports. Réessayez dans une heure.</string>
-    <string name="report_retry">Impossible de confirmer l’envoi complet. Réessayez sans modifier le rapport pour terminer l’envoi.</string>
+    <string name="report_retry">Votre signalement figure peut-être déjà sur GitHub. Réessayez sans le modifier pour éviter un doublon.</string>
     <string name="report_file_error">Impossible de lire le fichier. Choisissez-en un autre.</string>
     <string name="report_issue">Signaler un problème</string>
     <string name="report_issue_at">Problème dans %1$s</string>
     <string name="report_crash">Twidget s’est arrêté de façon inattendue</string>
-    <string name="report_crash_prompt">Vous pouvez décrire ce qui s’est passé et choisir d’inclure les détails du plantage dans les journaux de l’application.</string>
-    <string name="report_crash_logs">Informations sur l’appareil, événements récents et détails du plantage</string>
+    <string name="report_crash_prompt">Vous pouvez décrire ce qui s’est passé et choisir de publier les détails expurgés du plantage sur GitHub.</string>
+    <string name="report_crash_logs">Publier les journaux et les détails du plantage expurgés sur GitHub</string>
     <string name="report_sent_message">Votre signalement a été transmis aux développeurs.</string>
     <string name="report_track">Suivre le ticket n° %1$s sur GitHub</string>
+    <string name="report_public_disclosure">Votre signalement et les journaux expurgés seront publics sur GitHub. Les pièces jointes resteront privées.</string>
+    <string name="report_failed">Échec de l’envoi</string>
+    <string name="report_edit">Modifier</string>
 </resources>

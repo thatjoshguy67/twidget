@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -23,6 +24,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatCheckBox
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
@@ -31,10 +34,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.tjg.twidget.R
+import com.tjg.twidget.brief.BriefBlueTheme
+import com.tjg.twidget.brief.BriefFlowBackground
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.installFloatingButtons
+import com.tjg.twidget.ui.switchStep
 import dev.oneuiproject.oneui.design.R as DesignR
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout
 import dev.oneuiproject.oneui.widget.CardItemView
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +52,7 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
     val id = state.getLiveData("id", UUID.randomUUID().toString()).value!!
     val media = state.getLiveData<Uri?>("media", null)
     val bug = state.getLiveData<Uri?>("bug", null)
-    val diagnostics = state.getLiveData<String?>("diagnostics", null)
+    val diagnostics = state.getLiveData<String?>("publicDiagnosticsV1", null)
     val category = state.getLiveData("category", -1)
     val sendLogs = state.getLiveData("logs", true)
     val frequency = state.getLiveData("frequency", -1)
@@ -59,7 +66,7 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
         putExtra("body", body)
         putExtra("logs", sendLogs.value == true)
         putExtra("frequency", frequency.value ?: -1)
-        putExtra("diagnostics", diagnostics.value)
+        putExtra("publicDiagnosticsV1", diagnostics.value)
         putExtra("media", media.value)
         putExtra("bug", bug.value)
         // Keep temporary document access with the picker while the composer is closed.
@@ -72,8 +79,20 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
         }
     }
 
+    private var pending: ProblemReport? = null
+
+    fun retry(context: Context) {
+        pending?.let { submit(context, it) }
+    }
+
+    fun edit() {
+        pending = null
+        result.value = ReportResult()
+    }
+
     fun submit(context: Context, report: ProblemReport) {
         if (result.value?.busy == true) return
+        pending = report
         result.value = ReportResult(busy = true)
         viewModelScope.launch {
             result.value = withContext(Dispatchers.IO) {
@@ -90,9 +109,14 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
 
     private val frequencies = listOf("Once", "Often", "Sometimes")
     private lateinit var form: NestedScrollView
+    private var material: BriefFlowBackground? = null
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             if (draft.result.value?.busy == true) return
+            if (draft.result.value?.error != null) {
+                draft.edit()
+                return
+            }
             setResult(RESULT_CANCELED, draft.forReselection(
                 form.findViewById<EditText>(R.id.report_title).text.toString(),
                 form.findViewById<EditText>(R.id.report_body).text.toString(),
@@ -104,7 +128,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         draft.receipt.value?.let {
-            showConfirmation(it)
+            showProgress(ReportResult(reference = it))
             return
         }
         setContentView(R.layout.activity_report_problem)
@@ -180,27 +204,82 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         bindFile(media, draft.media)
         bindFile(bug, draft.bug)
         draft.result.observe(this) { result ->
-            listOf(attach, send, category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
-                form.findViewById<View>(R.id.report_body), logs).forEach { it.isEnabled = !result.busy }
-            toolbar.setTitle(getString(if (result.busy) R.string.report_sending else R.string.report_problem))
-            result.error?.let {
-                AlertDialog.Builder(this).setMessage(it).setPositiveButton(android.R.string.ok, null).show()
-                draft.result.value = ReportResult()
-            }
-            result.reference?.let {
-                draft.receipt.value = it
-                showConfirmation(it)
+            if (result.busy || result.reference != null || result.error != null) {
+                WindowCompat.getInsetsController(window, toolbar).hide(WindowInsetsCompat.Type.ime())
+                toolbar.visibility = View.GONE
+                showProgress(result)
+            } else if (material != null) {
+                material?.dispose()
+                material = null
+                val progress = findViewById<View>(R.id.report_confirmation)
+                (progress.parent as ViewGroup).removeView(progress)
+                toolbar.visibility = View.VISIBLE
+                toolbar.requestApplyInsets()
+                title = getString(R.string.report_problem)
             }
         }
     }
 
-    private fun showConfirmation(reference: String) {
-        setResult(RESULT_OK)
-        back.remove()
-        setContentView(R.layout.activity_report_submitted)
-        applyEdgeToEdgeInsets(findViewById(R.id.report_confirmation))
-        title = getString(R.string.report_sent)
-        findViewById<View>(R.id.report_done).setOnClickListener { finish() }
+    override fun onResume() {
+        super.onResume()
+        material?.resumeMotion()
+    }
+
+    override fun onPause() {
+        material?.pauseMotion()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        material?.dispose()
+        super.onDestroy()
+    }
+
+    private fun showProgress(result: ReportResult) {
+        val animate = material != null
+        if (!animate) {
+            val root = layoutInflater.inflate(R.layout.activity_report_submitted,
+                findViewById(android.R.id.content), false) as AdaptiveCoordinatorLayout
+            addContentView(root, root.layoutParams)
+            val content = root.findViewById<View>(R.id.report_content)
+            applyFooterScreenInsets(content, root.findViewById(R.id.report_footer))
+            root.configureAdaptiveMargin(AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ADP_DEFAULT, setOf(content))
+            val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            material = BriefFlowBackground(resources, BriefBlueTheme.current(), night, phaseOffset = .18f).also {
+                root.background = it
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) it.resumeMotion()
+            }
+            root.findViewById<View>(R.id.report_edit).setOnClickListener { draft.edit() }
+            root.findViewById<View>(R.id.report_try_again).setOnClickListener { draft.retry(applicationContext) }
+            root.findViewById<View>(R.id.report_done).setOnClickListener { finish() }
+        }
+        val loading = findViewById<View>(R.id.report_step_loading)
+        val success = findViewById<View>(R.id.report_step_success)
+        val failure = findViewById<View>(R.id.report_step_failure)
+        val (page, state, label) = when {
+            result.reference != null -> {
+                draft.receipt.value = result.reference
+                setResult(RESULT_OK)
+                back.remove()
+                bindTrackingLink(result.reference)
+                Triple(success, BriefFlowBackground.State.SUCCESS, R.string.report_sent)
+            }
+            result.error != null -> {
+                findViewById<TextView>(R.id.report_error_reason).setText(result.error)
+                Triple(failure, BriefFlowBackground.State.FAILURE, R.string.report_failed)
+            }
+            else -> Triple(loading, BriefFlowBackground.State.LOADING, R.string.report_sending)
+        }
+        title = getString(label)
+        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(page, title)
+        findViewById<View>(R.id.report_edit).visibility = if (page == failure) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.report_try_again).visibility = if (page == failure) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.report_done).visibility = if (page == success) View.VISIBLE else View.GONE
+        switchStep(listOf(loading, success, failure), page, animate, back = false)
+        material?.show(state, animate)
+    }
+
+    private fun bindTrackingLink(reference: String) {
         val track = findViewById<Button>(R.id.report_track)
         val number = githubIssueNumber(reference)
         if (number == null) {
@@ -279,18 +358,17 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         val logs = selectedDiagnostics()
         val report = ProblemReport(draft.id, title.text.toString().trim(), body.text.toString().trim(),
             ReportArea.entries[requireNotNull(draft.category.value)].wireName, frequency, draft.media.value, draft.bug.value, logs)
-        AlertDialog.Builder(this).setTitle(R.string.report_send).setMessage(R.string.report_disclosure)
+        AlertDialog.Builder(this).setTitle(R.string.report_send)
+            .setMessage(if (logs == null) R.string.report_disclosure else R.string.report_public_disclosure)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.report_send) { _, _ -> draft.submit(applicationContext, report) }.show()
     }
 
     internal fun selectedDiagnostics(): String? {
         if (draft.sendLogs.value != true) return null
-        return draft.diagnostics.value ?: buildString {
-            append(reportDiagnostics(this@ReportProblemActivity))
-            intent.getStringExtra("origin")?.let { appendLine("Reported from: $it") }
-            intent.getStringExtra("crash")?.let { append(it) }
-        }.also { draft.diagnostics.value = it }
+        return draft.diagnostics.value ?: reportDiagnostics(
+            this, intent.getStringExtra("origin"), intent.getStringExtra("crash"),
+        ).also { draft.diagnostics.value = it }
     }
 
     private fun bindFile(button: Button, file: MutableLiveData<Uri?>) {

@@ -3,6 +3,7 @@ package com.tjg.twidget.providers
 import android.content.Context
 import android.util.Base64
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetSettings
@@ -88,9 +89,9 @@ object XApiClient {
 
     private fun request(method: String, url: String, body: String?, headers: Map<String, String>): String {
         val response = if (method == "GET") {
-            HttpTransport.get(url, headers)
+            HttpTransport.get(ReportOperation.X_API, url, headers)
         } else {
-            HttpTransport.post(url, body.orEmpty(), headers)
+            HttpTransport.post(ReportOperation.X_API, url, body.orEmpty(), headers)
         }
         return HttpTransport.requireSuccess(response, "X API")
     }

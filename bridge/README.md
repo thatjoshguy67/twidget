@@ -40,8 +40,14 @@ the public Markdown. Treat all reports and files as untrusted.
 `title` (120 characters), `body` (6000), `area` (AI, UI, Widgets, Dashboard,
 Data Sources, Bridge, Accounts or Other), `frequency` (Once, Often or Sometimes),
 optional `media` (10 MiB PNG/JPEG/GIF/WebP,
-MP4 or WebM), optional `bug` (5 MiB UTF-8 text or ZIP) and optional `logs`
-(16 KiB UTF-8 text). The hourly limits
+MP4 or WebM), optional `bug` (5 MiB UTF-8 text or ZIP) and optional
+`publicDiagnostics` (16 KiB UTF-8 JSON text, schema 1). The bridge renders
+only recognized diagnostic fields in a collapsible section of the GitHub issue.
+Omit that field when the user unchecks **Send app logs**. Older clients can
+still send a private `logs` file (16 KiB UTF-8 text). The two fields are
+mutually exclusive. Keep the diagnostic snapshot unchanged on retry.
+
+The hourly limits
 are three attempts per IP and 30 valid uploads across the service, shared by
 Redis. Redis keeps only a hash and issue number for seven days to resume
 partial submissions. HTTP 201 returns the public GitHub issue number as

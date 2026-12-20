@@ -17,6 +17,8 @@ import com.tjg.twidget.brief.BriefReviewPhase
 import com.tjg.twidget.brief.BriefReviewScreen
 import com.tjg.twidget.brief.BriefReviewState
 import com.tjg.twidget.core.CrashReport
+import com.tjg.twidget.core.ReportLog
+import com.tjg.twidget.core.ReportOperation
 import dev.oneuiproject.oneui.design.R as DesignR
 import org.junit.Assert.*
 import org.junit.Test
@@ -90,7 +92,7 @@ class ErrorReportingInstrumentedTest {
                 assertTrue(composer.findViewById<EditText>(R.id.report_title).text.contains(composer.getString(R.string.review_title)))
                 assertEquals(composer.getString(R.string.review_load_failed),
                     composer.findViewById<EditText>(R.id.report_body).text.toString().trim())
-                assertTrue(composer.selectedDiagnostics()!!.contains("REVIEW / review_load_failed"))
+                assertEquals("REVIEW / review_load_failed", org.json.JSONObject(composer.selectedDiagnostics()!!).getString("origin"))
             }
         }
     }
@@ -107,7 +109,9 @@ class ErrorReportingInstrumentedTest {
                 )
             }
             var forwarded: Throwable? = null
+            ReportLog.http(ReportOperation.FX_PROFILE, System.nanoTime(), 429)
             CrashReport.handler(app) { _, ex -> forwarded = ex }.uncaughtException(Thread.currentThread(), error)
+            ReportLog.record(ReportLog.Event.START)
             assertSame(error, forwarded)
             scenario.onActivity { recovery.offer(it) }
             val deadline = SystemClock.elapsedRealtime() + 5000
@@ -128,6 +132,10 @@ class ErrorReportingInstrumentedTest {
                 val body = composer.findViewById<EditText>(R.id.report_body).text.toString()
                 assertEquals(composer.getString(R.string.report_crash), body.trim())
                 val logs = requireNotNull(composer.selectedDiagnostics())
+                val beforeCrash = org.json.JSONObject(logs).getJSONArray("events")
+                val response = beforeCrash.getJSONObject(beforeCrash.length() - 1)
+                assertEquals("FX_PROFILE", response.getString("operation"))
+                assertEquals(429, response.getInt("status"))
                 assertTrue(logs.contains("Example.bind:87"))
                 assertTrue(logs.contains("IllegalArgumentException"))
                 for (privateText in listOf("private token", "user-file", "third.party", "sensitive")) {

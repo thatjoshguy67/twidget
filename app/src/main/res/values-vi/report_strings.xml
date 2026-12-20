@@ -12,7 +12,7 @@
         <item>Thỉnh thoảng</item>
     </string-array>
     <string name="report_logs">Gửi nhật ký ứng dụng</string>
-    <string name="report_log_summary">Thông tin thiết bị và sự kiện ứng dụng gần đây</string>
+    <string name="report_log_summary">Chia sẻ công khai nhật ký đã lọc trên GitHub</string>
     <string name="report_attach">Đính kèm</string>
     <string name="report_send_action">Gửi</string>
     <string name="report_attachments">Tệp đính kèm</string>
@@ -30,7 +30,7 @@
     <string name="report_bug">Đính kèm báo cáo lỗi</string>
     <string name="report_remove">Xóa %1$s</string>
     <string name="report_limits">Ảnh (PNG, JPG, GIF, WebP) hoặc video (MP4, WebM) tối đa 10 MB. Báo cáo lỗi tối đa 5 MB.</string>
-    <string name="report_disclosure">Sự cố của bạn sẽ được công khai trên GitHub. Chỉ nhà phát triển mới có thể xem tệp đính kèm và nhật ký ứng dụng.</string>
+    <string name="report_disclosure">Báo cáo sẽ được công khai trên GitHub. Tệp đính kèm vẫn được giữ riêng tư.</string>
     <string name="report_send">Gửi báo cáo</string>
     <string name="report_sending">Đang gửi…</string>
     <string name="report_sent">Đã gửi báo cáo</string>
@@ -38,13 +38,16 @@
     <string name="report_unavailable">Không thể gửi báo cáo lúc này. Hãy liên hệ support@tjg.gg.</string>
     <string name="report_invalid">Kiểm tra định dạng và kích thước tệp rồi thử lại.</string>
     <string name="report_rate_limit">Có quá nhiều báo cáo. Vui lòng thử lại sau một giờ.</string>
-    <string name="report_retry">Không thể xác nhận toàn bộ báo cáo. Hãy gửi lại mà không chỉnh sửa để hoàn tất báo cáo này.</string>
+    <string name="report_retry">Báo cáo có thể đã có trên GitHub. Hãy thử lại mà không chỉnh sửa để tránh tạo bản trùng lặp.</string>
     <string name="report_file_error">Không thể đọc tệp. Hãy chọn tệp khác.</string>
     <string name="report_issue">Báo cáo sự cố</string>
     <string name="report_issue_at">Sự cố trong %1$s</string>
     <string name="report_crash">Twidget đã đóng đột ngột</string>
-    <string name="report_crash_prompt">Bạn có thể mô tả điều đã xảy ra và chọn gửi kèm thông tin sự cố trong nhật ký ứng dụng.</string>
-    <string name="report_crash_logs">Thông tin thiết bị, sự kiện gần đây và chi tiết sự cố</string>
+    <string name="report_crash_prompt">Bạn có thể mô tả điều đã xảy ra và chọn có chia sẻ công khai thông tin sự cố đã lọc trên GitHub hay không.</string>
+    <string name="report_crash_logs">Chia sẻ công khai nhật ký và thông tin sự cố đã lọc trên GitHub</string>
     <string name="report_sent_message">Báo cáo của bạn đã được gửi đến nhà phát triển.</string>
     <string name="report_track">Theo dõi sự cố #%1$s trên GitHub</string>
+    <string name="report_public_disclosure">Báo cáo và nhật ký đã lọc sẽ được công khai trên GitHub. Tệp đính kèm vẫn được giữ riêng tư.</string>
+    <string name="report_failed">Không gửi được báo cáo</string>
+    <string name="report_edit">Sửa báo cáo</string>
 </resources>

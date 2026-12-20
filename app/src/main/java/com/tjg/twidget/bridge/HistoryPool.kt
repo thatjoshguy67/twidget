@@ -6,6 +6,7 @@ import com.tjg.twidget.analytics.InteractionStore
 import com.tjg.twidget.analytics.XAnalyticsMovement
 import com.tjg.twidget.analytics.mergeInteractions
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.HistorySample
@@ -192,9 +193,9 @@ object HistoryPool {
         }
         try {
             val response = if (method == "GET") {
-                HttpTransport.get(url, headers)
+                HttpTransport.get(ReportOperation.BRIDGE_HISTORY, url, headers)
             } else {
-                HttpTransport.post(url, body.orEmpty(), headers)
+                HttpTransport.post(ReportOperation.BRIDGE_HISTORY, url, body.orEmpty(), headers)
             }
             BridgeLog.record(context, method, url, response.code, response.body, System.currentTimeMillis() - startedAt, requestBody = body)
             if (response.code !in 200..299) {

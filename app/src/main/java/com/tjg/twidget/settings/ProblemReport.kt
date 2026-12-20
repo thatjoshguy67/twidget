@@ -2,12 +2,15 @@ package com.tjg.twidget.settings
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.data.TwidgetStore
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -30,13 +33,22 @@ internal data class ProblemReport(
     val bug: Uri?,
     val diagnostics: String?,
 ) {
+    internal fun fields(): Map<String, String> = buildMap {
+        put("id", id)
+        put("title", title)
+        put("body", body)
+        put("area", area)
+        put("frequency", frequency)
+        // Separate from legacy "logs" uploads, whose users were promised privacy.
+        diagnostics?.let { put("publicDiagnostics", it) }
+    }
+
     fun send(context: Context): ReportResult {
         // Resolve both grants before making a request. Never omit a selected file on read failure.
         val files: Map<String, ByteArray> = try {
             buildMap {
                 media?.let { put("media", readFile(context, it, 10)) }
                 bug?.let { put("bug", readFile(context, it, 5)) }
-                diagnostics?.let { put("logs", it.toByteArray()) }
             }
         } catch (_: IllegalArgumentException) {
             return ReportResult(R.string.report_invalid)
@@ -54,8 +66,7 @@ internal data class ProblemReport(
             connection.doOutput = true
             connection.setChunkedStreamingMode(64 * 1024)
             connection.outputStream.buffered().use { output ->
-                writeReport(output, boundary, mapOf("id" to id, "title" to title, "body" to body, "area" to area,
-                    "frequency" to frequency), files)
+                writeReport(output, boundary, fields(), files)
             }
             return when (connection.responseCode) {
                 201 -> {
@@ -116,31 +127,50 @@ internal fun writeReport(output: OutputStream, boundary: String, fields: Map<Str
     line("--$boundary--")
 }
 
-// Use structured events only. Never include raw logs, URLs or account data.
-internal fun reportDiagnostics(context: Context): String = buildString {
+// No model identifier, exact dimensions, user input, URLs, absolute times or exception messages.
+internal fun reportDiagnostics(context: Context, origin: String?, crash: String?): String = JSONObject().apply {
     val settings = TwidgetStore.settings(context)
     val config = context.resources.configuration
-    appendLine("Twidget ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.FLAVOR})")
-    appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-    appendLine("${Build.MANUFACTURER} ${Build.MODEL}")
-    appendLine("Display: ${config.screenWidthDp} × ${config.screenHeightDp} dp, font scale ${config.fontScale}")
-    val source = when (settings.dataSource) {
+    put("schema", 1)
+    put("version", BuildConfig.VERSION_NAME)
+    put("flavor", BuildConfig.FLAVOR)
+    put("api", Build.VERSION.SDK_INT)
+    put("window", when {
+        config.screenWidthDp < 600 -> "compact"
+        config.screenWidthDp < 840 -> "medium"
+        else -> "expanded"
+    })
+    put("landscape", config.orientation == Configuration.ORIENTATION_LANDSCAPE)
+    put("dark", config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+    put("font", when {
+        config.fontScale < 1f -> "small"
+        config.fontScale > 1.3f -> "large"
+        config.fontScale > 1f -> "enlarged"
+        else -> "default"
+    })
+    put("source", when (settings.dataSource) {
         TwidgetStore.DATA_SOURCE_SELF_HOSTED -> "Self-hosted"
         TwidgetStore.DATA_SOURCE_X_API -> "X API"
         TwidgetStore.DATA_SOURCE_TWITTERAPIS -> "TwitterAPIs"
         TwidgetStore.DATA_SOURCE_FXTWITTER -> "FxTwitter"
         else -> "Default"
+    })
+    put("sharedHistory", settings.shareHistory)
+    put("refreshMinutes", settings.refreshIntervalMinutes)
+    put("onLaunch", settings.refreshOnLaunch)
+    origin?.let { put("origin", it) }
+    // Report the events before a crash, not the new process's startup traffic.
+    val previous = crash?.let { runCatching { JSONObject(it) }.getOrNull() }
+    put("events", previous?.optJSONArray("events") ?: ReportLog.snapshot())
+    if (previous != null) {
+        put("crashVersion", previous.optString("version"))
+        put("trace", previous.optJSONArray("trace"))
     }
-    appendLine("Data source: $source")
-    appendLine("Shared history: ${settings.shareHistory}")
-    appendLine("Refresh: ${settings.refreshIntervalMinutes} min, on launch: ${settings.refreshOnLaunch}")
-    appendLine("App events since process start (last 40):")
-    appendLine(com.tjg.twidget.core.ReportLog.snapshot())
     if (Build.VERSION.SDK_INT >= 30) {
         val reasons = runCatching {
             context.getSystemService(ActivityManager::class.java)
                 ?.getHistoricalProcessExitReasons(context.packageName, 0, 5)?.map { it.reason }
         }.getOrNull()
-        if (!reasons.isNullOrEmpty()) appendLine("Recent Android process exit codes: ${reasons.joinToString()}")
+        if (!reasons.isNullOrEmpty()) put("exits", JSONArray(reasons))
     }
-}
+}.toString()

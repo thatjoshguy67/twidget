@@ -3,6 +3,7 @@ package com.tjg.twidget.followers
 import android.content.Context
 import com.tjg.twidget.bridge.BridgeLog
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.TwidgetStore
 import java.net.URLEncoder
@@ -158,8 +159,8 @@ object TopFollowersBridgeCache {
         }
         val startedAt = System.currentTimeMillis()
         return try {
-            val response = if (method == "POST") HttpTransport.post(url, body.orEmpty(), headers)
-                else HttpTransport.get(url, headers)
+            val response = if (method == "POST") HttpTransport.post(ReportOperation.BRIDGE_FOLLOWERS, url, body.orEmpty(), headers)
+                else HttpTransport.get(ReportOperation.BRIDGE_FOLLOWERS, url, headers)
             BridgeLog.record(
                 context,
                 method,

@@ -4,6 +4,7 @@ import com.tjg.twidget.core.optStringOrEmpty
 import android.content.Context
 import com.tjg.twidget.core.AnalyticsPaging
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.SharedRequestCache
 import com.tjg.twidget.data.SecureCredentialStore
 import com.tjg.twidget.providers.TwitterApisClient
@@ -42,7 +43,7 @@ internal object WeeklyTimelineRepository {
             // the retrieved pages locally, just like the bridge.
             val url = FxTwitterClient.timelineUrl(username, userId, ANALYTICS_PAGE_SIZE, cursor, withReplies = true)
             val body = try {
-                HttpTransport.requireSuccess(HttpTransport.get(url), "FxTwitter timeline")
+                HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE, url), "FxTwitter timeline")
             } catch (error: HttpTransport.HttpException) {
                 // A reply timeline may advertise a continuation cursor which the
                 // upstream rejects. Keep the observed first page as sampled data.

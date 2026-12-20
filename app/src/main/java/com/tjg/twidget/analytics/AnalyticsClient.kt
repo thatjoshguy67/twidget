@@ -10,6 +10,7 @@ import com.tjg.twidget.core.AnalyticsPaging
 import com.tjg.twidget.core.FxPostPolicy
 import com.tjg.twidget.core.FxStatusCandidate
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.core.ProviderFallback
 import com.tjg.twidget.data.BridgeEndpoint
@@ -715,7 +716,7 @@ object AnalyticsClient {
             }
         }
         try {
-            val response = HttpTransport.get(url, headers, connectTimeoutMs = 12_000, readTimeoutMs = 20_000)
+            val response = HttpTransport.get(ReportOperation.BRIDGE_ANALYTICS, url, headers, connectTimeoutMs = 12_000, readTimeoutMs = 20_000)
             BridgeLog.record(logContext, "GET", url, response.code, response.body, System.currentTimeMillis() - startedAt)
             return HttpTransport.requireSuccess(response, "Analytics")
         } catch (error: Exception) {

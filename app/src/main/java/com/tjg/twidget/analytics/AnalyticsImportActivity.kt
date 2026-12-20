@@ -18,6 +18,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatButton
 import com.tjg.twidget.R
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.bridge.BridgeImportException
 import com.tjg.twidget.bridge.HistoryPool
@@ -59,6 +60,7 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ReportLog.record(ReportLog.Event.IMPORT_OPEN)
         username = intent.getStringExtra(EXTRA_USERNAME).orEmpty().trim().trimStart('@')
         if (username.isBlank() || TwidgetStore.accounts(this).none { it.equals(username, true) }) {
             finish()
@@ -240,7 +242,10 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
                 InteractionStore.saveCsv(this, account, parsed.movements)
             }
             TwidgetWidget.updateAll(this)
-        }, onSuccess = { renderStep(STEP_SUCCESS) })
+        }, onSuccess = {
+            ReportLog.record(ReportLog.Event.IMPORT_COMPLETE)
+            renderStep(STEP_SUCCESS)
+        })
     }
 
     private fun <T> runImportTask(operation: (Long) -> T, onSuccess: (T) -> Unit) {
@@ -268,6 +273,7 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
     }
 
     private fun showFailure(error: Throwable) {
+        ReportLog.record(ReportLog.Event.IMPORT_FAILED)
         val bridge = error as? BridgeImportException
         val local = error as? AnalyticsValidationException
         val csv = error as? AnalyticsCsvException

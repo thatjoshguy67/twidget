@@ -1,6 +1,7 @@
 package com.tjg.twidget.providers
 
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.core.json
@@ -47,7 +48,7 @@ object FxTwitterClient {
     }
 
     private fun read(url: String): String {
-        val response = HttpTransport.get(url, userAgent = "Twidget (Android)")
+        val response = HttpTransport.get(ReportOperation.FX_PROFILE, url, userAgent = "Twidget (Android)")
         return HttpTransport.requireSuccess(response, "FxTwitter")
     }
 }

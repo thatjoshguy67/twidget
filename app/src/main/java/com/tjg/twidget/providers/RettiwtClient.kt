@@ -4,6 +4,7 @@ import android.content.Context
 import com.tjg.twidget.bridge.BridgeLog
 import com.tjg.twidget.bridge.HistoryPool
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.MetricProvenance
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.BridgeEndpoint
@@ -208,7 +209,7 @@ object RettiwtClient {
             }
         }
         try {
-            val response = HttpTransport.get(url, headers)
+            val response = HttpTransport.get(ReportOperation.BRIDGE_PROFILE, url, headers)
             BridgeLog.record(context, "GET", url, response.code, response.body, System.currentTimeMillis() - startedAt)
             return HttpTransport.requireSuccess(response, "Bridge")
         } catch (error: Exception) {

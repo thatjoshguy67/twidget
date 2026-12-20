@@ -202,26 +202,29 @@ The bridge keeps a report hash and issue number for up to seven days
 to prevent duplicate submissions. Avoid including personal details,
 credentials or security vulnerabilities.
 
-Optional attachments and logs go to the developers through a private issue
-tracker. They are not posted on GitHub.
-The bridge processes them in memory and uses generic filenames. Files you
-choose are sent as-is and may include metadata, account information or logs.
-Check their contents before sending.
+**Send app logs** is checked by default. When checked, the public GitHub issue
+also includes a redacted diagnostics section. Uncheck it to leave that section
+out. The app keeps up to 40 recent event groups in memory. These can include
+screens opened, refresh and import results, AI processing outcomes, and network
+operations with elapsed times, status codes, failure types and repeat counts.
+The section also includes app version and distribution, Android API level,
+approximate window and font sizes, orientation, theme, data source type,
+refresh and sharing settings, and recent Android process exit reasons when
+available. It excludes account names, keys, URLs, prompts, device model,
+request and response contents, and raw system logs.
 
-**Send app logs** is checked by default. You can uncheck it before sending.
-Twidget keeps the last 40 events in memory for the current app process,
-including elapsed times, HTTP status codes,
-network failures, widget refresh outcomes and AI processing outcomes.
-The log attachment includes these events along with
-app and Android versions, device model, display settings, data source type,
-refresh and sharing settings, and recent Android process exit reason codes
-when available. It excludes account names, keys, URLs, prompts and raw system logs.
+After a crash, Twidget may save this event history and a short trace on your
+device. The trace contains exception types and app code locations without
+exception messages. On the next launch you can choose whether to report the
+crash. Twidget discards records older than seven days when checking for crashes.
+Crash details and the events before the crash are public only if you submit
+the crash report with **Send app logs** checked.
 
-After an unexpected app crash, Twidget may save a short stack trace on your
-device. It contains exception types and app code locations, without exception
-messages. On the next launch, you can choose whether to report the crash.
-Twidget discards traces older than seven days when checking for a crash.
-The trace is sent only if you submit the report with **Send app logs** checked.
+Images, videos and bug report files you select go to the developers through a
+private issue tracker. App log files sent by older versions stay private.
+The bridge processes attachments in memory and uses generic filenames. Files
+are sent as-is and may include metadata, account information or logs. Check
+their contents before sending.
 
 Issues and attachments may remain in the trackers after resolution. Contact
 support with your GitHub issue link to request removal. Public copies outside

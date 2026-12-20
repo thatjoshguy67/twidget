@@ -30,23 +30,26 @@ internal object HttpTransport {
     }
 
     fun get(
+        operation: ReportOperation,
         url: String,
         headers: Map<String, String> = emptyMap(),
         connectTimeoutMs: Int = 10_000,
         readTimeoutMs: Int = 10_000,
         userAgent: String? = null,
-    ): Response = request("GET", url, null, headers, connectTimeoutMs, readTimeoutMs, userAgent)
+    ): Response = request(operation, "GET", url, null, headers, connectTimeoutMs, readTimeoutMs, userAgent)
 
     fun post(
+        operation: ReportOperation,
         url: String,
         body: String,
         headers: Map<String, String> = emptyMap(),
         connectTimeoutMs: Int = 10_000,
         readTimeoutMs: Int = 10_000,
         userAgent: String? = null,
-    ): Response = request("POST", url, body, headers, connectTimeoutMs, readTimeoutMs, userAgent)
+    ): Response = request(operation, "POST", url, body, headers, connectTimeoutMs, readTimeoutMs, userAgent)
 
-    fun request(
+    private fun request(
+        operation: ReportOperation,
         method: String,
         url: String,
         body: String?,
@@ -55,10 +58,12 @@ internal object HttpTransport {
         readTimeoutMs: Int,
         userAgent: String?,
     ): Response {
-        val connection = openConnection(url, method, headers, connectTimeoutMs, readTimeoutMs, userAgent)
+        val started = System.nanoTime()
+        var connection: HttpURLConnection? = null
         var consumed = false
         val deadline = System.nanoTime() + (connectTimeoutMs.toLong() + readTimeoutMs) * 1_000_000L
         try {
+            connection = openConnection(url, method, headers, connectTimeoutMs, readTimeoutMs, userAgent)
             checkActive(deadline)
             connection.setRequestProperty("Accept", "application/json")
             if (body != null) {
@@ -81,15 +86,15 @@ internal object HttpTransport {
             val stream = if (success) connection.inputStream else connection.errorStream
             val text = stream?.use { readUtf8(it, limit, deadline, truncate = !success) }.orEmpty()
             consumed = success
-            ReportLog.record(ReportLog.Event.HTTP, code)
+            ReportLog.http(operation, started, code)
             return Response(code, text, responseHeaders)
         } catch (failure: IOException) {
-            ReportLog.record(ReportLog.Event.NETWORK_FAILURE)
+            ReportLog.http(operation, started, error = failure)
             throw failure
         } finally {
             // Closing a fully consumed stream releases its connection to the keep-alive pool.
             // Abort incomplete/error paths explicitly instead of pooling unread data.
-            if (!consumed) connection.disconnect()
+            if (!consumed) connection?.disconnect()
         }
     }
 

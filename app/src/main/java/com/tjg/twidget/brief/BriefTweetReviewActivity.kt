@@ -16,6 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.core.widget.NestedScrollView
 import com.tjg.twidget.R
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.analytics.PostSummary
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.FoldablePopOverActivity
@@ -34,6 +35,7 @@ class BriefTweetReviewActivity : FoldablePopOverActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (BriefReviewPageBackground.fromBrief(this)) delegate.localNightMode = BriefBackdropDebug.nightMode(this)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ReportLog.record(ReportLog.Event.REVIEW_OPEN)
         target = BriefReviewTarget(intent.getStringExtra(EXTRA_USERNAME).orEmpty(),
             intent.getStringExtra(EXTRA_DRAFT), intent.getStringExtra(EXTRA_POST), intent.getBooleanExtra(EXTRA_DASHBOARD, false))
         if (target.username.isBlank() || target.postUrl == null || target.draftId != null) { finish(); return }

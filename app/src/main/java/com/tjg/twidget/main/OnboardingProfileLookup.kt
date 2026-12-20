@@ -1,6 +1,7 @@
 package com.tjg.twidget.main
 
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.SharedProfileDetails
 import com.tjg.twidget.providers.FxTwitterClient
@@ -33,7 +34,7 @@ internal object OnboardingProfileLookup {
     }
 
     private fun publicProfile(username: String): String = HttpTransport.requireSuccess(
-        HttpTransport.get("https://x.com/$username", connectTimeoutMs = 4000, readTimeoutMs = 5000,
+        HttpTransport.get(ReportOperation.X_PROFILE, "https://x.com/$username", connectTimeoutMs = 4000, readTimeoutMs = 5000,
             userAgent = "Twidget (Android)"),
         "X profile",
     )

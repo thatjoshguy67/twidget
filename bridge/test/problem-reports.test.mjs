@@ -144,7 +144,7 @@ test("reject malformed, oversized and disguised files before contacting Linear",
   assert.equal(issues.length + uploads.length, 0);
 });
 
-test("AI reports require frequency and keep app logs separate from imported bug files", async t => {
+test("legacy reports keep app logs private and separate from imported bug files", async t => {
   const { post, issues, attachments } = await setup(t);
   const data = form();
   data.set("area", "AI");
@@ -172,4 +172,74 @@ test("an unexpected Linear project cannot receive files or triage changes", asyn
   assert.equal((await post(data)).status, 502);
   assert.equal(issues.length, 1);
   assert.equal(updates.length + uploads.length, 0);
+});
+
+function diagnostics() {
+  return {
+    schema: 1, version: "1.4.0-dev.20261220.1258", flavor: "github", api: 36,
+    window: "compact", landscape: false, dark: true, font: "default",
+    source: "FxTwitter", sharedHistory: true, refreshMinutes: 15, onLaunch: true,
+    origin: "REVIEW / private-reason", exits: [4, 6], crashVersion: "1.4.0",
+    trace: ["IllegalArgumentException", "com.tjg.twidget.main.Example.bind:87",
+      "com.tjg.twidget.main.Example.privateToken:123", "secret@example.invalid", "RuntimeException: private message"],
+    url: "https://private.invalid/api?key=secret", device: "personal-device",
+    events: [
+      { at: 1, event: "REFRESH_START", count: 1 },
+      { at: 3, event: "HTTP", operation: "FX_PROFILE", status: 429, count: 12, maxMs: 420, body: "secret" },
+      { at: 4, event: "HTTP", operation: "OPENAI_GENERATE", failure: "TIMEOUT", count: 1, maxMs: 10000 },
+      { at: 5, event: "REVIEW_FAILURE", reason: "QUOTA", count: 1 },
+    ],
+  };
+}
+
+test("public logs become bounded inline diagnostics, never a file, even when retrying", async t => {
+  const { post, issues, uploads, attachments } = await setup(t);
+  const data = form();
+  data.set("publicDiagnostics", JSON.stringify(diagnostics()));
+  data.set("bug", new Blob(["private contents"]), "secret.txt");
+  assert.equal((await post(data)).status, 201);
+  assert.equal((await post(data)).status, 201);
+  assert.equal(issues.length, 1);
+  const { body } = issues[0];
+  assert.match(body, /<summary>App diagnostics<\/summary>/);
+  assert.match(body, /Reported from: review/);
+  assert.match(body, /Recent Android exits: crash, ANR/);
+  assert.match(body, /IllegalArgumentException\ncom.tjg.twidget.main.Example.bind:87/);
+  assert.match(body, /Requests: HTTP 429 ×12, TIMEOUT ×1/);
+  assert.match(body, /\+3s  FxTwitter profile · HTTP 429 \(rate limited\) · max 420 ms ×12/);
+  assert.match(body, /OpenAI generation · TIMEOUT/);
+  assert.match(body, /review failure · quota/);
+  assert.doesNotMatch(body, /private|secret|personal-device|example.invalid|app-logs/i);
+  assert.equal(uploads.length, 1);
+  assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt"]);
+  data.delete("publicDiagnostics");
+  assert.equal((await post(data)).status, 201);
+  assert.doesNotMatch(issues[1].body, /App diagnostics|TIMEOUT/);
+});
+
+test("reject mixed private/public logs, oversized fields and untrusted event text before publishing", async t => {
+  const { post, issues } = await setup(t);
+  const data = form();
+  data.set("publicDiagnostics", JSON.stringify(diagnostics()));
+  data.set("logs", new Blob(["private"]));
+  assert.equal((await post(data)).status, 400);
+  data.delete("logs");
+  data.set("publicDiagnostics", " ".repeat(16384) + JSON.stringify(diagnostics()));
+  assert.equal((await post(data)).status, 400);
+  const value = diagnostics();
+  value.events[1].operation = "FX_PROFILE\n@secret";
+  data.set("publicDiagnostics", JSON.stringify(value));
+  assert.equal((await post(data)).status, 400);
+  assert.equal(issues.length, 0);
+});
+
+test("diagnostic schema rejects malformed JSON, invalid versions and file parts", async t => {
+  const { post, issues } = await setup(t);
+  for (const part of ["{", JSON.stringify({ ...diagnostics(), version: "1.0.0 secret" }),
+    new Blob([JSON.stringify(diagnostics())])]) {
+    const data = form();
+    data.set("publicDiagnostics", part);
+    assert.equal((await post(data)).status, 400);
+  }
+  assert.equal(issues.length, 0);
 });

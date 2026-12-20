@@ -9,6 +9,7 @@ import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.content
 import com.google.mlkit.genai.prompt.generateContentRequest
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,11 @@ internal object BriefCoachAiRunner {
     suspend fun generate(context: Context, input: BriefCoachInput, cloud: Boolean,
         allowCloudFallback: Boolean = false, route: BriefProviderConfig = BriefProviderConfig.capture(context, review = true),
         onResponse: (String) -> Unit = {}): BriefCoachGeneration {
-        if (cloud && !BriefSettingsStore.cloudConfigured(context)) return BriefCoachGeneration.Failure(BriefReviewFailure.MISSING_KEY)
+        ReportLog.record(ReportLog.Event.REVIEW_START)
+        if (cloud && !BriefSettingsStore.cloudConfigured(context)) {
+            ReportLog.record(ReportLog.Event.REVIEW_FAILURE, BriefReviewFailure.MISSING_KEY)
+            return BriefCoachGeneration.Failure(BriefReviewFailure.MISSING_KEY)
+        }
         val algorithm = if (cloud) runInterruptible(Dispatchers.IO) { BriefAlgorithmContext.refresh(context) }
             else BriefAlgorithmContext.current(context)
         val prepared = input
@@ -65,6 +70,7 @@ internal object BriefCoachAiRunner {
                                     .put("kind", input.kind).put("language", input.language))
                             },
                             onTransientFailure = { code ->
+                                ReportLog.record(ReportLog.Event.REVIEW_RETRY)
                                 BriefReviewDebugLog.record(context, "CLOUD_RETRY", JSONObject().put("status", code))
                             },
                             accepts = { true }) { prompt, selected ->
@@ -92,7 +98,7 @@ internal object BriefCoachAiRunner {
         }.also { result ->
             when (result) {
                 is BriefCoachGeneration.Success -> ReportLog.record(ReportLog.Event.REVIEW_SUCCESS)
-                is BriefCoachGeneration.Failure -> ReportLog.record(ReportLog.Event.REVIEW_FAILURE, result.reason.ordinal)
+                is BriefCoachGeneration.Failure -> ReportLog.record(ReportLog.Event.REVIEW_FAILURE, result.reason)
                 BriefCoachGeneration.Unavailable -> ReportLog.record(ReportLog.Event.REVIEW_UNAVAILABLE)
             }
         }
@@ -237,7 +243,7 @@ internal object BriefCoachAiRunner {
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", languageRules))))
             .put("generationConfig", geminiCoachGenerationConfig(model))
         val started = android.os.SystemClock.elapsedRealtime()
-        val response = HttpTransport.post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", request.toString(),
+        val response = HttpTransport.post(ReportOperation.GEMINI_REVIEW, "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", request.toString(),
             headers = mapOf("Content-Type" to "application/json", "x-goog-api-key" to route.geminiKey(context)), readTimeoutMs = 45_000)
         // Only bounded transport metadata; never retain server messages or request/response content.
         val metadata = JSONObject().put("status", response.code)

@@ -11,6 +11,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.SecureCredentialStore
 import com.tjg.twidget.data.TwidgetStore
 import org.json.JSONObject
@@ -74,7 +75,7 @@ object PrimaryProfileReporter {
                 if (token.isNotBlank()) put("Authorization", "Bearer $token")
             }
             // Never put the install capability or its request body into BridgeLog.
-            val result = HttpTransport.post("${url.trimEnd('/')}/installation/primary-profile",
+            val result = HttpTransport.post(ReportOperation.BRIDGE_INSTALLATION, "${url.trimEnd('/')}/installation/primary-profile",
                 JSONObject().put("username", name ?: JSONObject.NULL).toString(), headers)
             if (result.code != 204) throw HttpTransport.HttpException(result.code, "Bridge primary profile HTTP ${result.code}")
         }

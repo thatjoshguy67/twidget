@@ -12,7 +12,7 @@
         <item>A veces</item>
     </string-array>
     <string name="report_logs">Enviar registros de la aplicación</string>
-    <string name="report_log_summary">Información del dispositivo y eventos recientes de la aplicación</string>
+    <string name="report_log_summary">Publicar los registros depurados de la app en GitHub</string>
     <string name="report_attach">Adjuntar</string>
     <string name="report_send_action">Enviar</string>
     <string name="report_attachments">Archivos adjuntos</string>
@@ -30,7 +30,7 @@
     <string name="report_bug">Adjuntar informe de errores</string>
     <string name="report_remove">Quitar %1$s</string>
     <string name="report_limits">Imágenes (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de hasta 10 MB. Informes de errores de hasta 5 MB.</string>
-    <string name="report_disclosure">Tu incidencia será pública en GitHub. Solo los desarrolladores podrán ver los archivos adjuntos y los registros de la aplicación.</string>
+    <string name="report_disclosure">Tu incidencia será pública en GitHub. Los archivos adjuntos seguirán siendo privados.</string>
     <string name="report_send">Enviar informe</string>
     <string name="report_sending">Enviando…</string>
     <string name="report_sent">Incidencia enviada</string>
@@ -38,13 +38,16 @@
     <string name="report_unavailable">Los informes no están disponibles. Contacta con support@tjg.gg.</string>
     <string name="report_invalid">Comprueba el formato y el tamaño de los archivos e inténtalo de nuevo.</string>
     <string name="report_rate_limit">Demasiados informes. Inténtalo dentro de una hora.</string>
-    <string name="report_retry">No se pudo confirmar el informe completo. Vuelve a enviarlo sin cambios para completarlo.</string>
+    <string name="report_retry">Es posible que tu incidencia ya esté en GitHub. Vuelve a intentarlo sin editarla para evitar duplicados.</string>
     <string name="report_file_error">No se pudo leer el archivo. Elige otro.</string>
     <string name="report_issue">Informar de un problema</string>
     <string name="report_issue_at">Problema en %1$s</string>
     <string name="report_crash">Twidget se cerró inesperadamente</string>
-    <string name="report_crash_prompt">Puedes describir lo que pasó y decidir si quieres incluir los detalles del fallo en los registros de la aplicación.</string>
-    <string name="report_crash_logs">Información del dispositivo, eventos recientes y detalles del fallo</string>
+    <string name="report_crash_prompt">Puedes describir lo ocurrido y decidir si quieres publicar en GitHub los detalles del fallo sin datos sensibles.</string>
+    <string name="report_crash_logs">Publicar los registros y detalles del fallo sin datos sensibles en GitHub</string>
     <string name="report_sent_message">Tu incidencia se ha enviado a los desarrolladores.</string>
     <string name="report_track">Seguir la incidencia n.º %1$s en GitHub</string>
+    <string name="report_public_disclosure">Tu incidencia y los registros sin datos sensibles serán públicos en GitHub. Los archivos adjuntos seguirán siendo privados.</string>
+    <string name="report_failed">No se pudo enviar</string>
+    <string name="report_edit">Editar informe</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.analytics.AnalyticsClient
@@ -155,6 +156,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = BriefBackdropDebug.nightMode(this)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) ReportLog.record(ReportLog.Event.BRIEF_OPEN)
         setContentView(R.layout.activity_twidget_brief)
         findViewById<View>(R.id.brief_root).addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) view.post { reflowForViewport() }

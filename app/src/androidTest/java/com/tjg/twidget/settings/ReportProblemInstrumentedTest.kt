@@ -30,11 +30,60 @@ import org.junit.runner.RunWith
 class ReportProblemInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun sendingFailureAndRetryKeepGradientAndDraft() {
+        val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 3)
+        ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<TextView>(R.id.report_title).text = "Keep title"
+                val draft = ViewModelProvider(activity)[ReportDraft::class.java]
+                draft.media.value = Uri.parse("file:///invalid")
+                draft.submit(activity.applicationContext, ProblemReport(draft.id, "Keep title", "Body", "Dashboard",
+                    "Often", draft.media.value, null, null))
+                assertTrue(activity.findViewById<View>(R.id.report_step_loading).isShown)
+                activity.onBackPressedDispatcher.onBackPressed()
+                assertFalse(activity.isFinishing)
+                assertFalse(activity.findViewById<View>(R.id.report_composer).isShown)
+            }
+            fun awaitFailure() {
+                repeat(100) {
+                    var failed = false
+                    scenario.onActivity { failed = it.findViewById<View>(R.id.report_step_failure).isShown }
+                    if (failed) return
+                    android.os.SystemClock.sleep(50)
+                }
+                fail("Expected a failed attachment read")
+            }
+            awaitFailure()
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                val gradient = activity.findViewById<View>(R.id.report_confirmation).background
+                assertTrue(gradient is com.tjg.twidget.brief.BriefFlowBackground)
+                assertTrue(activity.findViewById<View>(R.id.report_edit).isShown)
+                assertEquals(activity.getString(R.string.report_invalid), activity.findViewById<TextView>(R.id.report_error_reason).text)
+                activity.findViewById<View>(R.id.report_try_again).performClick()
+                assertTrue(activity.findViewById<View>(R.id.report_step_loading).isShown)
+                assertSame(gradient, activity.findViewById<View>(R.id.report_confirmation).background)
+            }
+            awaitFailure()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.report_edit).performClick()
+                assertTrue(activity.findViewById<View>(R.id.report_composer).isShown)
+                assertEquals("Keep title", activity.findViewById<TextView>(R.id.report_title).text.toString())
+                assertEquals("file:///invalid", ViewModelProvider(activity)[ReportDraft::class.java].media.value.toString())
+            }
+        }
+    }
+
     @Test fun submissionShowsPublicIssueAfterRecreationAndDoneReturnsSuccess() {
         val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 3)
         ActivityScenario.launchActivityForResult<ReportProblemActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
-                ViewModelProvider(activity)[ReportDraft::class.java].result.value = ReportResult(reference = "GH-987")
+                val draft = ViewModelProvider(activity)[ReportDraft::class.java]
+                draft.result.value = ReportResult(busy = true)
+                val gradient = activity.findViewById<View>(R.id.report_confirmation).background
+                draft.result.value = ReportResult(reference = "GH-987")
+                assertTrue(activity.findViewById<View>(R.id.report_step_success).isShown)
+                assertSame(gradient, activity.findViewById<View>(R.id.report_confirmation).background)
             }
             instrumentation.waitForIdleSync()
             scenario.recreate()

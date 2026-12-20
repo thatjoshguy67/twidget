@@ -2,6 +2,7 @@ package com.tjg.twidget.main
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.ActivityClient
 import com.tjg.twidget.analytics.AnalyticsClient
@@ -70,6 +71,7 @@ internal class MainSyncController(
         }
         val key = accountKey(account)
         if (!explicitAccounts.add(key)) return
+        ReportLog.record(ReportLog.Event.REFRESH_START)
         isSyncing = true
         val refreshView = activity.findViewById<SwipeRefreshLayout>(R.id.main_refresh)
         if (!fromPullGesture) TwidgetHaptics.refresh(refreshView)
@@ -79,6 +81,7 @@ internal class MainSyncController(
         refreshOtherProfilesAfter(account, tasks, refreshAllProfiles = false)
         activity.lifecycleScope.launch {
             val outcomes = tasks.map { it.await() }
+            ReportLog.record(if (outcomes.any { it.isFailure }) ReportLog.Event.REFRESH_FAILED else ReportLog.Event.REFRESH_SUCCESS)
             explicitAccounts.remove(key)
             isSyncing = explicitAccounts.isNotEmpty()
             if (!activity.selectedAccount.equals(account, true)) return@launch

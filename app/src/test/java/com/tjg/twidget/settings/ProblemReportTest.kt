@@ -5,6 +5,14 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 
 class ProblemReportTest {
+    @Test fun publicDiagnosticsUseTextFieldOnlyWhenIncluded() {
+        val report = ProblemReport("id", "Title", "Body", "Dashboard", "Once", null, null, null)
+        assertFalse("publicDiagnostics" in report.fields())
+        val withLogs = report.copy(diagnostics = """{"schema":1}""")
+        assertEquals(withLogs.diagnostics, withLogs.fields()["publicDiagnostics"])
+        assertFalse("logs" in withLogs.fields())
+    }
+
     @Test fun receiptsSurviveTeamKeyChanges() {
         assertTrue(isReportReference("TJG-16"))
         assertTrue(isReportReference("THA-16"))

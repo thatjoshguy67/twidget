@@ -12,7 +12,7 @@
         <item>Soms</item>
     </string-array>
     <string name="report_logs">App-logboeken verzenden</string>
-    <string name="report_log_summary">Apparaatgegevens en recente app-gebeurtenissen</string>
+    <string name="report_log_summary">Opgeschoonde applogboeken openbaar delen op GitHub</string>
     <string name="report_attach">Toevoegen</string>
     <string name="report_send_action">Versturen</string>
     <string name="report_attachments">Bijlagen</string>
@@ -30,7 +30,7 @@
     <string name="report_bug">Foutrapport toevoegen</string>
     <string name="report_remove">%1$s verwijderen</string>
     <string name="report_limits">Afbeeldingen (PNG, JPG, GIF, WebP) of video’s (MP4, WebM) tot 10 MB. Foutrapporten tot 5 MB.</string>
-    <string name="report_disclosure">Je melding wordt openbaar op GitHub. Alleen de ontwikkelaars kunnen je bijlagen en app-logboeken bekijken.</string>
+    <string name="report_disclosure">Je melding wordt openbaar op GitHub. Bijlagen blijven privé.</string>
     <string name="report_send">Melding versturen</string>
     <string name="report_sending">Bezig met versturen…</string>
     <string name="report_sent">Melding verstuurd</string>
@@ -38,13 +38,16 @@
     <string name="report_unavailable">Melden is nu niet mogelijk. Neem contact op via support@tjg.gg.</string>
     <string name="report_invalid">Controleer de bestandstypen en groottes en probeer het opnieuw.</string>
     <string name="report_rate_limit">Te veel meldingen. Probeer het over een uur opnieuw.</string>
-    <string name="report_retry">De volledige melding kon niet worden bevestigd. Probeer het zonder wijzigingen opnieuw om de melding af te ronden.</string>
+    <string name="report_retry">Je melding staat mogelijk al op GitHub. Probeer het opnieuw zonder wijzigingen om een dubbele melding te voorkomen.</string>
     <string name="report_file_error">Kan het bestand niet lezen. Kies een ander bestand.</string>
     <string name="report_issue">Probleem melden</string>
     <string name="report_issue_at">Probleem in %1$s</string>
     <string name="report_crash">Twidget is onverwacht afgesloten</string>
-    <string name="report_crash_prompt">Je kunt beschrijven wat er gebeurde en kiezen of je crashgegevens met de app-logboeken wilt meesturen.</string>
-    <string name="report_crash_logs">Apparaatgegevens, recente app-gebeurtenissen en crashgegevens</string>
+    <string name="report_crash_prompt">Je kunt beschrijven wat er gebeurde en kiezen of je opgeschoonde crashgegevens openbaar wilt delen op GitHub.</string>
+    <string name="report_crash_logs">Opgeschoonde applogboeken en crashgegevens openbaar delen op GitHub</string>
     <string name="report_sent_message">Je melding is naar de ontwikkelaars gestuurd.</string>
     <string name="report_track">Melding #%1$s volgen op GitHub</string>
+    <string name="report_public_disclosure">Je melding en opgeschoonde applogboeken worden openbaar op GitHub. Bijlagen blijven privé.</string>
+    <string name="report_failed">Verzenden mislukt</string>
+    <string name="report_edit">Melding bewerken</string>
 </resources>

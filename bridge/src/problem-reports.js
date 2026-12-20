@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { renderDiagnostics } from "./report-diagnostics.js";
 import express from "express";
 import { setTimeout as delay } from "node:timers/promises";
 import { RedisFixedWindowLimiter } from "./infrastructure.js";
@@ -53,7 +54,7 @@ function fileType(field, bytes) {
 async function parseReport(req) {
   const form = await new Response(req.body, { headers: { "content-type": req.get("content-type") } }).formData();
   const fields = [...form.keys()];
-  if (new Set(fields).size !== fields.length || fields.some(k => !["id", "title", "body", "area", "frequency", "media", "bug", "logs"].includes(k)))
+  if (new Set(fields).size !== fields.length || fields.some(k => !["id", "title", "body", "area", "frequency", "media", "bug", "logs", "publicDiagnostics"].includes(k)))
     throw new Error("invalid_fields");
   const nonce = form.get("id");
   const title = form.get("title").trim();
@@ -62,6 +63,9 @@ async function parseReport(req) {
   const frequency = form.get("frequency");
   if (!/^[a-f0-9-]{36}$/.test(nonce) || !title || title.length > 120 || /[\r\n]/.test(title) ||
       !body || body.length > 6000 || !areas.includes(area) || !frequencies.includes(frequency)) throw new Error("invalid_report");
+  const raw = form.get("publicDiagnostics");
+  if (raw !== null && form.has("logs")) throw new Error("ambiguous_logs");
+  const diagnostics = raw === null ? "" : renderDiagnostics(raw);
   const files = [];
   const limits = { media: 10 * MiB, bug: 5 * MiB, logs: 16 * 1024 };
   const names = { media: "media", bug: "bug-report", logs: "app-logs" };
@@ -73,8 +77,9 @@ async function parseReport(req) {
     const [contentType, extension] = fileType(field, bytes);
     files.push({ bytes, contentType, filename: names[field] + "." + extension });
   }
-  const id = reportId(nonce, title, body, area, frequency, ...files.flatMap(f => [f.filename, f.bytes]));
-  return { id, title, body, area, frequency, files };
+  const id = reportId(nonce, title, body, area, frequency, ...(diagnostics ? ["publicDiagnostics", raw] : []),
+    ...files.flatMap(f => [f.filename, f.bytes]));
+  return { id, title, body, area, frequency, files, diagnostics };
 }
 
 // A team can mirror outbound issues to only one repository, regardless of project.
@@ -96,7 +101,7 @@ async function githubIssue(report, token, redis, request, signal) {
     body: JSON.stringify({
       title: "[In-app report] " + literal(report.title),
       body: `Submitted by a Twidget user.\n\nCategory: ${report.area} · Frequency: ${report.frequency}` +
-        "\n\n```\n" + literal(report.body) + "\n```",
+        "\n\n```\n" + literal(report.body) + "\n```" + report.diagnostics,
       labels: ["bug"],
     }),
   });

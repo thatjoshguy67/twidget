@@ -15,6 +15,7 @@ import com.google.mlkit.genai.prompt.generationConfig
 import com.google.mlkit.genai.prompt.modelConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.widget.TwidgetBriefWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -688,7 +689,7 @@ internal object GeminiCloudBriefProvider {
                         put("responseMimeType", "application/json")
                     })
                 }
-                val response = HttpTransport.post(
+                val response = HttpTransport.post(ReportOperation.GEMINI_BRIEF,
                     "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
                     request.toString(),
                     headers = mapOf(

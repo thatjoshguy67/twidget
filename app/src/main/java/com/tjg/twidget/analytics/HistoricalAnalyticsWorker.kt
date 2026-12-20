@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.TwidgetSettings
 import com.tjg.twidget.data.TwidgetStore
 import java.net.URLEncoder
@@ -67,7 +68,7 @@ class HistoricalAnalyticsWorker(context: Context, parameters: WorkerParameters) 
                         put("X-Rettiwt-Api-Key", endpoint.token)
                     }
                 }
-                val response = HttpTransport.post("${endpoint.url}/analytics/$encoded/backfill", "", headers,
+                val response = HttpTransport.post(ReportOperation.BRIDGE_BACKFILL, "${endpoint.url}/analytics/$encoded/backfill", "", headers,
                     connectTimeoutMs = 12_000, readTimeoutMs = 90_000, userAgent = "Twidget (Android)")
                 if (response.code in setOf(401, 403, 404)) return Result.failure()
                 root = JSONObject(HttpTransport.requireSuccess(response, "Historical analytics"))

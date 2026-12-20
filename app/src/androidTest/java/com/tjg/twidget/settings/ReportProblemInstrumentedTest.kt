@@ -1,8 +1,13 @@
 package com.tjg.twidget.settings
 
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
 import android.view.View
+import android.view.ViewGroup
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.widget.CheckBox
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatEditText
@@ -11,7 +16,9 @@ import androidx.preference.Preference
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
 import com.tjg.twidget.R
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +78,57 @@ class ReportProblemInstrumentedTest {
                 assertEquals("Example", second.findViewById<AppCompatEditText>(R.id.report_title).text.toString())
                 assertEquals("Steps", second.findViewById<AppCompatEditText>(R.id.report_body).text.toString())
                 second.onBackPressedDispatcher.onBackPressed()
+            }
+        }
+    }
+
+    @Test fun composerKeepsFloatingActionsAndReservesNavigationOrKeyboardSpace() {
+        val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 0)
+        ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ToolbarLayout>(R.id.preference_toolbar_layout)
+                val floating = root.findViewById<FloatingBottomLayout>(R.id.report_actions)
+                assertTrue(floating.isShowingFloatingItemBackground())
+                assertTrue(floating.findViewById<View>(R.id.report_attach).isClickable)
+                assertTrue(floating.findViewById<View>(R.id.report_send).isClickable)
+                val form = activity.findViewById<View>(R.id.report_composer)
+                val label = form.findViewById<View>(R.id.report_area)
+                for (id in listOf(R.id.report_title, R.id.report_body)) {
+                    val field = form.findViewById<AppCompatEditText>(id)
+                    assertEquals(label.left, field.left + field.paddingLeft)
+                    assertEquals(label.right, field.right - field.paddingRight)
+                }
+                fun verifyInsets(nav: Int, keyboard: Int) {
+                    val insets = WindowInsetsCompat.Builder(requireNotNull(ViewCompat.getRootWindowInsets(root)))
+                        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, nav))
+                        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
+                        .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
+                        .build()
+                    ViewCompat.dispatchApplyWindowInsets(root, insets)
+                    val margin = (form.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+                    val clearance = maxOf(nav, keyboard)
+                    assertEquals(clearance, root.paddingBottom + margin)
+                    // Measure a compact viewport and check the end of the actual notice.
+                    val height = 1500
+                    // The first layout sizes the floating buttons, the next applies their clearance.
+                    repeat(2) {
+                        root.measure(View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+                        root.layout(0, 0, root.measuredWidth, height)
+                    }
+                    form.scrollTo(0, 10000)
+                    val notice = form.findViewById<View>(R.id.report_disclosure)
+                    val bounds = Rect(0, 0, notice.width, notice.height)
+                    root.offsetDescendantRectToMyCoords(notice, bounds)
+                    val buttons = Rect(0, 0, floating.width, floating.height)
+                    root.offsetDescendantRectToMyCoords(floating, buttons)
+                    assertTrue("Buttons end at ${buttons.bottom}", buttons.bottom <= height - clearance)
+                    assertTrue("Notice ends at ${bounds.bottom}, actions start at ${buttons.top}, form height ${form.height}, padding ${form.paddingBottom}, scroll ${form.scrollY}",
+                        bounds.bottom <= buttons.top)
+                }
+                verifyInsets(72, 0)
+                verifyInsets(72, 640)
+                verifyInsets(24, 0)
             }
         }
     }

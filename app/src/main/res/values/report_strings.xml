@@ -12,9 +12,9 @@
         <item>Sometimes</item>
     </string-array>
     <string name="report_logs">Send app logs</string>
-    <string name="report_log_preview">View logs</string>
     <string name="report_log_summary">Device information and recent app events</string>
-    <string name="report_attach">Attach file</string>
+    <string name="report_attach">Attach</string>
+    <string name="report_send_action">Send</string>
     <string name="report_attachments">Attachments</string>
     <string-array name="report_areas">
         <item>AI functionality</item>

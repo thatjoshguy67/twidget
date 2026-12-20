@@ -12,9 +12,9 @@
         <item>Manchmal</item>
     </string-array>
     <string name="report_logs">App-Protokolle senden</string>
-    <string name="report_log_preview">Protokolle ansehen</string>
     <string name="report_log_summary">Geräteinformationen und letzte App-Ereignisse</string>
-    <string name="report_attach">Datei anhängen</string>
+    <string name="report_attach">Anhängen</string>
+    <string name="report_send_action">Senden</string>
     <string name="report_attachments">Anhänge</string>
     <string-array name="report_areas">
         <item>KI-Funktionen</item>

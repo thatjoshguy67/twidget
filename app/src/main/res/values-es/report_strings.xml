@@ -12,9 +12,9 @@
         <item>A veces</item>
     </string-array>
     <string name="report_logs">Enviar registros de la aplicación</string>
-    <string name="report_log_preview">Ver registros</string>
     <string name="report_log_summary">Información del dispositivo y eventos recientes de la aplicación</string>
-    <string name="report_attach">Adjuntar archivo</string>
+    <string name="report_attach">Adjuntar</string>
+    <string name="report_send_action">Enviar</string>
     <string name="report_attachments">Archivos adjuntos</string>
     <string-array name="report_areas">
         <item>Funciones de IA</item>

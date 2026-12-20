@@ -12,9 +12,9 @@
         <item>Soms</item>
     </string-array>
     <string name="report_logs">App-logboeken verzenden</string>
-    <string name="report_log_preview">Logboeken bekijken</string>
     <string name="report_log_summary">Apparaatgegevens en recente app-gebeurtenissen</string>
-    <string name="report_attach">Bestand toevoegen</string>
+    <string name="report_attach">Toevoegen</string>
+    <string name="report_send_action">Versturen</string>
     <string name="report_attachments">Bijlagen</string>
     <string-array name="report_areas">
         <item>AI-functies</item>

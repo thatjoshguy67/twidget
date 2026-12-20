@@ -1,6 +1,6 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/report_composer" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/oneui_bg" android:fillViewport="true">
+    android:background="@color/oneui_bg" android:fillViewport="true" android:clipToPadding="false">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="20dp">
@@ -14,13 +14,13 @@
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/report_title" style="?attr/editTextStyle"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:minHeight="48dp"
+                android:layout_marginTop="6dp" android:minHeight="48dp"
                 android:hint="@string/report_title" android:inputType="textCapSentences"
                 android:maxLength="120" android:imeOptions="actionNext" />
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/report_body" style="?attr/editTextStyle"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:layout_marginBottom="20dp"
+                android:layout_marginBottom="12dp"
                 android:hint="@string/report_body" android:minLines="7"
                 android:inputType="textCapSentences|textMultiLine" android:gravity="top|start"
                 android:imeOptions="flagNoExtractUi" android:maxLength="6000" />
@@ -52,13 +52,10 @@
                 android:layout_height="wrap_content" android:minHeight="48dp" android:checked="true"
                 android:text="@string/report_logs" android:textSize="17sp" android:paddingStart="8dp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginStart="40dp" android:textSize="13sp" android:text="@string/report_log_summary" />
-            <Button android:id="@+id/report_preview" style="?android:attr/borderlessButtonStyle"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="24dp" android:text="@string/report_log_preview" android:textAllCaps="false" />
+                android:layout_marginStart="40dp" android:layout_marginBottom="10dp" android:textSize="13sp" android:text="@string/report_log_summary" />
         </LinearLayout>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp" android:layout_marginTop="16dp"
+            android:id="@+id/report_disclosure" android:layout_marginHorizontal="12dp" android:layout_marginTop="16dp"
             android:text="@string/report_disclosure" android:textSize="14sp" android:textColor="@color/oneui_text_primary" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

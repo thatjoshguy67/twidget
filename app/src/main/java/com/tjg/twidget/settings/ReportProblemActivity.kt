@@ -3,11 +3,10 @@ package com.tjg.twidget.settings
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -19,6 +18,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -27,7 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.tjg.twidget.R
 import com.tjg.twidget.ui.EdgeToEdgeActivity
-import dev.oneuiproject.oneui.R as OneUiR
+import com.tjg.twidget.ui.installFloatingButtons
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +81,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
 
     private val areas = listOf("AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other")
     private val frequencies = listOf("Once", "Often", "Sometimes")
-    private lateinit var form: View
+    private lateinit var form: NestedScrollView
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             if (draft.result.value?.busy == true) return
@@ -96,19 +96,49 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_preference_screen)
+        setContentView(R.layout.activity_report_problem)
         val toolbar = findViewById<ToolbarLayout>(R.id.preference_toolbar_layout)
-        toolbar.setTitle(getString(R.string.report_problem))
         toolbar.setNavigationButtonOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        val container = findViewById<ViewGroup>(R.id.preference_fragment_container)
-        form = layoutInflater.inflate(R.layout.report_problem, container, false)
-        container.addView(form)
+        form = findViewById(R.id.report_composer)
         if (savedInstanceState == null) {
             form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
             form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
             form.findViewById<CheckBox>(R.id.report_logs).isChecked = intent.getBooleanExtra("logs", true)
         }
-        applyEdgeToEdgeInsets(toolbar) { bottom -> form.setPadding(0, 0, 0, bottom) }
+        val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
+        val attach = bar.findViewById<View>(R.id.report_attach)
+        val send = bar.findViewById<View>(R.id.report_send)
+        attach.setOnClickListener { chooseAttachment() }
+        send.setOnClickListener { confirmReport() }
+        val gap = (16 * resources.displayMetrics.density).toInt()
+        // Align the native text and underline insets with the two selection rows.
+        for (id in listOf(R.id.report_title, R.id.report_body)) {
+            val field = form.findViewById<EditText>(id)
+            val params = field.layoutParams as ViewGroup.MarginLayoutParams
+            params.marginStart = -field.paddingStart
+            params.marginEnd = -field.paddingEnd
+            field.layoutParams = params
+        }
+        // SESL can measure the content at full coordinator height and then position
+        // it below the app bar. Keep the scrolling viewport within the visible page.
+        val viewport = form.parent as ViewGroup
+        val bounds = Rect()
+        toolbar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            bounds.set(0, 0, viewport.width, viewport.height)
+            toolbar.offsetDescendantRectToMyCoords(viewport, bounds)
+            val overflow = (bounds.bottom - (toolbar.height - toolbar.paddingBottom)).coerceAtLeast(0)
+            if (viewport.paddingBottom != overflow) viewport.setPadding(0, 0, 0, overflow)
+        }
+        // Keep the scroll viewport (including its fade) above system navigation.
+        // The root already consumes the IME when it is taller than navigation.
+        applyEdgeToEdgeInsets(toolbar) { bottom ->
+            bar.updateBottomMarginForNavigationBar(gap, bottom)
+            val params = form.layoutParams as ViewGroup.MarginLayoutParams
+            if (params.bottomMargin != bottom) {
+                params.bottomMargin = bottom
+                form.layoutParams = params
+            }
+        }
         onBackPressedDispatcher.addCallback(this, back)
         val categories = resources.getStringArray(R.array.report_areas).toList()
         val category = form.findViewById<View>(R.id.report_area)
@@ -133,15 +163,10 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         }
         bindFile(media, draft.media)
         bindFile(bug, draft.bug)
-        form.findViewById<View>(R.id.report_preview).setOnClickListener {
-            AlertDialog.Builder(this).setTitle(R.string.report_log_preview).setMessage(diagnostics())
-                .setPositiveButton(android.R.string.ok, null).show()
-        }
         draft.result.observe(this) { result ->
-            listOf(category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
+            listOf(attach, send, category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
                 form.findViewById<View>(R.id.report_body), form.findViewById<View>(R.id.report_logs)).forEach { it.isEnabled = !result.busy }
             toolbar.setTitle(getString(if (result.busy) R.string.report_sending else R.string.report_problem))
-            invalidateOptionsMenu()
             result.error?.let {
                 AlertDialog.Builder(this).setMessage(it).setPositiveButton(android.R.string.ok, null).show()
                 draft.result.value = ReportResult()
@@ -165,26 +190,12 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        if ((draft.category.value ?: -1) < 0) return false
-        fun action(label: Int, icon: Int, click: () -> Unit) {
-            menu.add(Menu.NONE, label, Menu.NONE, label).apply {
-                setIcon(icon)
-                this.icon?.setTint(getColor(R.color.oneui_text_primary))
-                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                isEnabled = draft.result.value?.busy != true
-                setOnMenuItemClickListener { click(); true }
-            }
-        }
-        action(R.string.report_attach, OneUiR.drawable.ic_oui_attach) {
-            AlertDialog.Builder(this).setTitle(R.string.report_limits)
-                .setItems(arrayOf(getString(R.string.report_media), getString(R.string.report_bug))) { _, index ->
-                    if (index == 0) pickMedia.launch(arrayOf("image/png", "image/jpeg", "image/gif", "image/webp", "video/mp4", "video/webm"))
-                    else pickBug.launch(arrayOf("text/plain", "application/zip", "application/x-zip-compressed"))
-                }.show()
-        }
-        action(R.string.report_send, R.drawable.ic_settings_send, ::confirmReport)
-        return true
+    private fun chooseAttachment() {
+        AlertDialog.Builder(this).setTitle(R.string.report_limits)
+            .setItems(arrayOf(getString(R.string.report_media), getString(R.string.report_bug))) { _, index ->
+                if (index == 0) pickMedia.launch(arrayOf("image/png", "image/jpeg", "image/gif", "image/webp", "video/mp4", "video/webm"))
+                else pickBug.launch(arrayOf("text/plain", "application/zip", "application/x-zip-compressed"))
+            }.show()
     }
 
     private fun confirmReport() {

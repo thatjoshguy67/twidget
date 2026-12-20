@@ -16,4 +16,5 @@
     <item name="dashboard_mode_transition" type="id" />
     <item name="dashboard_jiggle_amount" type="id" />
     <item name="milestone_celebration_listener" type="id" />
+    <item type="id" name="report_actions" />
 </resources>

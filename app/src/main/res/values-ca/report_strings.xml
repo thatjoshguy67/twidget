@@ -12,9 +12,9 @@
         <item>De vegades</item>
     </string-array>
     <string name="report_logs">Envia els registres de l’aplicació</string>
-    <string name="report_log_preview">Mostra els registres</string>
     <string name="report_log_summary">Informació del dispositiu i esdeveniments recents de l’aplicació</string>
-    <string name="report_attach">Adjunta un fitxer</string>
+    <string name="report_attach">Adjunta</string>
+    <string name="report_send_action">Envia</string>
     <string name="report_attachments">Fitxers adjunts</string>
     <string-array name="report_areas">
         <item>Funcions d’IA</item>

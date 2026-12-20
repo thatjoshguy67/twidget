@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<dev.oneuiproject.oneui.layout.ToolbarLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/preference_toolbar_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oneui_bg"
+    app:expandable="false"
+    app:expanded="false"
+    app:handleInsets="false"
+    app:showNavButtonAsBack="true"
+    app:title="@string/report_problem">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_location="main_content">
+
+        <include layout="@layout/report_problem" />
+    </FrameLayout>
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

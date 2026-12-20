@@ -12,9 +12,9 @@
         <item>Thỉnh thoảng</item>
     </string-array>
     <string name="report_logs">Gửi nhật ký ứng dụng</string>
-    <string name="report_log_preview">Xem nhật ký</string>
     <string name="report_log_summary">Thông tin thiết bị và sự kiện ứng dụng gần đây</string>
-    <string name="report_attach">Đính kèm tệp</string>
+    <string name="report_attach">Đính kèm</string>
+    <string name="report_send_action">Gửi</string>
     <string name="report_attachments">Tệp đính kèm</string>
     <string-array name="report_areas">
         <item>Tính năng AI</item>

@@ -12,9 +12,9 @@
         <item>Parfois</item>
     </string-array>
     <string name="report_logs">Envoyer les journaux de l’application</string>
-    <string name="report_log_preview">Voir les journaux</string>
     <string name="report_log_summary">Informations sur l’appareil et événements récents de l’application</string>
-    <string name="report_attach">Joindre un fichier</string>
+    <string name="report_attach">Joindre</string>
+    <string name="report_send_action">Envoyer</string>
     <string name="report_attachments">Pièces jointes</string>
     <string-array name="report_areas">
         <item>Fonctions d’IA</item>

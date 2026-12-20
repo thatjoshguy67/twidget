@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
+import com.tjg.twidget.settings.ReportableField
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.widget.TwidgetWidget
 import java.text.NumberFormat
@@ -34,7 +35,8 @@ internal object MilestoneEditDialog {
             setSelectAllOnFocus(true)
         }
         container.addView(sectionLabel(activity, R.string.milestone_target))
-        container.addView(targetInput)
+        val field = ReportableField(targetInput, ReportSite.MILESTONE)
+        container.addView(field)
 
         val showPercentSwitch = SwitchCompat(activity).apply {
             text = activity.getString(R.string.milestone_show_percent)
@@ -64,7 +66,8 @@ internal object MilestoneEditDialog {
                 if (!saveMilestoneEdit(
                         activity = activity,
                         account = account,
-                        targetInput = targetInput,
+                        raw = targetInput.text?.toString()?.trim().orEmpty(),
+                        field = field,
                         showPercent = showPercentSwitch.isChecked,
                         followersCount = stats.followersCount,
                         followersKnown = stats.followersKnown,
@@ -82,12 +85,12 @@ internal object MilestoneEditDialog {
     private fun saveMilestoneEdit(
         activity: MainActivity,
         account: String,
-        targetInput: EditText,
+        raw: String,
+        field: ReportableField,
         showPercent: Boolean,
         followersCount: Long,
         followersKnown: Boolean,
     ): Boolean {
-        val raw = targetInput.text?.toString()?.trim().orEmpty()
         if (raw.isBlank()) {
             TwidgetStore.saveMilestoneSettings(
                 activity,
@@ -101,12 +104,12 @@ internal object MilestoneEditDialog {
         }
         val parsed = MilestonePolicy.parseInput(raw)
         if (!parsed.valid || parsed.target == null) {
-            ReportSite.MILESTONE.show(targetInput, R.string.milestone_invalid_target)
+            field.showError(R.string.milestone_invalid_target)
             return false
         }
         if (!MilestonePolicy.isTargetAboveFollowers(parsed.target, followersCount, followersKnown)) {
-            ReportSite.MILESTONE.show(
-                targetInput, R.string.milestone_target_must_exceed,
+            field.showError(
+                R.string.milestone_target_must_exceed,
                 activity.getString(
                     R.string.milestone_target_below_followers,
                     NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(followersCount),

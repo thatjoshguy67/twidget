@@ -24,20 +24,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
+import com.tjg.twidget.settings.ReportableField
 import com.tjg.twidget.ui.TwidgetFonts
 import java.util.function.Consumer
 
 object BriefApiKeyDialog {
     const val AI_STUDIO_API_KEY_URL = "https://aistudio.google.com/apikey"
 
-    private fun save(activity: FragmentActivity, dialog: AlertDialog, input: EditText, method: String,
+    private fun save(activity: FragmentActivity, dialog: AlertDialog, input: EditText, field: ReportableField, method: String,
         required: Boolean, original: String, onSaved: (String) -> Unit) {
         val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         if (!button.isEnabled) return
         val key = input.text.toString().trim()
         if (key.isBlank() && required) {
-            input.error = activity.getString(R.string.brief_api_key_required_error)
-            ReportSite.BRIEF.show(input, R.string.brief_api_key_required_error)
+            field.showError(R.string.brief_api_key_required_error)
             return
         }
         button.isEnabled = false
@@ -54,8 +54,7 @@ object BriefApiKeyDialog {
                     dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
                     button.isEnabled = true
                     input.isEnabled = true
-                    input.error = activity.getString(R.string.brief_credential_error)
-                    ReportSite.BRIEF.show(input, R.string.brief_credential_error)
+                    field.showError(R.string.brief_credential_error)
                 }
                 return@launch
             }
@@ -84,12 +83,13 @@ object BriefApiKeyDialog {
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
                 setText(original)
             }
+            val field = ReportableField(input, ReportSite.BRIEF)
             val dialog = AlertDialog.Builder(activity).setTitle(R.string.brief_setup_openai)
                 .setMessage(R.string.brief_setup_openai_summary)
-                .setView(input).setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.save, null).create()
+                .setView(field).setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.save, null).create()
             dialog.setOnShowListener {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    save(activity, dialog, input, "key", required, original, onSaved)
+                    save(activity, dialog, input, field, "key", required, original, onSaved)
                 }
             }
             dialog.show()
@@ -100,9 +100,14 @@ object BriefApiKeyDialog {
         val input = content.findViewById<EditText>(R.id.brief_api_key_input).apply {
             setText(original)
         }
+        val parent = input.parent as ViewGroup
+        val params = input.layoutParams
+        parent.removeView(input)
+        val field = ReportableField(input, ReportSite.BRIEF)
+        parent.addView(field, params)
         fun openLink(url: String, error: Int) {
             runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                .onFailure { ReportSite.BRIEF.show(input, error) }
+                .onFailure { field.showError(error) }
         }
         content.findViewById<TextView>(R.id.brief_api_key_message).apply {
             text = SpannableString(activity.getText(R.string.brief_api_key_dialog_body)).apply {
@@ -129,7 +134,7 @@ object BriefApiKeyDialog {
         dialog.setOnShowListener {
             styleWindow(activity, dialog)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                save(activity, dialog, input, "gemini", required, original, onSaved)
+                save(activity, dialog, input, field, "gemini", required, original, onSaved)
             }
         }
         input.setOnEditorActionListener { _, action, _ ->

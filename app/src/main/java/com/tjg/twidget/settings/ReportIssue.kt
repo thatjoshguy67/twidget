@@ -4,7 +4,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -67,16 +72,46 @@ internal enum class ReportSite(private val area: ReportArea, @param:StringRes pr
 
     fun show(activity: Activity, @StringRes reason: Int, display: CharSequence? = null) {
         if (activity.isDestroyed || activity.isFinishing) return
-        show(activity.findViewById<View>(android.R.id.content), reason, display)
+        val view = activity.findViewById<View>(android.R.id.content)
+        Snackbar.seslMake(view, display ?: activity.getString(reason), Snackbar.LENGTH_LONG,
+            Snackbar.SESL_SNACKBAR_TYPE_SUGGESTION)
+            .setAction(R.string.report_issue) { open(activity, reason) }.show()
+    }
+}
+
+/** Keep errors in the dialog layout. A window snackbar would cover the input and its actions. */
+internal class ReportableField(field: View, private val site: ReportSite) : LinearLayout(field.context) {
+    private val message = TextView(context).apply {
+        setTextColor(context.getColor(R.color.metric_red))
+        setPaddingRelative(field.paddingStart, 0, field.paddingEnd, 0)
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val error = LinearLayout(context).apply {
+        orientation = VERTICAL
+        visibility = GONE
     }
 
-    // Dialog errors need an action in the dialog's own window.
-    fun show(view: View, @StringRes reason: Int, display: CharSequence? = null) {
-        if (!view.isAttachedToWindow) return
-        val context = view.context
-        Snackbar.seslMake(view, display ?: context.getString(reason), Snackbar.LENGTH_LONG,
-            Snackbar.SESL_SNACKBAR_TYPE_SUGGESTION)
-            .setAction(R.string.report_issue) { open(context, reason) }.show()
+    init {
+        orientation = VERTICAL
+        addView(field, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(error)
+        if (field is EditText) field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) = clearError()
+        })
+    }
+
+    fun clearError() {
+        error.visibility = GONE
+    }
+
+    fun showError(@StringRes reason: Int, display: CharSequence? = null) {
+        message.text = display ?: context.getString(reason)
+        error.removeAllViews()
+        error.addView(message)
+        error.addView(site.button(context, reason))
+        error.visibility = VISIBLE
     }
 }
 

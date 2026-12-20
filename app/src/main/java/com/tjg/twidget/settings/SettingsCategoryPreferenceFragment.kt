@@ -474,10 +474,11 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             setText(username)
             selectAll()
         }
+        val field = ReportableField(input, ReportSite.ACCOUNTS)
         val dialog = AlertDialog.Builder(context)
             .setTitle(R.string.change_account_handle)
             .setMessage(R.string.change_account_handle_message)
-            .setView(input)
+            .setView(field)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
             .create()
@@ -485,8 +486,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val next = input.text.toString().trim().trimStart('@')
                 if (!next.matches(Regex("[A-Za-z0-9_]{1,15}"))) {
-                    input.error = getString(R.string.invalid_account_handle)
-                    ReportSite.ACCOUNTS.show(input, R.string.invalid_account_handle)
+                    field.showError(R.string.invalid_account_handle)
                     return@setOnClickListener
                 }
                 if (accountRemovalBusy) return@setOnClickListener
@@ -498,7 +498,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 com.tjg.twidget.core.AppExecutors.execute(onRejected = {
                     accountRemovalBusy = false
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                    ReportSite.ACCOUNTS.show(input, R.string.l10n_error_account_save)
+                    field.showError(R.string.l10n_error_account_save)
                 }) {
                     val result = runCatching {
                         val profile = com.tjg.twidget.providers.RettiwtClient.refresh(appContext, next)
@@ -515,8 +515,8 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                                 buildScreen()
                             } else {
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                input.error = UiMessages.resolve(requireContext(), result.exceptionOrNull()?.message, R.string.sync_failed)
-                                ReportSite.ACCOUNTS.show(input, R.string.l10n_error_account_save, input.error)
+                                field.showError(R.string.l10n_error_account_save,
+                                    UiMessages.resolve(requireContext(), result.exceptionOrNull()?.message, R.string.sync_failed))
                             }
                         }
                     }

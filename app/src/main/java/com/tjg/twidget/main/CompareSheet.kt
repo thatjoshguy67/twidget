@@ -16,6 +16,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
+import com.tjg.twidget.settings.ReportableField
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.latestMeasurements
 import com.tjg.twidget.core.AppExecutors
@@ -146,14 +147,14 @@ internal class CompareSheet(private val activity: MainActivity) {
             setSingleLine(true)
             filters = arrayOf(InputFilter.LengthFilter(16))
         }
-        val editor = AlertDialog.Builder(activity).setTitle(R.string.compare_type_handle).setView(input)
+        val field = ReportableField(input, ReportSite.COMPARE)
+        val editor = AlertDialog.Builder(activity).setTitle(R.string.compare_type_handle).setView(field)
             .setNegativeButton(R.string.compare_cancel, null).setPositiveButton(R.string.compare_use_account, null).create()
         editor.setOnShowListener {
             editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = input.text.toString().trim().trimStart('@')
                 if (!value.matches(Regex("[A-Za-z0-9_]{1,15}"))) {
-                    input.error = activity.getString(R.string.compare_invalid_handle)
-                    ReportSite.COMPARE.show(input, R.string.compare_invalid_handle)
+                    field.showError(R.string.compare_invalid_handle)
                 } else { editor.dismiss(); select(index, value) }
             }
         }

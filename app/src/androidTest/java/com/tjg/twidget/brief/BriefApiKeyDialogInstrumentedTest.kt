@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.descendants
 import androidx.core.widget.NestedScrollView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -127,7 +128,15 @@ class BriefApiKeyDialogInstrumentedTest {
                 input.setText("   ")
                 input.onEditorAction(EditorInfo.IME_ACTION_DONE)
                 assertTrue(dialog.isShowing)
-                assertNotNull(input.error)
+                val form = input.parent as ViewGroup
+                val error = form.descendants.filterIsInstance<TextView>()
+                    .single { it.text.toString() == input.context.getString(R.string.brief_api_key_required_error) }
+                val report = form.descendants.filterIsInstance<TextView>()
+                    .single { it.text.toString() == input.context.getString(R.string.report_issue) }
+                assertTrue(error.isShown && report.isShown && report.isClickable)
+                assertEquals(input.paddingStart, error.paddingStart)
+                input.setText("edited")
+                assertFalse(error.isShown || report.isShown)
                 dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
                 assertEquals(original, BriefSettingsStore.geminiApiKey(context))
             }

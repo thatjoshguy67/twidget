@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.picker.widget.SeslNumberPicker
 import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
+import com.tjg.twidget.settings.ReportableField
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.data.TwidgetStore
@@ -60,6 +61,8 @@ internal object MilestoneGoalDialog {
             }
         }
 
+        val field = ReportableField(content, ReportSite.MILESTONE)
+        picker.setOnValueChangedListener { _, _, _ -> field.clearError() }
         val dialog = AlertDialog.Builder(activity)
             .setTitle(
                 if (existing == null) {
@@ -68,7 +71,7 @@ internal object MilestoneGoalDialog {
                     activity.getString(R.string.milestone_edit_goal_title, metric.goalNoun(activity))
                 },
             )
-            .setView(content)
+            .setView(field)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.milestone_select, null)
             .create()
@@ -77,7 +80,7 @@ internal object MilestoneGoalDialog {
                 if (picker.isEditTextMode) picker.setEditTextMode(false)
                 val target = pickerValueToTarget(metric, picker.value)
                 if (target <= current) {
-                    ReportSite.MILESTONE.show(picker, R.string.milestone_target_must_exceed)
+                    field.showError(R.string.milestone_target_must_exceed)
                     return@setOnClickListener
                 }
                 val updated = MilestoneGoalStore.readAll(activity, account)

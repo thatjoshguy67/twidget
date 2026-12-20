@@ -1,5 +1,6 @@
 package com.tjg.twidget.settings
 
+import android.app.Instrumentation
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
@@ -28,6 +29,55 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ReportProblemInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun submissionShowsPublicIssueAfterRecreationAndDoneReturnsSuccess() {
+        val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 3)
+        ActivityScenario.launchActivityForResult<ReportProblemActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                ViewModelProvider(activity)[ReportDraft::class.java].result.value = ReportResult(reference = "GH-987")
+            }
+            instrumentation.waitForIdleSync()
+            scenario.recreate()
+            var opened: Intent? = null
+            val monitor = object : Instrumentation.ActivityMonitor() {
+                override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                    opened = intent
+                    return Instrumentation.ActivityResult(android.app.Activity.RESULT_CANCELED, null)
+                }
+            }
+            instrumentation.addMonitor(monitor)
+            try {
+                scenario.onActivity { activity ->
+                    assertNull(activity.findViewById<View>(R.id.report_composer))
+                    assertNull(activity.findViewById<View>(R.id.report_actions))
+                    val link = activity.findViewById<TextView>(R.id.report_track)
+                    val done = activity.findViewById<View>(R.id.report_done)
+                    assertEquals(activity.getString(R.string.report_track, "987"), link.text.toString())
+                    assertTrue(link.isShown && link.getGlobalVisibleRect(Rect()))
+                    assertTrue(done.isShown && done.getGlobalVisibleRect(Rect()))
+                    link.performClick()
+                    assertEquals(Intent.ACTION_VIEW, opened?.action)
+                    assertEquals("https://github.com/thatjoshguy67/twidget/issues/987", opened?.dataString)
+                    done.performClick()
+                }
+                assertEquals(android.app.Activity.RESULT_OK, scenario.result.resultCode)
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
+        }
+    }
+
+    @Test fun previousServerReceiptsNeverShowInternalIdsOrIncorrectLinks() {
+        val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 0)
+        ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                ViewModelProvider(activity)[ReportDraft::class.java].result.value = ReportResult(reference = "TJG-123")
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.report_track).visibility)
+                assertEquals(activity.getString(R.string.report_sent), activity.findViewById<TextView>(R.id.report_submitted_title).text)
+                assertTrue(activity.findViewById<View>(R.id.report_done).isShown)
+            }
+        }
+    }
 
     @Test fun nativeCategoryOpensSeparateComposerAndRetainsDraftOnBack() {
         ActivityScenario.launch(ReportCategoriesActivity::class.java).use { scenario ->

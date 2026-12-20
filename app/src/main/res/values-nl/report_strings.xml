@@ -30,10 +30,10 @@
     <string name="report_bug">Foutrapport toevoegen</string>
     <string name="report_remove">%1$s verwijderen</string>
     <string name="report_limits">Afbeeldingen (PNG, JPG, GIF, WebP) of video’s (MP4, WebM) tot 10 MB. Foutrapporten tot 5 MB.</string>
-    <string name="report_disclosure">De titel, beschrijving, categorie en frequentie worden openbaar op GitHub. Het team kan bijlagen en meegestuurde logboeken privé bekijken in Linear. Controleer bestanden op persoonsgegevens en wachtwoorden voordat je ze verstuurt.</string>
+    <string name="report_disclosure">Je melding wordt openbaar op GitHub. Alleen de ontwikkelaars kunnen je bijlagen en app-logboeken bekijken.</string>
     <string name="report_send">Melding versturen</string>
     <string name="report_sending">Bezig met versturen…</string>
-    <string name="report_sent">Melding verstuurd · %1$s</string>
+    <string name="report_sent">Melding verstuurd</string>
     <string name="report_required">Vul dit veld in</string>
     <string name="report_unavailable">Melden is nu niet mogelijk. Neem contact op via support@tjg.gg.</string>
     <string name="report_invalid">Controleer de bestandstypen en groottes en probeer het opnieuw.</string>
@@ -45,4 +45,6 @@
     <string name="report_crash">Twidget is onverwacht afgesloten</string>
     <string name="report_crash_prompt">Je kunt beschrijven wat er gebeurde en kiezen of je crashgegevens met de app-logboeken wilt meesturen.</string>
     <string name="report_crash_logs">Apparaatgegevens, recente app-gebeurtenissen en crashgegevens</string>
+    <string name="report_sent_message">Je melding is naar de ontwikkelaars gestuurd.</string>
+    <string name="report_track">Melding #%1$s volgen op GitHub</string>
 </resources>

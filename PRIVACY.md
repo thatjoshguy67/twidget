@@ -194,30 +194,37 @@ be directed to Google.
 
 ### Reporting a problem
 
-When you choose **Settings → Report problem** and tap **Send report**, the
-shared Twidget bridge posts your title, description, category and frequency
-to a public GitHub issue that syncs to Linear. This works independently of
-your data source and shared history setting. Anyone can read or copy the
-issue. The bridge keeps a report hash and issue number for up to seven days
+When you confirm **Send report**, Twidget sends your report to the developers.
+Your title, description, category and frequency appear in a public GitHub
+issue. You can track it from the confirmation screen. Anyone can read or
+copy the issue, regardless of your data source and shared history setting.
+The bridge keeps a report hash and issue number for up to seven days
 to prevent duplicate submissions. Avoid including personal details,
 credentials or security vulnerabilities.
 
-Attachments are optional and uploaded separately for the team in Linear.
+Optional attachments and logs go to the developers through a private issue
+tracker. They are not posted on GitHub.
 The bridge processes them in memory and uses generic filenames. Files you
 choose are sent as-is and may include metadata, account information or logs.
 Check their contents before sending.
 
-**Send app logs** is checked by default. You can preview the exact text
-or turn it off before submitting. Twidget keeps the last 40 events in memory
-for the current app process, including elapsed times, HTTP status codes,
+**Send app logs** is checked by default. You can uncheck it before sending.
+Twidget keeps the last 40 events in memory for the current app process,
+including elapsed times, HTTP status codes,
 network failures, widget refresh outcomes and AI processing outcomes.
 The log attachment includes these events along with
 app and Android versions, device model, display settings, data source type,
 refresh and sharing settings, and recent Android process exit reason codes
 when available. It excludes account names, keys, URLs, prompts and raw system logs.
 
+After an unexpected app crash, Twidget may save a short stack trace on your
+device. It contains exception types and app code locations, without exception
+messages. On the next launch, you can choose whether to report the crash.
+Twidget discards traces older than seven days when checking for a crash.
+The trace is sent only if you submit the report with **Send app logs** checked.
+
 Issues and attachments may remain in the trackers after resolution. Contact
-support with your report reference to request removal. Public copies outside
+support with your GitHub issue link to request removal. Public copies outside
 our control may persist.
 
 ### Updates, images, and external links
@@ -274,7 +281,7 @@ Information may be processed by the following categories of recipient:
 - public-profile and analytics providers selected by the user, including
   FxTwitter/FxEmbed, X, TwitterAPIs, and a configured bridge operator;
 - Google, for optional Gemini Cloud processing and ML Kit SDK operations;
-- Linear and GitHub, for problem reports you submit;
+- GitHub and the developers’ private issue tracker, for reports you submit;
 - GitHub, for release notes and, in GitHub builds, update checks and downloads;
 - Unavatar and image hosts, when the app retrieves an image; and
 - infrastructure providers used to host the maintainer-operated bridge and its

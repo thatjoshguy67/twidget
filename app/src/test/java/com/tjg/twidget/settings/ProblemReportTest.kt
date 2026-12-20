@@ -13,6 +13,14 @@ class ProblemReportTest {
         assertFalse(isReportReference("https://example.org/TJG-16"))
     }
 
+    @Test fun onlyPublicIssueReceiptsCanBecomeTrackingLinks() {
+        assertEquals("987", githubIssueNumber("GH-987"))
+        assertTrue(isReportReference("GH-987"))
+        for (value in listOf("THA-16", "TJG-16", "GH-0", "GH-001", "GH-1/other", "GH-1\n", "https://example.org/1")) {
+            assertNull(githubIssueNumber(value))
+        }
+    }
+
     @Test fun attachmentLimitsUseActualBytes() {
         val data = byteArrayOf(0, -1, 10)
         assertArrayEquals(data, readAttachment(data.inputStream(), 3))

@@ -105,11 +105,11 @@ test("public text is attributed to a user and isolated from markup and private a
   data.append("bug", new Blob(["private diagnostics"]), "personal-name.txt");
   const response = await post(data);
   assert.equal(response.status, 201);
-  assert.deepEqual(await response.json(), { reference: "TJG-1" });
+  assert.deepEqual(await response.json(), { reference: "GH-987" });
   assert.equal(updates[0].projectId, "project");
   assert.equal(updates[0].stateId, "todo");
   assert.deepEqual(updates[0].addedLabelIds, ["bug", "widgets"]);
-  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|diagnostics|personal-name|@someone/);
+  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|diagnostics|personal-name|@someone|Linear|TJG-1|attachment/i);
   assert.match(issues[0].body, /Category: Widgets · Frequency: Often/);
   assert.match(issues[0].body, /Tap refresh/);
   assert.equal(attachments[0].title, "bug-report.txt");
@@ -122,8 +122,11 @@ test("partial failure and lost response retries reuse the issue and skip finishe
   data.append("media", new Blob([new Uint8Array([255, 216, 255, 0])]), "photo.jpg");
   data.append("bug", new Blob(["diagnostics"]), "report.txt");
   assert.equal((await post(data)).status, 502);
-  assert.equal((await post(data)).status, 201);
-  assert.equal((await post(data)).status, 201);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await post(data);
+    assert.equal(result.status, 201);
+    assert.deepEqual(await result.json(), { reference: "GH-987" });
+  }
   assert.equal(issues.length, 1);
   assert.equal(uploads.length, 3);
   assert.deepEqual(attachments.map(a => a.title), ["media.jpg", "bug-report.txt"]);

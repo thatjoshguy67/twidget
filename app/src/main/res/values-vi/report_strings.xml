@@ -30,10 +30,10 @@
     <string name="report_bug">Đính kèm báo cáo lỗi</string>
     <string name="report_remove">Xóa %1$s</string>
     <string name="report_limits">Ảnh (PNG, JPG, GIF, WebP) hoặc video (MP4, WebM) tối đa 10 MB. Báo cáo lỗi tối đa 5 MB.</string>
-    <string name="report_disclosure">Tiêu đề, mô tả, danh mục và tần suất sẽ được công khai trên GitHub. Nhóm có thể xem riêng tệp đính kèm và nhật ký bạn gửi trong Linear. Kiểm tra dữ liệu cá nhân và mật khẩu trong tệp trước khi gửi.</string>
+    <string name="report_disclosure">Sự cố của bạn sẽ được công khai trên GitHub. Chỉ nhà phát triển mới có thể xem tệp đính kèm và nhật ký ứng dụng.</string>
     <string name="report_send">Gửi báo cáo</string>
     <string name="report_sending">Đang gửi…</string>
-    <string name="report_sent">Đã gửi báo cáo · %1$s</string>
+    <string name="report_sent">Đã gửi báo cáo</string>
     <string name="report_required">Điền vào trường này</string>
     <string name="report_unavailable">Không thể gửi báo cáo lúc này. Hãy liên hệ support@tjg.gg.</string>
     <string name="report_invalid">Kiểm tra định dạng và kích thước tệp rồi thử lại.</string>
@@ -45,4 +45,6 @@
     <string name="report_crash">Twidget đã đóng đột ngột</string>
     <string name="report_crash_prompt">Bạn có thể mô tả điều đã xảy ra và chọn gửi kèm thông tin sự cố trong nhật ký ứng dụng.</string>
     <string name="report_crash_logs">Thông tin thiết bị, sự kiện gần đây và chi tiết sự cố</string>
+    <string name="report_sent_message">Báo cáo của bạn đã được gửi đến nhà phát triển.</string>
+    <string name="report_track">Theo dõi sự cố #%1$s trên GitHub</string>
 </resources>

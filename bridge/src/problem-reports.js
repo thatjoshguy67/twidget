@@ -96,8 +96,7 @@ async function githubIssue(report, token, redis, request, signal) {
     body: JSON.stringify({
       title: "[In-app report] " + literal(report.title),
       body: `Submitted by a Twidget user.\n\nCategory: ${report.area} · Frequency: ${report.frequency}` +
-        "\n\n```\n" + literal(report.body) + "\n```" +
-        (report.files.length ? "\n\nAttachments are handled privately in Linear." : ""),
+        "\n\n```\n" + literal(report.body) + "\n```",
       labels: ["bug"],
     }),
   });
@@ -145,7 +144,7 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
     if (wait) await delay(wait, undefined, { signal });
     const { attachmentsForURL } = await graphql(`query ReportMirror($url: String!) {
       attachmentsForURL(url: $url, first: 2) { nodes {
-        issue { id identifier team { id } project { id } attachments(first: 20) { nodes { id } } }
+        issue { id team { id } project { id } attachments(first: 20) { nodes { id } } }
       } }
     }`, { url });
     if (attachmentsForURL.nodes.length === 1) {
@@ -183,7 +182,8 @@ async function submit(report, { key, token, teamId, redisClient, request }, res)
     }`, { input: { id: attachmentId, issueId: issue.id, title: filename, url: assetUrl } });
     if (!attachmentCreate.success) throw new Error("attachment_failed");
   }
-  res.status(201).json({ reference: issue.identifier });
+  // Older clients require a PREFIX-number receipt. Only expose the public issue.
+  res.status(201).json({ reference: `GH-${number}` });
 }
 
 export function mountProblemReports(app, { key, token, teamId, redisClient, request = fetch }) {

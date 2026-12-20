@@ -44,8 +44,8 @@ MP4 or WebM), optional `bug` (5 MiB UTF-8 text or ZIP) and optional `logs`
 (16 KiB UTF-8 text). The hourly limits
 are three attempts per IP and 30 valid uploads across the service, shared by
 Redis. Redis keeps only a hash and issue number for seven days to resume
-partial submissions. HTTP 201 returns a Linear reference after all files
-are attached. A timeout or 502 can occur after issue creation. Retry the same
+partial submissions. HTTP 201 returns the public GitHub issue number as
+`{"reference":"GH-123"}` after all files are attached. A timeout or 502 can occur after issue creation. Retry the same
 draft and files unchanged to resume. Run `node --test test/problem-reports.test.mjs`
 for a local integration check without publishing an issue.
 

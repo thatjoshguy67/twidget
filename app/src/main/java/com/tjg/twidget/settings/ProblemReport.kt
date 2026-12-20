@@ -14,8 +14,11 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 
-// Linear team keys can change while the project and issue numbers stay the same.
+// Old servers may acknowledge a submission with an internal receipt. Never link or display it.
 internal fun isReportReference(value: String) = Regex("[A-Z][A-Z0-9]{0,15}-[0-9]{1,12}").matches(value)
+
+internal fun githubIssueNumber(reference: String): String? =
+    Regex("GH-([1-9][0-9]{0,11})").matchEntire(reference)?.groupValues?.get(1)
 
 internal data class ProblemReport(
     val id: String,

@@ -30,10 +30,10 @@
     <string name="report_bug">Fehlerbericht anhängen</string>
     <string name="report_remove">%1$s entfernen</string>
     <string name="report_limits">Bilder (PNG, JPG, GIF, WebP) oder Videos (MP4, WebM) bis 10 MB. Fehlerberichte bis 5 MB.</string>
-    <string name="report_disclosure">Titel, Beschreibung, Kategorie und Häufigkeit sind auf GitHub öffentlich. Anhänge und mitgesendete Protokolle kann das Team privat in Linear einsehen. Prüfe die Dateien vor dem Senden auf persönliche Daten und Passwörter.</string>
+    <string name="report_disclosure">Deine Meldung ist auf GitHub öffentlich. Nur die Entwickler können deine Anhänge und App-Protokolle sehen.</string>
     <string name="report_send">Bericht senden</string>
     <string name="report_sending">Wird gesendet…</string>
-    <string name="report_sent">Bericht gesendet · %1$s</string>
+    <string name="report_sent">Meldung gesendet</string>
     <string name="report_required">Fülle dieses Feld aus</string>
     <string name="report_unavailable">Berichte sind derzeit nicht verfügbar. Wende dich an support@tjg.gg.</string>
     <string name="report_invalid">Prüfe Dateiformat und Größe und versuche es erneut.</string>
@@ -45,4 +45,6 @@
     <string name="report_crash">Twidget wurde unerwartet beendet</string>
     <string name="report_crash_prompt">Beschreibe, was passiert ist, und entscheide, ob du Absturzdetails mit den App-Protokollen senden möchtest.</string>
     <string name="report_crash_logs">Geräteinformationen, letzte App-Ereignisse und Absturzdetails</string>
+    <string name="report_sent_message">Deine Meldung wurde an die Entwickler gesendet.</string>
+    <string name="report_track">Issue Nr. %1$s auf GitHub verfolgen</string>
 </resources>

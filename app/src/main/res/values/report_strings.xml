@@ -30,10 +30,10 @@
     <string name="report_bug">Attach bug report</string>
     <string name="report_remove">Remove %1$s</string>
     <string name="report_limits">Images (PNG, JPG, GIF, WebP) or videos (MP4, WebM) up to 10 MB. Bug reports up to 5 MB.</string>
-    <string name="report_disclosure">Your title, description, category and frequency will be public on GitHub. The team can see attachments and any logs you send privately in Linear. Check files for personal data and passwords before sending.</string>
+    <string name="report_disclosure">Your issue will be public on GitHub. Only the developers can see your attachments and app logs.</string>
     <string name="report_send">Send report</string>
     <string name="report_sending">Sending…</string>
-    <string name="report_sent">Report sent · %1$s</string>
+    <string name="report_sent">Issue submitted</string>
     <string name="report_required">Fill in this field</string>
     <string name="report_unavailable">Reporting is unavailable. You can contact support@tjg.gg.</string>
     <string name="report_invalid">Check the file formats and sizes, then try again.</string>
@@ -45,4 +45,6 @@
     <string name="report_crash">Twidget closed unexpectedly</string>
     <string name="report_crash_prompt">You can describe what happened and choose whether to include crash details with your app logs.</string>
     <string name="report_crash_logs">Device information, recent app events and crash details</string>
+    <string name="report_sent_message">Your issue has been sent to the developers.</string>
+    <string name="report_track">Track issue #%1$s on GitHub</string>
 </resources>

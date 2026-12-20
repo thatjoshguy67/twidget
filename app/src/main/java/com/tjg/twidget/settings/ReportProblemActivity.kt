@@ -1,6 +1,8 @@
 package com.tjg.twidget.settings
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -48,6 +50,7 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
     val sendLogs = state.getLiveData("logs", true)
     val frequency = state.getLiveData("frequency", -1)
     val result = MutableLiveData(ReportResult())
+    val receipt = state.getLiveData<String>("receipt")
 
     // ComponentActivity seeds the next SavedStateHandle from these intent extras.
     fun forReselection(title: String, body: String) = Intent().apply {
@@ -100,6 +103,10 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        draft.receipt.value?.let {
+            showConfirmation(it)
+            return
+        }
         setContentView(R.layout.activity_report_problem)
         val toolbar = findViewById<ToolbarLayout>(R.id.preference_toolbar_layout)
         toolbar.setNavigationButtonOnClickListener { onBackPressedDispatcher.onBackPressed() }
@@ -181,9 +188,34 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
                 draft.result.value = ReportResult()
             }
             result.reference?.let {
-                Toast.makeText(this, getString(R.string.report_sent, it), Toast.LENGTH_LONG).show()
-                setResult(RESULT_OK)
-                finish()
+                draft.receipt.value = it
+                showConfirmation(it)
+            }
+        }
+    }
+
+    private fun showConfirmation(reference: String) {
+        setResult(RESULT_OK)
+        back.remove()
+        setContentView(R.layout.activity_report_submitted)
+        applyEdgeToEdgeInsets(findViewById(R.id.report_confirmation))
+        title = getString(R.string.report_sent)
+        findViewById<View>(R.id.report_done).setOnClickListener { finish() }
+        val track = findViewById<Button>(R.id.report_track)
+        val number = githubIssueNumber(reference)
+        if (number == null) {
+            track.visibility = View.GONE
+            return
+        }
+        val url = Uri.parse(getString(R.string.link_app_repo)).buildUpon()
+            .appendPath("issues").appendPath(number).build()
+        track.text = getString(R.string.report_track, number)
+        track.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, url))
+            } catch (_: ActivityNotFoundException) {
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(track.text, url.toString()))
+                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
             }
         }
     }

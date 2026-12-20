@@ -30,10 +30,10 @@
     <string name="report_bug">Adjunta un informe d’errors</string>
     <string name="report_remove">Treu %1$s</string>
     <string name="report_limits">Imatges (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de fins a 10 MB. Informes d’errors de fins a 5 MB.</string>
-    <string name="report_disclosure">El títol, la descripció, la categoria i la freqüència seran públics a GitHub. L’equip podrà consultar en privat els adjunts i els registres que enviïs a Linear. Comprova que els fitxers no continguin dades personals ni contrasenyes.</string>
+    <string name="report_disclosure">La incidència serà pública a GitHub. Només els desenvolupadors podran veure els fitxers adjunts i els registres de l’aplicació.</string>
     <string name="report_send">Envia l’informe</string>
     <string name="report_sending">S’està enviant…</string>
-    <string name="report_sent">Informe enviat · %1$s</string>
+    <string name="report_sent">Incidència enviada</string>
     <string name="report_required">Emplena aquest camp</string>
     <string name="report_unavailable">Els informes no estan disponibles. Contacta amb support@tjg.gg.</string>
     <string name="report_invalid">Comprova el format i la mida dels fitxers i torna-ho a provar.</string>
@@ -45,4 +45,6 @@
     <string name="report_crash">Twidget s’ha tancat inesperadament</string>
     <string name="report_crash_prompt">Pots explicar què ha passat i triar si vols incloure els detalls de la fallada als registres de l’aplicació.</string>
     <string name="report_crash_logs">Informació del dispositiu, esdeveniments recents i detalls de la fallada</string>
+    <string name="report_sent_message">S’ha enviat la incidència als desenvolupadors.</string>
+    <string name="report_track">Segueix la incidència núm. %1$s a GitHub</string>
 </resources>

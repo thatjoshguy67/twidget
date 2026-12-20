@@ -1,7 +1,7 @@
 # Twidget Privacy Policy
 
 **Effective date:** 26 July 2026
-**Last updated:** 6 November 2026
+**Last updated:** 20 December 2026
 
 This Privacy Policy explains how **Twidget** (`com.tjg.twidget`) accesses,
 uses, stores, transmits, and deletes information. Twidget is developed and
@@ -192,6 +192,33 @@ cloud writing. Do not include sensitive information in content sent to unpaid
 services. Requests to exercise rights over Google-controlled information should
 be directed to Google.
 
+### Reporting a problem
+
+When you choose **Settings → Report problem** and tap **Send report**, the
+shared Twidget bridge sends your title, description, category, frequency and any
+attachments to Linear. This works independently of your data source and
+shared history setting. The title, description, category and frequency are mirrored
+to a public GitHub issue. Anyone can read or copy them. Avoid including personal details,
+credentials or security vulnerabilities.
+
+Attachments are optional and uploaded separately for the team in Linear.
+The bridge processes them in memory and uses generic filenames. Files you
+choose are sent as-is and may include metadata, account information or logs.
+Check their contents before sending.
+
+**Send app logs** is checked by default. You can preview the exact text
+or turn it off before submitting. Twidget keeps the last 40 events in memory
+for the current app process, including elapsed times, HTTP status codes,
+network failures, widget refresh outcomes and AI processing outcomes.
+The log attachment includes these events along with
+app and Android versions, device model, display settings, data source type,
+refresh and sharing settings, and recent Android process exit reason codes
+when available. It excludes account names, keys, URLs, prompts and raw system logs.
+
+Issues and attachments may remain in the trackers after resolution. Contact
+support with your report reference to request removal. Public copies outside
+our control may persist.
+
 ### Updates, images, and external links
 
 - GitHub-distributed builds check GitHub for updates and download APKs from
@@ -246,6 +273,7 @@ Information may be processed by the following categories of recipient:
 - public-profile and analytics providers selected by the user, including
   FxTwitter/FxEmbed, X, TwitterAPIs, and a configured bridge operator;
 - Google, for optional Gemini Cloud processing and ML Kit SDK operations;
+- Linear and GitHub, for problem reports you submit;
 - GitHub, for release notes and, in GitHub builds, update checks and downloads;
 - Unavatar and image hosts, when the app retrieves an image; and
 - infrastructure providers used to host the maintainer-operated bridge and its

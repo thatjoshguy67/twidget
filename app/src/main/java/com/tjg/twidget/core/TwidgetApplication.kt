@@ -15,6 +15,7 @@ import com.tjg.twidget.widget.TwidgetWidget
 class TwidgetApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
+        ReportLog.record(ReportLog.Event.START)
         com.tjg.twidget.data.TwidgetStore.recoverAccountMigration(this)
         com.tjg.twidget.bridge.BridgeHandleMigrationWorker.enqueueIfPending(this)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {

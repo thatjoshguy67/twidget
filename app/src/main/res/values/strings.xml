@@ -174,7 +174,7 @@
     <string name="x_api_explainer">The official X API is not free for general v2 access. Bring your own developer credentials from a project with active paid or pay-per-use X API access, and Twidget will call X directly from your device.</string>
     <string name="x_api_explainer_short">The official X API is expensive, and not viable for a small project like this. Which is why we don’t provide it. You can bring your own credentials if you’d prefer.</string>
     <string name="fxtwitter_explainer">FxTwitter is a free public API that needs no credentials. Twidget calls it directly from your device. With shared history enabled, the Twidget bridge steps in as a fallback.</string>
-    <string name="bridge_explainer">The shared Twidget bridge powers the community history pool and acts as a backup for FxTwitter when it\'s unavailable. It is only contacted when shared history is on or a bridge source is selected.</string>
+    <string name="bridge_explainer">The shared Twidget bridge powers the community history pool and acts as a backup for FxTwitter when it\'s unavailable. It is only contacted when shared history is on, a bridge source is selected or you send a problem report.</string>
     <string name="self_hosted_explainer">Run your own self-hosted bridge and point Twidget to it. When the URL is empty, the shared Twidget bridge is used instead. The optional token is sent as a Bearer token to protected instances.</string>
     <string name="source_info">About this source</string>
     <string name="bridge_status">Bridge status</string>

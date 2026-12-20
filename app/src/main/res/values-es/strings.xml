@@ -162,7 +162,7 @@
     <string name="x_api_explainer">La API oficial de X no es gratuita para el acceso general v2. Aporta tus propias credenciales de desarrollador de un proyecto con acceso de pago o por uso activo a la API de X, y Twidget llamará a X directamente desde tu dispositivo.</string>
     <string name="x_api_explainer_short">La API oficial de X es cara y no es viable para un proyecto pequeño como este. Por eso no la proporcionamos. Puedes aportar tus propias credenciales si lo prefieres.</string>
     <string name="fxtwitter_explainer">FxTwitter es una API pública gratuita que no necesita credenciales. Twidget la llama directamente desde tu dispositivo. Con el historial compartido activado, el puente de Twidget interviene como respaldo.</string>
-    <string name="bridge_explainer">El puente compartido de Twidget alimenta el fondo de historial de la comunidad y actúa como respaldo para FxTwitter cuando no está disponible. Solo se le contacta cuando el historial compartido está activado o se selecciona una fuente de puente.</string>
+    <string name="bridge_explainer">El puente compartido de Twidget alimenta el fondo de historial de la comunidad y actúa como respaldo para FxTwitter cuando no está disponible. Solo se le contacta cuando el historial compartido está activado, se selecciona una fuente de puente o se envía un informe de errores.</string>
     <string name="self_hosted_explainer">Ejecuta tu propio puente autohospedado y apunta Twidget hacia él. Cuando la URL está vacía, se utiliza el puente compartido de Twidget en su lugar. El token opcional se envía como un token Bearer a las instancias protegidas.</string>
     <string name="source_info">Acerca de esta fuente</string>
     <string name="bridge_status">Estado del puente</string>

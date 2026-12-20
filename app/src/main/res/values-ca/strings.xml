@@ -163,7 +163,7 @@
     <string name="x_api_explainer">L\'API oficial d\'X no és gratuïta per a l\'accés general v2. Aporta les teves pròpies credencials de desenvolupador d\'un projecte amb accés de pagament o per ús actiu a l\'API d\'X, i Twidget cridarà X directament des del teu dispositiu.</string>
     <string name="x_api_explainer_short">L\'API oficial d\'X és cara i no és viable per a un projecte petit com aquest. Per això no la proporcionem. Pots aportar les teves pròpies credencials si ho prefereixes.</string>
     <string name="fxtwitter_explainer">FxTwitter és una API pública gratuïta que no necessita credencials. Twidget la crida directament des del teu dispositiu. Amb l\'historial compartit activat, el pont de Twidget intervé com a suport.</string>
-    <string name="bridge_explainer">El pont compartit de Twidget alimenta el fons d\'historial de la comunitat i actua com a suport per a FxTwitter quan no està disponible. Només se l\'contacta quan l\'historial compartit està activat o se selecciona una font de pont.</string>
+    <string name="bridge_explainer">El pont compartit de Twidget alimenta el fons d\'historial de la comunitat i actua com a suport per a FxTwitter quan no està disponible. Només se l\'contacta quan l\'historial compartit està activat, se selecciona una font de pont o s’envia un informe d’errors.</string>
     <string name="self_hosted_explainer">Executa el teu propi pont autohallotjat i apunta Twidget cap a ell. Quan l\'URL està buit, s\'utilitza el pont compartit de Twidget. El token opcional s\'envia com un token Bearer a les instàncies protegides.</string>
     <string name="source_info">Quant a aquesta font</string>
     <string name="bridge_status">Estat del pont</string>

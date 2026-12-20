@@ -81,7 +81,11 @@ internal object HttpTransport {
             val stream = if (success) connection.inputStream else connection.errorStream
             val text = stream?.use { readUtf8(it, limit, deadline, truncate = !success) }.orEmpty()
             consumed = success
+            ReportLog.record(ReportLog.Event.HTTP, code)
             return Response(code, text, responseHeaders)
+        } catch (failure: IOException) {
+            ReportLog.record(ReportLog.Event.NETWORK_FAILURE)
+            throw failure
         } finally {
             // Closing a fully consumed stream releases its connection to the keep-alive pool.
             // Abort incomplete/error paths explicitly instead of pooling unread data.

@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import com.tjg.twidget.core.ReportLog
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
@@ -88,6 +89,12 @@ internal object BriefCoachAiRunner {
                 BriefCoachGeneration.Failure(reviewFailure(error))
             }
             route(cloud, allowCloudFallback, images.size, input.complete, ::attempt)
+        }.also { result ->
+            when (result) {
+                is BriefCoachGeneration.Success -> ReportLog.record(ReportLog.Event.REVIEW_SUCCESS)
+                is BriefCoachGeneration.Failure -> ReportLog.record(ReportLog.Event.REVIEW_FAILURE, result.reason.ordinal)
+                BriefCoachGeneration.Unavailable -> ReportLog.record(ReportLog.Event.REVIEW_UNAVAILABLE)
+            }
         }
     }
 

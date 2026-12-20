@@ -1,0 +1,43 @@
+<resources>
+    <string name="report_problem">Informar de un problema</string>
+    <string name="report_title">Título</string>
+    <string name="report_body">¿Qué ha pasado? Incluye los pasos para reproducirlo y qué esperabas.</string>
+    <string name="report_select">Selecciona una categoría</string>
+    <string name="report_category">Categoría</string>
+    <string name="report_frequency">Frecuencia</string>
+    <string name="report_choose_frequency">Selecciona la frecuencia</string>
+    <string-array name="report_frequencies">
+        <item>Una vez</item>
+        <item>A menudo</item>
+        <item>A veces</item>
+    </string-array>
+    <string name="report_logs">Enviar registros de la aplicación</string>
+    <string name="report_log_preview">Ver registros</string>
+    <string name="report_log_summary">Información del dispositivo y eventos recientes de la aplicación</string>
+    <string name="report_attach">Adjuntar archivo</string>
+    <string name="report_attachments">Archivos adjuntos</string>
+    <string-array name="report_areas">
+        <item>Funciones de IA</item>
+        <item>Interfaz de usuario</item>
+        <item>@string/settings_widgets</item>
+        <item>Panel</item>
+        <item>@string/settings_data_sources</item>
+        <item>Puente de Twidget</item>
+        <item>@string/accounts</item>
+        <item>Otro</item>
+    </string-array>
+    <string name="report_media">Adjuntar imagen o vídeo</string>
+    <string name="report_bug">Adjuntar informe de errores</string>
+    <string name="report_remove">Quitar %1$s</string>
+    <string name="report_limits">Imágenes (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de hasta 10 MB. Informes de errores de hasta 5 MB.</string>
+    <string name="report_disclosure">El título y la descripción serán públicos en GitHub. Twidget envía el informe a Linear mediante su puente compartido. El equipo puede acceder a los adjuntos en Linear. Comprueba que los archivos no contengan datos personales ni contraseñas.</string>
+    <string name="report_send">Enviar informe</string>
+    <string name="report_sending">Enviando…</string>
+    <string name="report_sent">Informe enviado · %1$s</string>
+    <string name="report_required">Rellena este campo</string>
+    <string name="report_unavailable">Los informes no están disponibles. Contacta con support@tjg.gg.</string>
+    <string name="report_invalid">Comprueba el formato y el tamaño de los archivos e inténtalo de nuevo.</string>
+    <string name="report_rate_limit">Demasiados informes. Inténtalo dentro de una hora.</string>
+    <string name="report_retry">No se pudo confirmar el informe completo. Vuelve a enviarlo sin cambios para completarlo.</string>
+    <string name="report_file_error">No se pudo leer el archivo. Elige otro.</string>
+</resources>

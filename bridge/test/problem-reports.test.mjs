@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import test from "node:test";
+import express from "express";
+import { mountProblemReports } from "../src/problem-reports.js";
+
+function form() {
+  const data = new FormData();
+  data.append("id", crypto.randomUUID());
+  data.append("title", "Refresh fails @someone");
+  data.append("body", "Tap refresh\n```\n![](https://example.org) @someone");
+  data.append("area", "Widgets");
+  data.append("frequency", "Often");
+  return data;
+}
+
+async function setup(t, { key = "testing", failUpload = false } = {}) {
+  const app = express();
+  const issues = [], attachments = [], uploads = [];
+  async function request(url, options) {
+    if (options.method === "PUT") {
+      assert.equal(options.headers.get("Authorization"), null);
+      assert.equal(options.headers.get("x-signed"), "value");
+      uploads.push(options.body);
+      if (failUpload && uploads.length === 2) return new Response(null, { status: 500 });
+      return new Response();
+    }
+    assert.equal(url, "https://api.linear.app/graphql");
+    assert.equal(options.headers.Authorization, "testing");
+    const { query, variables } = JSON.parse(options.body);
+    let data;
+    if (query.includes("query ReportContext")) {
+      data = {
+        viewer: { id: "owner" },
+        teams: { nodes: [{ id: "team", projects: { nodes: [{ id: "project" }] }, states: { nodes: [{ id: "todo" }] } }] },
+        issueLabels: { nodes: [{ id: "bug", name: "Bug" }, { id: "widgets", name: "Widgets" }] },
+        issues: { nodes: issues.filter(i => i.id === variables.id).map(() => ({ identifier: "THA-1", attachments: { nodes: attachments } })) },
+      };
+    } else if (query.includes("mutation ReportIssue")) {
+      issues.push(variables.input);
+      data = { issueCreate: { success: true, issue: { identifier: "THA-1" } } };
+    } else if (query.includes("mutation ReportFile")) {
+      assert.match(query, /makePublic: false/);
+      data = { fileUpload: { success: true, uploadFile: {
+        uploadUrl: "https://storage.invalid", assetUrl: "https://private.invalid/" + variables.filename,
+        headers: [{ key: "x-signed", value: "value" }],
+      } } };
+    } else if (query.includes("mutation ReportAttachment")) {
+      attachments.push(variables.input);
+      data = { attachmentCreate: { success: true } };
+    }
+    return Response.json({ data });
+  }
+  mountProblemReports(app, { key, request });
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const post = body => fetch(`http://127.0.0.1:${server.address().port}/problem-reports`, { method: "POST", body });
+  return { issues, uploads, attachments, post };
+}
+
+test("no configured credential leaves the reporting endpoint disabled", async t => {
+  const { post } = await setup(t, { key: "" });
+  assert.equal((await post(form())).status, 404);
+});
+
+test("public text is attributed to a user and isolated from markup and private attachments", async t => {
+  const { issues, post, attachments } = await setup(t);
+  const data = form();
+  data.append("bug", new Blob(["private diagnostics"]), "personal-name.txt");
+  const response = await post(data);
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { reference: "THA-1" });
+  assert.equal(issues[0].projectId, "project");
+  assert.equal(issues[0].stateId, "todo");
+  assert.deepEqual(issues[0].labelIds, ["bug", "widgets"]);
+  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|diagnostics|personal-name|@someone/);
+  assert.match(issues[0].description, /Category: Widgets · Frequency: Often/);
+  assert.match(issues[0].description, /Tap refresh/);
+  assert.equal(attachments[0].title, "bug-report.txt");
+  assert.equal(attachments[0].issueId, issues[0].id);
+});
+
+test("partial failure and lost response retries reuse the issue and skip finished attachments", async t => {
+  const { post, uploads, attachments, issues } = await setup(t, { failUpload: true });
+  const data = form();
+  data.append("media", new Blob([new Uint8Array([255, 216, 255, 0])]), "photo.jpg");
+  data.append("bug", new Blob(["diagnostics"]), "report.txt");
+  assert.equal((await post(data)).status, 502);
+  assert.equal((await post(data)).status, 201);
+  assert.equal((await post(data)).status, 201);
+  assert.equal(issues.length, 1);
+  assert.equal(uploads.length, 3);
+  assert.deepEqual(attachments.map(a => a.title), ["media.jpg", "bug-report.txt"]);
+  assert.equal((await post(data)).status, 429);
+});
+
+test("reject malformed, oversized and disguised files before contacting Linear", async t => {
+  const { post, issues, uploads } = await setup(t);
+  for (const [name, value] of [["title", "  "], ["media", new Blob(["script"], { type: "image/png" })],
+    ["bug", new Blob([new Uint8Array(5 * 1024 * 1024 + 1)])]]) {
+    const data = form();
+    data.set(name, value);
+    assert.equal((await post(data)).status, 400);
+  }
+  assert.equal(issues.length + uploads.length, 0);
+});
+
+test("AI reports require frequency and keep app logs separate from imported bug files", async t => {
+  const { post, issues, attachments } = await setup(t);
+  const data = form();
+  data.set("area", "AI");
+  data.delete("frequency");
+  assert.equal((await post(data)).status, 400);
+  data.set("frequency", "Once");
+  data.append("logs", new Blob(["AI_LOCAL_FAILURE"]), "logs.txt");
+  data.append("bug", new Blob(["user attachment"]), "private.txt");
+  assert.equal((await post(data)).status, 201);
+  assert.match(issues[0].description, /Category: AI · Frequency: Once/);
+  assert.doesNotMatch(issues[0].description, /AI_LOCAL_FAILURE|user attachment/);
+  assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt", "app-logs.txt"]);
+});

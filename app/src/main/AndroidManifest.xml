@@ -208,6 +208,12 @@
             android:exported="false" />
 
         <activity
+            android:name=".settings.ReportProblemActivity"
+            android:theme="@style/Theme.Twidget.Settings"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+
+        <activity
             android:name=".settings.BriefSettingsActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:theme="@style/Theme.Twidget.Settings"

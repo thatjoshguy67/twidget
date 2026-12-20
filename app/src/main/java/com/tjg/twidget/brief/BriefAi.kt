@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import com.tjg.twidget.core.ReportLog
 import android.content.Context
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
@@ -579,6 +580,11 @@ private object BriefAiDiagnosticsStore {
     }
 
     fun outcome(context: Context, provider: BriefProviderUsed, message: String) {
+        ReportLog.record(when (provider) {
+            BriefProviderUsed.LOCAL -> ReportLog.Event.AI_LOCAL
+            BriefProviderUsed.CLOUD -> ReportLog.Event.AI_CLOUD
+            BriefProviderUsed.TEMPLATE -> ReportLog.Event.AI_TEMPLATE
+        })
         prefs(context).edit().apply {
             putString(KEY_OUTCOME, "$provider · $message")
             if (provider == BriefProviderUsed.LOCAL) remove(KEY_LOCAL_FAILURE)
@@ -586,6 +592,7 @@ private object BriefAiDiagnosticsStore {
     }
 
     fun localFailure(context: Context, reason: String) {
+        ReportLog.record(ReportLog.Event.AI_LOCAL_FAILURE)
         prefs(context).edit().putString(KEY_LOCAL_FAILURE, reason).apply()
     }
 

@@ -20,7 +20,7 @@ class SettingsIconsInstrumentedTest {
         R.drawable.settings_icon_widgets,
         R.drawable.settings_icon_data, R.drawable.settings_icon_brief,
         R.drawable.settings_icon_notifications,
-        R.drawable.settings_icon_language, R.drawable.settings_icon_about,
+        R.drawable.settings_icon_language, R.drawable.settings_icon_report, R.drawable.settings_icon_about,
         R.drawable.settings_icon_debug,
     )
 

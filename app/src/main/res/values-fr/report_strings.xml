@@ -1,0 +1,43 @@
+<resources>
+    <string name="report_problem">Signaler un problème</string>
+    <string name="report_title">Titre</string>
+    <string name="report_body">Que s’est-il passé ? Décrivez les étapes pour reproduire le problème et le résultat attendu.</string>
+    <string name="report_select">Sélectionnez une catégorie</string>
+    <string name="report_category">Catégorie</string>
+    <string name="report_frequency">Fréquence</string>
+    <string name="report_choose_frequency">Sélectionnez la fréquence</string>
+    <string-array name="report_frequencies">
+        <item>Une fois</item>
+        <item>Souvent</item>
+        <item>Parfois</item>
+    </string-array>
+    <string name="report_logs">Envoyer les journaux de l’application</string>
+    <string name="report_log_preview">Voir les journaux</string>
+    <string name="report_log_summary">Informations sur l’appareil et événements récents de l’application</string>
+    <string name="report_attach">Joindre un fichier</string>
+    <string name="report_attachments">Pièces jointes</string>
+    <string-array name="report_areas">
+        <item>Fonctions d’IA</item>
+        <item>Interface utilisateur</item>
+        <item>@string/settings_widgets</item>
+        <item>Tableau de bord</item>
+        <item>@string/settings_data_sources</item>
+        <item>Bridge Twidget</item>
+        <item>@string/accounts</item>
+        <item>Autre</item>
+    </string-array>
+    <string name="report_media">Joindre une image ou une vidéo</string>
+    <string name="report_bug">Joindre un rapport de bug</string>
+    <string name="report_remove">Retirer %1$s</string>
+    <string name="report_limits">Images (PNG, JPG, GIF, WebP) ou vidéos (MP4, WebM) jusqu’à 10 Mo. Rapports de bug jusqu’à 5 Mo.</string>
+    <string name="report_disclosure">Le titre et la description seront publics sur GitHub. Twidget envoie le rapport via son bridge partagé à Linear, où l’équipe peut consulter les pièces jointes. Vérifiez que les fichiers ne contiennent ni données personnelles ni mots de passe.</string>
+    <string name="report_send">Envoyer le rapport</string>
+    <string name="report_sending">Envoi…</string>
+    <string name="report_sent">Rapport envoyé · %1$s</string>
+    <string name="report_required">Remplissez ce champ</string>
+    <string name="report_unavailable">Envoi indisponible. Contactez support@tjg.gg.</string>
+    <string name="report_invalid">Vérifiez le format et la taille des fichiers, puis réessayez.</string>
+    <string name="report_rate_limit">Trop de rapports. Réessayez dans une heure.</string>
+    <string name="report_retry">Impossible de confirmer l’envoi complet. Réessayez sans modifier le rapport pour terminer l’envoi.</string>
+    <string name="report_file_error">Impossible de lire le fichier. Choisissez-en un autre.</string>
+</resources>

@@ -189,7 +189,7 @@
         sẽ đóng vai trò dự phòng.</string>
     <string name="bridge_explainer">Cầu nối Twidget dùng chung vận hành kho lịch sử cộng đồng và làm
         dự phòng cho FxTwitter khi dịch vụ đó không khả dụng. Nó chỉ được liên hệ khi bật lịch sử
-        dùng chung hoặc khi chọn nguồn cầu nối.</string>
+        dùng chung, khi chọn nguồn cầu nối hoặc khi gửi báo cáo sự cố.</string>
     <string name="self_hosted_explainer">Chạy cầu nối tự lưu trữ của riêng bạn và trỏ Twidget tới
         đó. Khi để trống URL, cầu nối Twidget dùng chung sẽ được sử dụng thay thế. Mã thông báo tùy
         chọn được gửi dưới dạng Bearer token tới các máy chủ có bảo vệ.</string>

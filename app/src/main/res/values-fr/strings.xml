@@ -166,7 +166,7 @@
     <string name="x_api_explainer">L\'API X officielle n\'est pas gratuite pour un accès v2 général. Des identifiants de développeur personnels, issus d\'un projet avec un accès payant ou à l\'usage à l\'API X, sont nécessaires. Twidget appelle alors X directement depuis l\'appareil.</string>
     <string name="x_api_explainer_short">L\'API X officielle coûte cher et n\'est pas viable pour un petit projet comme celui-ci. C\'est pourquoi nous ne la fournissons pas. Il reste possible d\'utiliser des identifiants personnels.</string>
     <string name="fxtwitter_explainer">FxTwitter est une API publique et gratuite qui ne nécessite aucun identifiant. Twidget l\'appelle directement depuis l\'appareil. Si l\'historique partagé est activé, le bridge Twidget prend le relais en secours.</string>
-    <string name="bridge_explainer">Le bridge Twidget partagé alimente l\'historique communautaire et sert de secours à FxTwitter lorsqu\'il est indisponible. Il n\'est contacté que si l\'historique partagé est activé ou si une source bridge est sélectionnée.</string>
+    <string name="bridge_explainer">Le bridge Twidget partagé alimente l\'historique communautaire et sert de secours à FxTwitter lorsqu\'il est indisponible. Il n\'est contacté que si l\'historique partagé est activé, si une source bridge est sélectionnée ou si vous envoyez un rapport de bug.</string>
     <string name="self_hosted_explainer">Il est possible d\'héberger un bridge personnel et d\'y faire pointer Twidget. Si l\'URL est vide, le bridge Twidget partagé est utilisé à la place. Le jeton facultatif est envoyé en tant que jeton Bearer aux instances protégées.</string>
     <string name="source_info">À propos de cette source</string>
     <string name="bridge_status">État du bridge</string>

@@ -1,0 +1,43 @@
+<resources>
+    <string name="report_problem">Báo cáo sự cố</string>
+    <string name="report_title">Tiêu đề</string>
+    <string name="report_body">Đã xảy ra chuyện gì? Mô tả các bước để tái hiện sự cố và kết quả mong đợi.</string>
+    <string name="report_select">Chọn danh mục</string>
+    <string name="report_category">Danh mục</string>
+    <string name="report_frequency">Tần suất</string>
+    <string name="report_choose_frequency">Chọn tần suất</string>
+    <string-array name="report_frequencies">
+        <item>Một lần</item>
+        <item>Thường xuyên</item>
+        <item>Thỉnh thoảng</item>
+    </string-array>
+    <string name="report_logs">Gửi nhật ký ứng dụng</string>
+    <string name="report_log_preview">Xem nhật ký</string>
+    <string name="report_log_summary">Thông tin thiết bị và sự kiện ứng dụng gần đây</string>
+    <string name="report_attach">Đính kèm tệp</string>
+    <string name="report_attachments">Tệp đính kèm</string>
+    <string-array name="report_areas">
+        <item>Tính năng AI</item>
+        <item>Giao diện người dùng</item>
+        <item>@string/settings_widgets</item>
+        <item>Bảng điều khiển</item>
+        <item>@string/settings_data_sources</item>
+        <item>Cầu nối Twidget</item>
+        <item>@string/accounts</item>
+        <item>Khác</item>
+    </string-array>
+    <string name="report_media">Đính kèm ảnh hoặc video</string>
+    <string name="report_bug">Đính kèm báo cáo lỗi</string>
+    <string name="report_remove">Xóa %1$s</string>
+    <string name="report_limits">Ảnh (PNG, JPG, GIF, WebP) hoặc video (MP4, WebM) tối đa 10 MB. Báo cáo lỗi tối đa 5 MB.</string>
+    <string name="report_disclosure">Tiêu đề và mô tả sẽ được công khai trên GitHub. Twidget gửi báo cáo qua cầu nối dùng chung đến Linear, nơi nhóm có thể xem tệp đính kèm. Kiểm tra dữ liệu cá nhân và mật khẩu trong tệp trước khi gửi.</string>
+    <string name="report_send">Gửi báo cáo</string>
+    <string name="report_sending">Đang gửi…</string>
+    <string name="report_sent">Đã gửi báo cáo · %1$s</string>
+    <string name="report_required">Điền vào trường này</string>
+    <string name="report_unavailable">Không thể gửi báo cáo lúc này. Hãy liên hệ support@tjg.gg.</string>
+    <string name="report_invalid">Kiểm tra định dạng và kích thước tệp rồi thử lại.</string>
+    <string name="report_rate_limit">Có quá nhiều báo cáo. Vui lòng thử lại sau một giờ.</string>
+    <string name="report_retry">Không thể xác nhận toàn bộ báo cáo. Hãy gửi lại mà không chỉnh sửa để hoàn tất báo cáo này.</string>
+    <string name="report_file_error">Không thể đọc tệp. Hãy chọn tệp khác.</string>
+</resources>

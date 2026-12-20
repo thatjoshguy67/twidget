@@ -167,7 +167,7 @@
     <string name="x_api_explainer">De officiële X API is niet gratis voor algemene v2-toegang. Gebruik je eigen ontwikkelaarsgegevens van een project met actieve betaalde of pay-per-use X API-toegang, en Twidget roept X rechtstreeks vanaf je apparaat aan.</string>
     <string name="x_api_explainer_short">De officiële X API is duur en niet haalbaar voor een klein project als dit. Daarom bieden wij deze niet aan. Je kunt je eigen inloggegevens gebruiken als je wilt.</string>
     <string name="fxtwitter_explainer">FxTwitter is een gratis openbare API waarvoor geen inloggegevens nodig zijn. Twidget roept deze rechtstreeks vanaf je apparaat aan. Met gedeelde geschiedenis ingeschakeld springt de Twidget-bridge bij als reserve.</string>
-    <string name="bridge_explainer">De gedeelde Twidget-bridge voedt de community-geschiedenispool en fungeert als back-up voor FxTwitter wanneer deze niet beschikbaar is. Er wordt alleen contact opgenomen wanneer gedeelde geschiedenis aanstaat of een bridge-bron is geselecteerd.</string>
+    <string name="bridge_explainer">De gedeelde Twidget-bridge voedt de community-geschiedenispool en fungeert als back-up voor FxTwitter wanneer deze niet beschikbaar is. Er wordt alleen contact opgenomen wanneer gedeelde geschiedenis aanstaat, een bridge-bron is geselecteerd of je een probleem meldt.</string>
     <string name="self_hosted_explainer">Draai je eigen zelf-gehoste bridge en verwijs Twidget ernaar. Als de URL leeg is, wordt in plaats daarvan de gedeelde Twidget-bridge gebruikt. Het optionele token wordt als Bearer-token verzonden naar beveiligde instanties.</string>
     <string name="source_info">Over deze bron</string>
     <string name="bridge_status">Bridge-status</string>

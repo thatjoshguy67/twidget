@@ -1,0 +1,43 @@
+<resources>
+    <string name="report_problem">Probleem melden</string>
+    <string name="report_title">Titel</string>
+    <string name="report_body">Wat is er gebeurd? Beschrijf de stappen en wat je verwachtte.</string>
+    <string name="report_select">Kies een categorie</string>
+    <string name="report_category">Categorie</string>
+    <string name="report_frequency">Frequentie</string>
+    <string name="report_choose_frequency">Kies de frequentie</string>
+    <string-array name="report_frequencies">
+        <item>Eén keer</item>
+        <item>Vaak</item>
+        <item>Soms</item>
+    </string-array>
+    <string name="report_logs">App-logboeken verzenden</string>
+    <string name="report_log_preview">Logboeken bekijken</string>
+    <string name="report_log_summary">Apparaatgegevens en recente app-gebeurtenissen</string>
+    <string name="report_attach">Bestand toevoegen</string>
+    <string name="report_attachments">Bijlagen</string>
+    <string-array name="report_areas">
+        <item>AI-functies</item>
+        <item>Gebruikersinterface</item>
+        <item>@string/settings_widgets</item>
+        <item>Dashboard</item>
+        <item>@string/settings_data_sources</item>
+        <item>Twidget-bridge</item>
+        <item>@string/accounts</item>
+        <item>Overig</item>
+    </string-array>
+    <string name="report_media">Afbeelding of video toevoegen</string>
+    <string name="report_bug">Foutrapport toevoegen</string>
+    <string name="report_remove">%1$s verwijderen</string>
+    <string name="report_limits">Afbeeldingen (PNG, JPG, GIF, WebP) of video’s (MP4, WebM) tot 10 MB. Foutrapporten tot 5 MB.</string>
+    <string name="report_disclosure">De titel en beschrijving worden openbaar op GitHub. Twidget verstuurt je melding via de gedeelde bridge naar Linear, waar het team de bijlagen kan bekijken. Controleer bestanden op persoonsgegevens en wachtwoorden voordat je ze verstuurt.</string>
+    <string name="report_send">Melding versturen</string>
+    <string name="report_sending">Bezig met versturen…</string>
+    <string name="report_sent">Melding verstuurd · %1$s</string>
+    <string name="report_required">Vul dit veld in</string>
+    <string name="report_unavailable">Melden is nu niet mogelijk. Neem contact op via support@tjg.gg.</string>
+    <string name="report_invalid">Controleer de bestandstypen en groottes en probeer het opnieuw.</string>
+    <string name="report_rate_limit">Te veel meldingen. Probeer het over een uur opnieuw.</string>
+    <string name="report_retry">De volledige melding kon niet worden bevestigd. Probeer het zonder wijzigingen opnieuw om de melding af te ronden.</string>
+    <string name="report_file_error">Kan het bestand niet lezen. Kies een ander bestand.</string>
+</resources>

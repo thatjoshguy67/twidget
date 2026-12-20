@@ -1,0 +1,43 @@
+<resources>
+    <string name="report_problem">Problem melden</string>
+    <string name="report_title">Titel</string>
+    <string name="report_body">Was ist passiert? Beschreibe die Schritte und was du erwartet hast.</string>
+    <string name="report_select">Kategorie auswählen</string>
+    <string name="report_category">Kategorie</string>
+    <string name="report_frequency">Häufigkeit</string>
+    <string name="report_choose_frequency">Häufigkeit auswählen</string>
+    <string-array name="report_frequencies">
+        <item>Einmal</item>
+        <item>Oft</item>
+        <item>Manchmal</item>
+    </string-array>
+    <string name="report_logs">App-Protokolle senden</string>
+    <string name="report_log_preview">Protokolle ansehen</string>
+    <string name="report_log_summary">Geräteinformationen und letzte App-Ereignisse</string>
+    <string name="report_attach">Datei anhängen</string>
+    <string name="report_attachments">Anhänge</string>
+    <string-array name="report_areas">
+        <item>KI-Funktionen</item>
+        <item>Benutzeroberfläche</item>
+        <item>@string/settings_widgets</item>
+        <item>Dashboard</item>
+        <item>@string/settings_data_sources</item>
+        <item>Twidget-Bridge</item>
+        <item>@string/accounts</item>
+        <item>Sonstiges</item>
+    </string-array>
+    <string name="report_media">Bild oder Video anhängen</string>
+    <string name="report_bug">Fehlerbericht anhängen</string>
+    <string name="report_remove">%1$s entfernen</string>
+    <string name="report_limits">Bilder (PNG, JPG, GIF, WebP) oder Videos (MP4, WebM) bis 10 MB. Fehlerberichte bis 5 MB.</string>
+    <string name="report_disclosure">Titel und Beschreibung werden auf GitHub veröffentlicht. Twidget sendet den Bericht über die gemeinsame Bridge an Linear. Dort kann das Team die Anhänge einsehen. Prüfe die Dateien vor dem Senden auf persönliche Daten und Passwörter.</string>
+    <string name="report_send">Bericht senden</string>
+    <string name="report_sending">Wird gesendet…</string>
+    <string name="report_sent">Bericht gesendet · %1$s</string>
+    <string name="report_required">Fülle dieses Feld aus</string>
+    <string name="report_unavailable">Berichte sind derzeit nicht verfügbar. Wende dich an support@tjg.gg.</string>
+    <string name="report_invalid">Prüfe Dateiformat und Größe und versuche es erneut.</string>
+    <string name="report_rate_limit">Zu viele Berichte. Versuche es in einer Stunde erneut.</string>
+    <string name="report_retry">Der vollständige Empfang konnte nicht bestätigt werden. Sende den Bericht unverändert erneut, um ihn zu vervollständigen.</string>
+    <string name="report_file_error">Datei konnte nicht gelesen werden. Wähle eine andere aus.</string>
+</resources>

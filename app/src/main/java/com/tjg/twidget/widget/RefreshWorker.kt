@@ -1,5 +1,6 @@
 package com.tjg.twidget.widget
 
+import com.tjg.twidget.core.ReportLog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -50,6 +51,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : Worker(context
             TwidgetBriefWidget.updateAll(context)
             LockScreenFollowerServiceBoxReceiver.refresh(context)
         }
+        ReportLog.record(if (anySuccess) ReportLog.Event.WIDGET_REFRESH else ReportLog.Event.WIDGET_RETRY)
         return if (anySuccess) Result.success() else Result.retry()
     }
 

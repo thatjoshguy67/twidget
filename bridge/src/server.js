@@ -23,6 +23,7 @@ import { excludedTopFollowersUsernames, assertTopFollowersAllowed } from "./top-
 import { TopFollowersBudget, TopFollowersBudgetPause } from "./top-followers-budget.js";
 import { benchmarkTopFollowersPageSize } from "./top-followers-benchmark.js";
 import { TopFollowersPriority } from "./top-followers-priority.js";
+import { mountProblemReports } from "./problem-reports.js";
 import { mountPrimaryProfileRoutes } from "./primary-profiles.js";
 import {
   fetchTwitterApisFollowersPage,
@@ -248,6 +249,8 @@ app.use((req, res, next) => {
   res.setHeader("WWW-Authenticate", "Bearer");
   res.status(401).json({ error: "unauthorized" });
 });
+
+mountProblemReports(app, { key: process.env.REPORT_LINEAR_API_KEY?.trim(), redisClient });
 
 app.get("/admin/top-followers/usage", async (_req, res) => {
   res.json({ ...(await topFollowersBudget.usage()), excludedUsernames: [...topFollowersExcluded].sort() });

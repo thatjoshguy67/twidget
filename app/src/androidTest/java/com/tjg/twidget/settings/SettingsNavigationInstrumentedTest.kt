@@ -256,7 +256,7 @@ class SettingsNavigationInstrumentedTest {
                 main.preferenceScreen.getPreference(it).key
             }
             assertEquals(listOf("main_account", "accounts", "appearance", "widgets", "brief_settings_pref", "data_sources",
-                "notifications", "app_language_pref", "about_twidget"),
+                "notifications", "app_language_pref", "report_problem", "about_twidget"),
                 keys.filter { it != "bottom_inset" && it != "debug_menu" && it != "update_suggestion" })
             assertNull(main.findPreference<Preference>("refresh_interval_pref"))
             assertNull(main.findPreference<Preference>("data_source_pref"))

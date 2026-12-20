@@ -195,10 +195,11 @@ be directed to Google.
 ### Reporting a problem
 
 When you choose **Settings → Report problem** and tap **Send report**, the
-shared Twidget bridge sends your title, description, category, frequency and any
-attachments to Linear. This works independently of your data source and
-shared history setting. The title, description, category and frequency are mirrored
-to a public GitHub issue. Anyone can read or copy them. Avoid including personal details,
+shared Twidget bridge posts your title, description, category and frequency
+to a public GitHub issue that syncs to Linear. This works independently of
+your data source and shared history setting. Anyone can read or copy the
+issue. The bridge keeps a report hash and issue number for up to seven days
+to prevent duplicate submissions. Avoid including personal details,
 credentials or security vulnerabilities.
 
 Attachments are optional and uploaded separately for the team in Linear.

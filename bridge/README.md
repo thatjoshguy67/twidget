@@ -21,13 +21,19 @@ The first-party Android client sends reports to the shared bridge, even when
 profile data comes from a custom server. Leave `REPORT_LINEAR_API_KEY` unset
 on self-hosted bridges. The route is disabled by default.
 
-On the Twidget bridge, set that server-only secret to a dedicated Linear key
-for the maintainer with read, issue creation, file upload and attachment write
-access to THA. Keep the Twidget project, Todo state, Bug and available Area labels and
-the existing Twidget GitHub Issues sync enabled. The bridge creates one Linear
-issue assigned to the key owner. GitHub receives the title, description, category and frequency via
-the workspace integration. File links stay on Linear attachments, outside the
-mirrored Markdown. Treat all reports and files as untrusted.
+On the Twidget bridge, configure Redis and both server-only secrets.
+
+- `REPORT_GITHUB_TOKEN` is a fine-grained token for `thatjoshguy67/twidget`
+  with Issues read and write access.
+- `REPORT_LINEAR_API_KEY` is a maintainer key for THA with read, issue update,
+  file upload and attachment write access.
+
+Keep GitHub → Linear issue sync enabled for Twidget. The team-wide reverse
+mapping can target a different repo, so the bridge posts directly to Twidget
+and matches the resulting Linear issue by exact GitHub URL. It assigns new
+untriaged reports to the key owner in Twidget / Todo with the Bug label and
+matching area when available. File links stay on Linear attachments, outside
+the public Markdown. Treat all reports and files as untrusted.
 
 `POST /problem-reports` accepts multipart fields `id` (random UUID per draft),
 `title` (120 characters), `body` (6000), `area` (AI, UI, Widgets, Dashboard,
@@ -36,7 +42,8 @@ optional `media` (10 MiB PNG/JPEG/GIF/WebP,
 MP4 or WebM), optional `bug` (5 MiB UTF-8 text or ZIP) and optional `logs`
 (16 KiB UTF-8 text). The hourly limits
 are three attempts per IP and 30 valid uploads across the service, shared by
-Redis when configured. HTTP 201 returns a Linear reference after all files
+Redis. Redis keeps only a hash and issue number for seven days to resume
+partial submissions. HTTP 201 returns a Linear reference after all files
 are attached. A timeout or 502 can occur after issue creation. Retry the same
 draft and files unchanged to resume. Run `node --test test/problem-reports.test.mjs`
 for a local integration check without publishing an issue.

@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import express from "express";
-import { LocalFixedWindowLimiter, RedisFixedWindowLimiter } from "./infrastructure.js";
+import { setTimeout as delay } from "node:timers/promises";
+import { RedisFixedWindowLimiter } from "./infrastructure.js";
 import { rateLimit } from "./http-policy.js";
 
 const MiB = 1024 * 1024;
 const areas = ["AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other"];
 const frequencies = ["Once", "Often", "Sometimes"];
-const lookup = `query ReportContext($id: ID!) {
+const repo = "thatjoshguy67/twidget";
+const lookup = `query ReportContext {
   viewer { id }
   teams(first: 1, filter: {key: {eq: "THA"}}) { nodes {
     id
@@ -14,9 +16,6 @@ const lookup = `query ReportContext($id: ID!) {
     states(first: 1, filter: {name: {eq: "Todo"}}) { nodes { id } }
   } }
   issueLabels(first: 100) { nodes { id name team { id } } }
-  issues(first: 1, includeArchived: true, filter: {id: {eq: $id}}) { nodes {
-    identifier attachments(first: 20) { nodes { id } }
-  } }
 }`;
 
 function reportId(...parts) {
@@ -78,8 +77,43 @@ async function parseReport(req) {
   return { id, title, body, area, frequency, files };
 }
 
-async function submit(report, key, request, res) {
-  const { id, title, body, area, frequency, files } = report;
+// A team can mirror outbound issues to only one repository, regardless of project.
+// Create directly in Twidget and attach files only to its exact inbound Linear copy.
+async function githubIssue(report, token, redis, request, signal) {
+  const receipt = "twidget:report:github:" + report.id;
+  const claimed = await redis.set(receipt, "pending", { NX: true, EX: 86400 });
+  if (!claimed) {
+    const number = await redis.get(receipt);
+    if (/^[1-9][0-9]*$/.test(number)) return number;
+    // Another request may still be publishing. Never POST twice on an uncertain result.
+    throw new Error("pending");
+  }
+  const literal = text => text.replaceAll("@", "＠").replaceAll("`", "ˋ");
+  const result = await request("https://api.github.com/repos/" + repo + "/issues", {
+    method: "POST", signal, redirect: "error",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json",
+      Accept: "application/vnd.github+json", "User-Agent": "Twidget-Reports" },
+    body: JSON.stringify({
+      title: "[In-app report] " + literal(report.title),
+      body: `Submitted by a Twidget user.\n\nCategory: ${report.area} · Frequency: ${report.frequency}` +
+        "\n\n```\n" + literal(report.body) + "\n```" +
+        (report.files.length ? "\n\nAttachments are handled privately in Linear." : ""),
+      labels: ["bug"],
+    }),
+  });
+  if (result.status !== 201) {
+    if (result.status >= 400 && result.status < 500) await redis.del(receipt);
+    console.warn("Report GitHub issue failed", result.status);
+    throw new Error("github_error");
+  }
+  const { number } = await result.json();
+  if (!Number.isSafeInteger(number) || number <= 0) throw new Error("github_issue_missing");
+  await redis.set(receipt, String(number), { EX: 7 * 86400 });
+  return number;
+}
+
+async function submit(report, { key, token, redisClient, request }, res) {
+  const { id, area, files } = report;
   const signal = AbortSignal.timeout(60_000);
   async function graphql(query, variables) {
     const result = await request("https://api.linear.app/graphql", {
@@ -95,27 +129,36 @@ async function submit(report, key, request, res) {
     return json.data;
   }
 
-  const context = await graphql(lookup, { id });
-  let issue = context.issues.nodes[0];
-  if (!issue) {
-    const team = context.teams.nodes[0];
-    const labels = context.issueLabels.nodes.filter(l => !l.team || l.team.id === team.id);
-    // Reports are published under a service identity. Treat user input as literal text.
-    const literal = text => text.replaceAll("@", "＠").replaceAll("`", "ˋ");
-    const input = {
-      id, teamId: team.id, projectId: team.projects.nodes[0].id, stateId: team.states.nodes[0].id,
-      assigneeId: context.viewer.id, priority: 3,
-      // AI and Other are kept in the issue even when there is no exact Area label.
-      labelIds: ["Bug", area].flatMap(name => labels.filter(l => l.name === name).map(l => l.id)),
-      title: "[In-app report] " + literal(title),
-      description: `Submitted by a Twidget user.\n\nCategory: ${area} · Frequency: ${frequency}` + "\n\n```\n" + literal(body) + "\n```" +
-        (files.length ? "\n\nAttachments are handled privately in Linear." : ""),
-    };
-    const { issueCreate } = await graphql(`mutation ReportIssue($input: IssueCreateInput!) {
-      issueCreate(input: $input) { success issue { identifier } }
-    }`, { input });
-    if (!issueCreate.success) throw new Error("issue_failed");
-    issue = issueCreate.issue;
+  const context = await graphql(lookup, {});
+  const team = context.teams.nodes[0];
+  const labels = context.issueLabels.nodes.filter(l => !l.team || l.team.id === team.id);
+  const input = {
+    projectId: team.projects.nodes[0].id, stateId: team.states.nodes[0].id,
+    assigneeId: context.viewer.id, priority: 3,
+    addedLabelIds: labels.filter(l => l.name === "Bug" || l.name === area).map(l => l.id),
+  };
+  const number = await githubIssue(report, token, redisClient, request, signal);
+  const url = `https://github.com/${repo}/issues/${number}`;
+  let issue;
+  for (const wait of [0, 1000, 2000, 4000, 8000, 12000]) {
+    if (wait) await delay(wait, undefined, { signal });
+    const { attachmentsForURL } = await graphql(`query ReportMirror($url: String!) {
+      attachmentsForURL(url: $url, first: 2) { nodes {
+        issue { id identifier team { id } project { id } attachments(first: 20) { nodes { id } } }
+      } }
+    }`, { url });
+    if (attachmentsForURL.nodes.length === 1) {
+      issue = attachmentsForURL.nodes[0].issue;
+      break;
+    }
+  }
+  if (issue?.team.id !== team.id || (issue.project && issue.project.id !== input.projectId))
+    throw new Error("mirror_unavailable");
+  if (!issue.project) {
+    const { issueUpdate } = await graphql(`mutation ReportTriage($id: String!, $input: IssueUpdateInput!) {
+      issueUpdate(id: $id, input: $input) { success }
+    }`, { id: issue.id, input });
+    if (!issueUpdate.success) throw new Error("triage_failed");
   }
   for (const { bytes, contentType, filename } of files) {
     const attachmentId = reportId(id, filename);
@@ -136,18 +179,16 @@ async function submit(report, key, request, res) {
     }
     const { attachmentCreate } = await graphql(`mutation ReportAttachment($input: AttachmentCreateInput!) {
       attachmentCreate(input: $input) { success }
-    }`, { input: { id: attachmentId, issueId: id, title: filename, url: assetUrl } });
+    }`, { input: { id: attachmentId, issueId: issue.id, title: filename, url: assetUrl } });
     if (!attachmentCreate.success) throw new Error("attachment_failed");
   }
   res.status(201).json({ reference: issue.identifier });
 }
 
-export function mountProblemReports(app, { key, redisClient, request = fetch }) {
-  if (!key) return;
+export function mountProblemReports(app, { key, token, redisClient, request = fetch }) {
+  if (!key || !token || !redisClient) return;
   const windowMs = 3600000;
-  const limiter = redisClient
-    ? new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:reports", windowMs })
-    : new LocalFixedWindowLimiter({ windowMs, maxKeys: 2000 });
+  const limiter = new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:reports", windowMs });
   let active = 0;
   app.post("/problem-reports", rateLimit(limiter, 3), async (req, res, next) => {
     if (!req.is("multipart/form-data")) return res.sendStatus(415);
@@ -162,7 +203,7 @@ export function mountProblemReports(app, { key, redisClient, request = fetch }) 
     try {
       const budget = await limiter.take("global");
       if (budget.capacityReached || budget.count > 30) return res.sendStatus(429);
-      await submit(report, key, request, res);
+      await submit(report, { key, token, redisClient, request }, res);
     } catch {
       // Never log user input, signed URLs, vendor responses or credentials.
       res.status(502).json({ error: "report_incomplete" });

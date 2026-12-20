@@ -250,7 +250,11 @@ app.use((req, res, next) => {
   res.status(401).json({ error: "unauthorized" });
 });
 
-mountProblemReports(app, { key: process.env.REPORT_LINEAR_API_KEY?.trim(), redisClient });
+mountProblemReports(app, {
+  key: process.env.REPORT_LINEAR_API_KEY?.trim(),
+  token: process.env.REPORT_GITHUB_TOKEN?.trim(),
+  redisClient,
+});
 
 app.get("/admin/top-followers/usage", async (_req, res) => {
   res.json({ ...(await topFollowersBudget.usage()), excludedUsernames: [...topFollowersExcluded].sort() });

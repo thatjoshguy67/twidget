@@ -14,9 +14,23 @@ function form() {
   return data;
 }
 
-async function setup(t, { key = "testing", failUpload = false } = {}) {
+async function setup(t, { key = "testing", token = "github", failUpload = false, wrongProject = false } = {}) {
   const app = express();
-  const issues = [], attachments = [], uploads = [];
+  const issues = [], attachments = [], uploads = [], updates = [];
+  const values = new Map();
+  const redisClient = {
+    async get(key) { return values.get(key); },
+    async set(key, value, options) {
+      if (options.NX && values.has(key)) return null;
+      values.set(key, value);
+      return "OK";
+    },
+    async eval(_script, { keys: [key] }) {
+      const count = (values.get(key) || 0) + 1;
+      values.set(key, count);
+      return [count, 3600000];
+    },
+  };
   async function request(url, options) {
     if (options.method === "PUT") {
       assert.equal(options.headers.get("Authorization"), null);
@@ -24,6 +38,11 @@ async function setup(t, { key = "testing", failUpload = false } = {}) {
       uploads.push(options.body);
       if (failUpload && uploads.length === 2) return new Response(null, { status: 500 });
       return new Response();
+    }
+    if (url === "https://api.github.com/repos/thatjoshguy67/twidget/issues") {
+      assert.equal(options.headers.Authorization, "Bearer github");
+      issues.push(JSON.parse(options.body));
+      return Response.json({ number: 987 }, { status: 201 });
     }
     assert.equal(url, "https://api.linear.app/graphql");
     assert.equal(options.headers.Authorization, "testing");
@@ -34,11 +53,17 @@ async function setup(t, { key = "testing", failUpload = false } = {}) {
         viewer: { id: "owner" },
         teams: { nodes: [{ id: "team", projects: { nodes: [{ id: "project" }] }, states: { nodes: [{ id: "todo" }] } }] },
         issueLabels: { nodes: [{ id: "bug", name: "Bug" }, { id: "widgets", name: "Widgets" }] },
-        issues: { nodes: issues.filter(i => i.id === variables.id).map(() => ({ identifier: "THA-1", attachments: { nodes: attachments } })) },
       };
-    } else if (query.includes("mutation ReportIssue")) {
-      issues.push(variables.input);
-      data = { issueCreate: { success: true, issue: { identifier: "THA-1" } } };
+    } else if (query.includes("query ReportMirror")) {
+      assert.equal(variables.url, "https://github.com/thatjoshguy67/twidget/issues/987");
+      data = { attachmentsForURL: { nodes: [{ issue: {
+        id: "mirror", identifier: "THA-1", team: { id: "team" }, attachments: { nodes: attachments },
+        project: wrongProject ? { id: "other" } : updates.length ? { id: "project" } : null,
+      } }] } };
+    } else if (query.includes("mutation ReportTriage")) {
+      assert.equal(variables.id, "mirror");
+      updates.push(variables.input);
+      data = { issueUpdate: { success: true } };
     } else if (query.includes("mutation ReportFile")) {
       assert.match(query, /makePublic: false/);
       data = { fileUpload: { success: true, uploadFile: {
@@ -51,12 +76,12 @@ async function setup(t, { key = "testing", failUpload = false } = {}) {
     }
     return Response.json({ data });
   }
-  mountProblemReports(app, { key, request });
+  mountProblemReports(app, { key, token, redisClient, request });
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
   const post = body => fetch(`http://127.0.0.1:${server.address().port}/problem-reports`, { method: "POST", body });
-  return { issues, uploads, attachments, post };
+  return { issues, updates, uploads, attachments, post };
 }
 
 test("no configured credential leaves the reporting endpoint disabled", async t => {
@@ -65,20 +90,20 @@ test("no configured credential leaves the reporting endpoint disabled", async t 
 });
 
 test("public text is attributed to a user and isolated from markup and private attachments", async t => {
-  const { issues, post, attachments } = await setup(t);
+  const { issues, post, attachments, updates } = await setup(t);
   const data = form();
   data.append("bug", new Blob(["private diagnostics"]), "personal-name.txt");
   const response = await post(data);
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { reference: "THA-1" });
-  assert.equal(issues[0].projectId, "project");
-  assert.equal(issues[0].stateId, "todo");
-  assert.deepEqual(issues[0].labelIds, ["bug", "widgets"]);
+  assert.equal(updates[0].projectId, "project");
+  assert.equal(updates[0].stateId, "todo");
+  assert.deepEqual(updates[0].addedLabelIds, ["bug", "widgets"]);
   assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|diagnostics|personal-name|@someone/);
-  assert.match(issues[0].description, /Category: Widgets · Frequency: Often/);
-  assert.match(issues[0].description, /Tap refresh/);
+  assert.match(issues[0].body, /Category: Widgets · Frequency: Often/);
+  assert.match(issues[0].body, /Tap refresh/);
   assert.equal(attachments[0].title, "bug-report.txt");
-  assert.equal(attachments[0].issueId, issues[0].id);
+  assert.equal(attachments[0].issueId, "mirror");
 });
 
 test("partial failure and lost response retries reuse the issue and skip finished attachments", async t => {
@@ -116,7 +141,22 @@ test("AI reports require frequency and keep app logs separate from imported bug 
   data.append("logs", new Blob(["AI_LOCAL_FAILURE"]), "logs.txt");
   data.append("bug", new Blob(["user attachment"]), "private.txt");
   assert.equal((await post(data)).status, 201);
-  assert.match(issues[0].description, /Category: AI · Frequency: Once/);
-  assert.doesNotMatch(issues[0].description, /AI_LOCAL_FAILURE|user attachment/);
+  assert.match(issues[0].body, /Category: AI · Frequency: Once/);
+  assert.doesNotMatch(issues[0].body, /AI_LOCAL_FAILURE|user attachment/);
   assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt", "app-logs.txt"]);
+});
+
+test("missing GitHub credentials never fall back to team-wide outbound sync", async t => {
+  const { post } = await setup(t, { token: "" });
+  assert.equal((await post(form())).status, 404);
+});
+
+test("an unexpected Linear project cannot receive files or triage changes", async t => {
+  const { post, issues, updates, uploads } = await setup(t, { wrongProject: true });
+  const data = form();
+  data.set("logs", new Blob(["private logs"]), "logs.txt");
+  assert.equal((await post(data)).status, 502);
+  assert.equal((await post(data)).status, 502);
+  assert.equal(issues.length, 1);
+  assert.equal(updates.length + uploads.length, 0);
 });

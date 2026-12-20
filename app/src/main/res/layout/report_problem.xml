@@ -51,17 +51,26 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="?android:colorBackground"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <dev.oneuiproject.oneui.widget.SwitchItemView
-                android:id="@+id/report_logs"
-                android:layout_width="match_parent"
+            <dev.oneuiproject.oneui.widget.CardItemView
+                android:id="@+id/report_logs_label"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:separateSwitch="false"
+                android:layout_weight="1"
+                android:importantForAccessibility="noHideDescendants"
                 app:showTopDivider="false"
-                app:summaryOff="@string/report_log_summary"
-                app:summaryOn="@string/report_log_summary"
+                app:summary="@string/report_log_summary"
                 app:title="@string/report_logs" />
+
+            <androidx.appcompat.widget.AppCompatCheckBox
+                android:id="@+id/report_logs"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:checked="true" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

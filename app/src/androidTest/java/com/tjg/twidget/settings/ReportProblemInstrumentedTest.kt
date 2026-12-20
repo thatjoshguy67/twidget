@@ -6,6 +6,7 @@ import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -18,7 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
 import com.tjg.twidget.R
 import dev.oneuiproject.oneui.layout.ToolbarLayout
-import dev.oneuiproject.oneui.widget.SwitchItemView
+import dev.oneuiproject.oneui.widget.CardItemView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,9 +51,13 @@ class ReportProblemInstrumentedTest {
             val first = select(0)
             val media = Uri.parse("android.resource://${first.packageName}/${R.drawable.ic_settings_brief}")
             instrumentation.runOnMainSync {
-                val logs = first.findViewById<SwitchItemView>(R.id.report_logs)
+                val logs = first.findViewById<AppCompatCheckBox>(R.id.report_logs)
+                val label = first.findViewById<CardItemView>(R.id.report_logs_label)
+                assertSame(label.parent, logs.parent)
+                assertEquals(first.getString(R.string.report_logs), label.title)
                 assertTrue(logs.isChecked)
                 logs.performClick()
+                assertFalse(logs.isChecked)
                 val title = first.findViewById<AppCompatEditText>(R.id.report_title)
                 val body = first.findViewById<AppCompatEditText>(R.id.report_body)
                 assertNotNull(title.background)
@@ -74,7 +79,7 @@ class ReportProblemInstrumentedTest {
                 assertEquals(5, draft.category.value)
                 assertEquals(media, draft.media.value)
                 assertEquals(1, draft.frequency.value)
-                assertFalse(second.findViewById<SwitchItemView>(R.id.report_logs).isChecked)
+                assertFalse(second.findViewById<AppCompatCheckBox>(R.id.report_logs).isChecked)
                 assertEquals("Example", second.findViewById<AppCompatEditText>(R.id.report_title).text.toString())
                 assertEquals("Steps", second.findViewById<AppCompatEditText>(R.id.report_body).text.toString())
                 second.onBackPressedDispatcher.onBackPressed()
@@ -117,7 +122,7 @@ class ReportProblemInstrumentedTest {
                         root.layout(0, 0, root.measuredWidth, height)
                     }
                     form.scrollTo(0, 10000)
-                    val card = form.findViewById<SwitchItemView>(R.id.report_logs).parent as View
+                    val card = form.findViewById<AppCompatCheckBox>(R.id.report_logs).parent as View
                     val bounds = Rect(0, 0, card.width, card.height)
                     root.offsetDescendantRectToMyCoords(card, bounds)
                     val buttons = Rect(0, 0, floating.width, floating.height)
@@ -137,13 +142,13 @@ class ReportProblemInstrumentedTest {
         val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 0)
         ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
-                activity.findViewById<SwitchItemView>(R.id.report_logs).performClick()
+                activity.findViewById<AppCompatCheckBox>(R.id.report_logs).performClick()
                 activity.findViewById<AppCompatEditText>(R.id.report_title).setText("Example")
                 ViewModelProvider(activity)[ReportDraft::class.java].frequency.value = 1
             }
             scenario.recreate()
             scenario.onActivity { activity ->
-                assertFalse(activity.findViewById<SwitchItemView>(R.id.report_logs).isChecked)
+                assertFalse(activity.findViewById<AppCompatCheckBox>(R.id.report_logs).isChecked)
                 val frequency = activity.findViewById<View>(R.id.report_frequency)
                 assertEquals(activity.resources.getStringArray(R.array.report_frequencies)[1],
                     frequency.findViewById<TextView>(R.id.report_value).text.toString())

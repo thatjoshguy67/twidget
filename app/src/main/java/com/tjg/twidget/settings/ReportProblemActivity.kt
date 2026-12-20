@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
@@ -28,7 +29,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.installFloatingButtons
 import dev.oneuiproject.oneui.layout.ToolbarLayout
-import dev.oneuiproject.oneui.widget.SwitchItemView
+import dev.oneuiproject.oneui.widget.CardItemView
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,9 +105,14 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
             form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
         }
-        val logs = form.findViewById<SwitchItemView>(R.id.report_logs).apply {
+        val logs = form.findViewById<AppCompatCheckBox>(R.id.report_logs).apply {
+            contentDescription = getString(R.string.report_logs) + ", " + getString(R.string.report_log_summary)
             isChecked = draft.sendLogs.value == true
-            onCheckedChangedListener = { _, checked -> draft.sendLogs.value = checked }
+            setOnCheckedChangeListener { _, checked -> draft.sendLogs.value = checked }
+        }
+        val logsLabel = form.findViewById<CardItemView>(R.id.report_logs_label).apply {
+            setOnClickListener { logs.performClick() }
+            isFocusable = false
         }
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)
@@ -168,7 +174,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         bindFile(bug, draft.bug)
         draft.result.observe(this) { result ->
             listOf(attach, send, category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
-                form.findViewById<View>(R.id.report_body), logs).forEach { it.isEnabled = !result.busy }
+                form.findViewById<View>(R.id.report_body), logsLabel, logs).forEach { it.isEnabled = !result.busy }
             toolbar.setTitle(getString(if (result.busy) R.string.report_sending else R.string.report_problem))
             result.error?.let {
                 AlertDialog.Builder(this).setMessage(it).setPositiveButton(android.R.string.ok, null).show()

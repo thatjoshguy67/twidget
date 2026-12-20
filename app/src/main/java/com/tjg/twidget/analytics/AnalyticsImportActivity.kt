@@ -14,11 +14,11 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatButton
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.bridge.BridgeImportException
 import com.tjg.twidget.bridge.HistoryPool
 import com.tjg.twidget.core.AppExecutors
@@ -133,13 +133,13 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
         val browserPackage = defaultPackage?.takeIf(browserPackages::contains) ?: browserPackages.firstOrNull()
 
         if (browserPackage == null) {
-            Toast.makeText(this, R.string.import_no_browser, Toast.LENGTH_SHORT).show()
+            ReportSite.IMPORT.show(this, R.string.import_no_browser)
             return
         }
 
         val browserIntent = webIntent.setPackage(browserPackage)
         runCatching { startActivity(browserIntent) }
-            .onFailure { Toast.makeText(this, R.string.import_no_browser, Toast.LENGTH_SHORT).show() }
+            .onFailure { ReportSite.IMPORT.show(this, R.string.import_no_browser) }
     }
 
     private fun setupButtons() {
@@ -275,20 +275,24 @@ class AnalyticsImportActivity : EdgeToEdgeActivity() {
         val expected = bridge?.expectedFollowers ?: local?.expectedFollowers ?: csv?.cachedFollowers
             ?: stats.followersCount.takeIf { stats.followersKnown }
         val detected = bridge?.detectedFollowers ?: local?.detectedFollowers ?: csv?.detectedFollowers
-        findViewById<TextView>(R.id.import_failure_reason).text = when (code) {
-            "analytics_follower_mismatch" -> getString(R.string.import_failure_range)
-            "analytics_trend_mismatch" -> getString(R.string.analytics_import_trend_mismatch)
-            "analytics_impossible_followers" -> getString(R.string.import_failure_impossible)
-            "insufficient_trusted_history" -> getString(R.string.analytics_import_not_enough_history)
-            "private_account_not_pooled" -> getString(R.string.analytics_import_private)
-            "analytics_export_not_current" -> getString(R.string.import_failure_old_export)
-            "analytics_date_gap", "invalid_analytics_rows" -> getString(R.string.import_failure_invalid_rows)
-            "current_followers_unavailable", "profile_fetch_failed", "pool_http_error" -> getString(R.string.import_failure_connection)
-            else -> if (bridge != null || error !is IllegalArgumentException) {
-                getString(R.string.import_failure_default)
-            } else {
+        val reason = when (code) {
+            "analytics_follower_mismatch" -> R.string.import_failure_range
+            "analytics_trend_mismatch" -> R.string.analytics_import_trend_mismatch
+            "analytics_impossible_followers" -> R.string.import_failure_impossible
+            "insufficient_trusted_history" -> R.string.analytics_import_not_enough_history
+            "private_account_not_pooled" -> R.string.analytics_import_private
+            "analytics_export_not_current" -> R.string.import_failure_old_export
+            "analytics_date_gap", "invalid_analytics_rows" -> R.string.import_failure_invalid_rows
+            "current_followers_unavailable", "profile_fetch_failed", "pool_http_error" -> R.string.import_failure_connection
+            else -> R.string.import_failure_default
+        }
+        findViewById<TextView>(R.id.import_failure_reason).text =
+            if (reason == R.string.import_failure_default && bridge == null && error is IllegalArgumentException) {
                 UiMessages.resolve(this, error.message, R.string.l10n_error_csv_invalid)
-            }
+            } else getString(reason)
+        findViewById<View>(R.id.import_report).apply {
+            visibility = View.VISIBLE
+            setOnClickListener { ReportSite.IMPORT.open(context, reason) }
         }
         findViewById<TextView>(R.id.import_failure_help).text = getString(when (code) {
             "analytics_follower_mismatch", "analytics_trend_mismatch", "analytics_impossible_followers" -> R.string.import_failure_refresh_help

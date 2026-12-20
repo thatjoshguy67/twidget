@@ -113,7 +113,7 @@ internal fun writeReport(output: OutputStream, boundary: String, fields: Map<Str
     line("--$boundary--")
 }
 
-// Only include fields the user sees in the preview. Never include raw logs, URLs or account data.
+// Use structured events only. Never include raw logs, URLs or account data.
 internal fun reportDiagnostics(context: Context): String = buildString {
     val settings = TwidgetStore.settings(context)
     val config = context.resources.configuration

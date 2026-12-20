@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Massa informes. Torna-ho a provar d’aquí a una hora.</string>
     <string name="report_retry">No s’ha pogut confirmar l’informe complet. Torna’l a enviar sense canvis per completar-lo.</string>
     <string name="report_file_error">No s’ha pogut llegir el fitxer. Tria’n un altre.</string>
+    <string name="report_issue">Informa d’un problema</string>
+    <string name="report_issue_at">Problema a %1$s</string>
+    <string name="report_crash">Twidget s’ha tancat inesperadament</string>
+    <string name="report_crash_prompt">Pots explicar què ha passat i triar si vols incloure els detalls de la fallada als registres de l’aplicació.</string>
+    <string name="report_crash_logs">Informació del dispositiu, esdeveniments recents i detalls de la fallada</string>
 </resources>

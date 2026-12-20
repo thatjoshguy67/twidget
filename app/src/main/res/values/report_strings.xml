@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Too many reports. Please try again in an hour.</string>
     <string name="report_retry">Couldn’t confirm the full report. Retry without editing to finish the same report.</string>
     <string name="report_file_error">Couldn’t read this file. Please choose another.</string>
+    <string name="report_issue">Report issue</string>
+    <string name="report_issue_at">Problem in %1$s</string>
+    <string name="report_crash">Twidget closed unexpectedly</string>
+    <string name="report_crash_prompt">You can describe what happened and choose whether to include crash details with your app logs.</string>
+    <string name="report_crash_logs">Device information, recent app events and crash details</string>
 </resources>

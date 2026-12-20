@@ -29,6 +29,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.TwidgetHaptics
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.TwidgetStore
@@ -605,7 +606,7 @@ class AboutActivity : FoldablePopOverActivity() {
                     UpdateDownloadNotificationHelper.cancel(this)
                     apk.delete()
                     showUpdateAvailable(release)
-                    Toast.makeText(this, R.string.update_invalid_apk, Toast.LENGTH_LONG).show()
+                    ReportSite.UPDATE.show(this, R.string.update_invalid_apk)
                 } else {
                     UpdateDownloadNotificationHelper.showCompleted(this)
                     pendingInstallApk = apk
@@ -619,7 +620,7 @@ class AboutActivity : FoldablePopOverActivity() {
 
     private fun showDownloadFailure(release: AppRelease) {
         showUpdateAvailable(release)
-        Toast.makeText(this, R.string.update_download_failed, Toast.LENGTH_LONG).show()
+        ReportSite.UPDATE.show(this, R.string.update_download_failed)
     }
 
     private fun maybeInstallRequestedUpdate(release: AppRelease) {

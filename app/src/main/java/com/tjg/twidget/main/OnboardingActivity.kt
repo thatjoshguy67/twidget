@@ -40,6 +40,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.NotificationManagerCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.data.TwidgetStore
@@ -647,7 +648,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             postUiIfCurrent(generation) {
                 isStarting = false
                 updateButtons()
-                Toast.makeText(this, R.string.onboarding_account_check_failed, Toast.LENGTH_LONG).show()
+                ReportSite.ACCOUNTS.show(this, R.string.onboarding_account_check_failed)
             }
         }) {
             val result = runCatching {
@@ -898,6 +899,10 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     }
 
     private fun showUsernameError(messageRes: Int) {
+        findViewById<View>(R.id.username_report).apply {
+            visibility = View.VISIBLE
+            setOnClickListener { ReportSite.ACCOUNTS.open(context, messageRes) }
+        }
         findViewById<TextView>(R.id.username_error).apply {
             text = getString(messageRes)
             visibility = View.VISIBLE
@@ -905,6 +910,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     }
 
     private fun hideUsernameError() {
+        findViewById<View>(R.id.username_report).visibility = View.GONE
         findViewById<TextView>(R.id.username_error).visibility = View.GONE
     }
 
@@ -928,7 +934,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     private fun requestWidgetPin() {
         val appWidgetManager = getSystemService(AppWidgetManager::class.java)
         if (!appWidgetManager.isRequestPinAppWidgetSupported) {
-            Toast.makeText(this, R.string.add_widget_not_supported, Toast.LENGTH_SHORT).show()
+            ReportSite.WIDGET.show(this, R.string.add_widget_not_supported)
             return
         }
         appWidgetManager.requestPinAppWidget(

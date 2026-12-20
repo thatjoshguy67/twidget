@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.FoldablePopOverActivity
@@ -322,7 +323,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
                 ).show()
             }
         } else if (showOutcome) {
-            Toast.makeText(this, R.string.top_followers_browser_refresh_failed, Toast.LENGTH_LONG).show()
+            ReportSite.FOLLOWERS.show(this, R.string.top_followers_browser_refresh_failed)
         }
     }
 

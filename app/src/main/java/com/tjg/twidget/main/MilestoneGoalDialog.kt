@@ -2,11 +2,11 @@ package com.tjg.twidget.main
 
 import android.annotation.SuppressLint
 import android.view.LayoutInflater
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.picker.widget.SeslNumberPicker
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.data.TwidgetStore
@@ -77,8 +77,7 @@ internal object MilestoneGoalDialog {
                 if (picker.isEditTextMode) picker.setEditTextMode(false)
                 val target = pickerValueToTarget(metric, picker.value)
                 if (target <= current) {
-                    Toast.makeText(activity, R.string.milestone_target_must_exceed, Toast.LENGTH_SHORT)
-                        .show()
+                    ReportSite.MILESTONE.show(picker, R.string.milestone_target_must_exceed)
                     return@setOnClickListener
                 }
                 val updated = MilestoneGoalStore.readAll(activity, account)

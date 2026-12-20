@@ -4,7 +4,6 @@ import androidx.appcompat.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.widget.Toast
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -182,7 +181,7 @@ class SettingsDebugPreferenceFragment : InsetPreferenceFragment() {
                     val appContext = context.applicationContext
                     val handler = android.os.Handler(android.os.Looper.getMainLooper())
                     com.tjg.twidget.core.AppExecutors.execute(onRejected = {
-                        Toast.makeText(appContext, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                        activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
                     }) {
                         val result = runCatching {
                             TwidgetStore.removeAccount(appContext, DUMMY_USERNAME)
@@ -191,7 +190,7 @@ class SettingsDebugPreferenceFragment : InsetPreferenceFragment() {
                         }
                         handler.post {
                             if (isAdded) {
-                                if (result.isFailure) Toast.makeText(appContext, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                                if (result.isFailure) activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
                                 buildScreen()
                             }
                         }
@@ -229,14 +228,13 @@ class SettingsDebugPreferenceFragment : InsetPreferenceFragment() {
         val context = requireContext()
         val result = AppPaletteManager.applySelection(context, mode, seed)
         if (!result.success) {
-            Toast.makeText(
-                context,
+            ReportSite.SETTINGS.show(
+                requireActivity(), R.string.debug_palette_unknown_error,
                 getString(
                     R.string.debug_palette_apply_failed,
                     result.error ?: getString(R.string.debug_palette_unknown_error),
                 ),
-                Toast.LENGTH_LONG,
-            ).show()
+            )
             return false
         }
         AppPaletteManager.consumePendingWidgetRefresh(context)

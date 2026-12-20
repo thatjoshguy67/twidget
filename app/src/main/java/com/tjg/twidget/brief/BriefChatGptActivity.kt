@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
-import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.tjg.twidget.R
@@ -188,7 +187,7 @@ class BriefChatGptActivity : FragmentActivity() {
             val message = if (timedOut) detail else if (error is java.net.UnknownHostException)
                 getString(R.string.brief_chatgpt_unreachable)
             else getString(R.string.brief_chatgpt_sign_in_error, stage)
-            Toast.makeText(this@BriefChatGptActivity, message, Toast.LENGTH_LONG).show()
+            com.tjg.twidget.settings.PendingReports.signInError = message
             returnToCaller(false)
         } finally {
             closeSockets()

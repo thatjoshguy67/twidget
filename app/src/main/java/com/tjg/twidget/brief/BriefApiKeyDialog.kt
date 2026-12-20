@@ -15,7 +15,6 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.TwidgetFonts
 import java.util.function.Consumer
 
@@ -37,6 +37,7 @@ object BriefApiKeyDialog {
         val key = input.text.toString().trim()
         if (key.isBlank() && required) {
             input.error = activity.getString(R.string.brief_api_key_required_error)
+            ReportSite.BRIEF.show(input, R.string.brief_api_key_required_error)
             return
         }
         button.isEnabled = false
@@ -54,6 +55,7 @@ object BriefApiKeyDialog {
                     button.isEnabled = true
                     input.isEnabled = true
                     input.error = activity.getString(R.string.brief_credential_error)
+                    ReportSite.BRIEF.show(input, R.string.brief_credential_error)
                 }
                 return@launch
             }
@@ -100,7 +102,7 @@ object BriefApiKeyDialog {
         }
         fun openLink(url: String, error: Int) {
             runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                .onFailure { Toast.makeText(activity, error, Toast.LENGTH_SHORT).show() }
+                .onFailure { ReportSite.BRIEF.show(input, error) }
         }
         content.findViewById<TextView>(R.id.brief_api_key_message).apply {
             text = SpannableString(activity.getText(R.string.brief_api_key_dialog_body)).apply {

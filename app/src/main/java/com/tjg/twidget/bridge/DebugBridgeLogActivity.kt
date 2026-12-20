@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.FoldablePopOverActivity
 import com.tjg.twidget.ui.InsetPreferenceFragment
 import dev.oneuiproject.oneui.layout.ToolbarLayout
@@ -127,6 +128,13 @@ class DebugBridgeLogFragment : InsetPreferenceFragment() {
         AlertDialog.Builder(context)
             .setTitle("${entry.method} ${displayPath(entry.url)}")
             .setView(ScrollView(context).apply { addView(text) })
+            .apply {
+                if (entry.error != null || (entry.code ?: 0) >= 400) {
+                    setNeutralButton(R.string.report_issue) { _, _ ->
+                        ReportSite.SERVER.open(context, R.string.l10n_error_unknown)
+                    }
+                }
+            }
             .setPositiveButton(R.string.done, null)
             .show()
     }

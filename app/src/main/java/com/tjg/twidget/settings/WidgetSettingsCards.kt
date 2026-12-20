@@ -14,7 +14,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
-import android.widget.Toast
 import androidx.preference.PreferenceScreen
 import androidx.appcompat.widget.AppCompatButton
 import com.tjg.twidget.R
@@ -44,7 +43,7 @@ internal object WidgetSettingsCards {
                         TwidgetBriefWidget::class.java else com.tjg.twidget.TwidgetWidget::class.java)
                     if (!manager.isRequestPinAppWidgetSupported ||
                         !manager.requestPinAppWidget(provider, null, null)) {
-                        Toast.makeText(context, R.string.add_widget_not_supported, Toast.LENGTH_LONG).show()
+                        ReportSite.WIDGET.show(fragment.requireActivity(), R.string.add_widget_not_supported)
                     }
                 },
             )

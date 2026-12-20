@@ -8,10 +8,10 @@ import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.widget.TwidgetWidget
 import java.text.NumberFormat
@@ -64,7 +64,7 @@ internal object MilestoneEditDialog {
                 if (!saveMilestoneEdit(
                         activity = activity,
                         account = account,
-                        raw = targetInput.text?.toString()?.trim().orEmpty(),
+                        targetInput = targetInput,
                         showPercent = showPercentSwitch.isChecked,
                         followersCount = stats.followersCount,
                         followersKnown = stats.followersKnown,
@@ -82,11 +82,12 @@ internal object MilestoneEditDialog {
     private fun saveMilestoneEdit(
         activity: MainActivity,
         account: String,
-        raw: String,
+        targetInput: EditText,
         showPercent: Boolean,
         followersCount: Long,
         followersKnown: Boolean,
     ): Boolean {
+        val raw = targetInput.text?.toString()?.trim().orEmpty()
         if (raw.isBlank()) {
             TwidgetStore.saveMilestoneSettings(
                 activity,
@@ -100,18 +101,17 @@ internal object MilestoneEditDialog {
         }
         val parsed = MilestonePolicy.parseInput(raw)
         if (!parsed.valid || parsed.target == null) {
-            Toast.makeText(activity, R.string.milestone_invalid_target, Toast.LENGTH_SHORT).show()
+            ReportSite.MILESTONE.show(targetInput, R.string.milestone_invalid_target)
             return false
         }
         if (!MilestonePolicy.isTargetAboveFollowers(parsed.target, followersCount, followersKnown)) {
-            Toast.makeText(
-                activity,
+            ReportSite.MILESTONE.show(
+                targetInput, R.string.milestone_target_must_exceed,
                 activity.getString(
                     R.string.milestone_target_below_followers,
                     NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(followersCount),
                 ),
-                Toast.LENGTH_SHORT,
-            ).show()
+            )
             return false
         }
         TwidgetStore.saveMilestoneSettings(

@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Zu viele Berichte. Versuche es in einer Stunde erneut.</string>
     <string name="report_retry">Der vollständige Empfang konnte nicht bestätigt werden. Sende den Bericht unverändert erneut, um ihn zu vervollständigen.</string>
     <string name="report_file_error">Datei konnte nicht gelesen werden. Wähle eine andere aus.</string>
+    <string name="report_issue">Problem melden</string>
+    <string name="report_issue_at">Problem in %1$s</string>
+    <string name="report_crash">Twidget wurde unerwartet beendet</string>
+    <string name="report_crash_prompt">Beschreibe, was passiert ist, und entscheide, ob du Absturzdetails mit den App-Protokollen senden möchtest.</string>
+    <string name="report_crash_logs">Geräteinformationen, letzte App-Ereignisse und Absturzdetails</string>
 </resources>

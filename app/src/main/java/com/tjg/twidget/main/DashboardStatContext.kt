@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.ActivityClient
 import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.DailyStreakStore
@@ -190,7 +191,12 @@ internal object DashboardStatContext {
             }
             DashboardCardType.LIKES_PER_POST -> {
                 val sample = data.posts.filter { it.likesKnown }
-                if (sample.isEmpty()) caption(activity.syncController.postStatus()) else {
+                if (sample.isEmpty()) {
+                    caption(activity.syncController.postStatus())
+                    if (activity.syncController.postsFailed) {
+                        panel.addView(ReportSite.DASHBOARD.button(activity, R.string.stats_failed))
+                    }
+                } else {
                     row(string(R.string.x_likes_received), count(sample.sumOf { it.likes }))
                     row(string(R.string.posts), count(sample.size.toLong()))
                 }

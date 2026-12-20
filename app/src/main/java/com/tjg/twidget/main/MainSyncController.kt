@@ -2,6 +2,7 @@ package com.tjg.twidget.main
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.ActivityClient
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.data.TwidgetStore
@@ -83,7 +84,7 @@ internal class MainSyncController(
             if (!activity.selectedAccount.equals(account, true)) return@launch
             refreshView.isRefreshing = false
             activity.render(refreshRemote = false)
-            if (outcomes.any { it.isFailure }) android.widget.Toast.makeText(activity, R.string.sync_failed, android.widget.Toast.LENGTH_SHORT).show()
+            if (outcomes.any { it.isFailure }) ReportSite.DASHBOARD.show(activity, R.string.sync_failed)
             if (userInitiated && activity.hasWindowFocus()) {
                 if (outcomes.any { it.isFailure }) TwidgetHaptics.reject(refreshView)
                 else TwidgetHaptics.confirm(refreshView)
@@ -91,7 +92,10 @@ internal class MainSyncController(
         }
     }
 
-    fun postStatus(): String = activity.getString(when (refreshes.status(activity.selectedAccount, DashboardDataSource.POSTS)?.state) {
+    private val postsState get() = refreshes.status(activity.selectedAccount, DashboardDataSource.POSTS)?.state
+    val postsFailed get() = postsState == DashboardFetchState.FAILED
+
+    fun postStatus(): String = activity.getString(when (postsState) {
         DashboardFetchState.LOADING -> R.string.analytics_syncing
         DashboardFetchState.FAILED -> R.string.stats_failed
         DashboardFetchState.UNAVAILABLE, DashboardFetchState.UPDATED -> R.string.stats_empty
@@ -162,7 +166,11 @@ internal class MainSyncController(
         if (source == DashboardDataSource.POSTS && activity.analytics == null &&
             activity.selectedAccount.equals(account, true)) scheduleDashboardBind()
         activity.lifecycleScope.launch {
-            task.await()
+            val outcome = task.await()
+            if (!force && source == DashboardDataSource.POSTS && outcome.isFailure && activity.analytics == null &&
+                activity.selectedAccount.equals(account, true) && accountKey(account) !in explicitAccounts) {
+                ReportSite.DASHBOARD.show(activity, R.string.stats_failed)
+            }
             if (activity.selectedAccount.equals(account, true) && !activity.editModeController.editMode) scheduleDashboardBind()
         }
         return task

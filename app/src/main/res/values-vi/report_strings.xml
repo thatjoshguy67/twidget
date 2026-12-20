@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Có quá nhiều báo cáo. Vui lòng thử lại sau một giờ.</string>
     <string name="report_retry">Không thể xác nhận toàn bộ báo cáo. Hãy gửi lại mà không chỉnh sửa để hoàn tất báo cáo này.</string>
     <string name="report_file_error">Không thể đọc tệp. Hãy chọn tệp khác.</string>
+    <string name="report_issue">Báo cáo sự cố</string>
+    <string name="report_issue_at">Sự cố trong %1$s</string>
+    <string name="report_crash">Twidget đã đóng đột ngột</string>
+    <string name="report_crash_prompt">Bạn có thể mô tả điều đã xảy ra và chọn gửi kèm thông tin sự cố trong nhật ký ứng dụng.</string>
+    <string name="report_crash_logs">Thông tin thiết bị, sự kiện gần đây và chi tiết sự cố</string>
 </resources>

@@ -255,6 +255,14 @@
                         android:textColor="@color/metric_red"
                         android:textSize="14sp"
                         android:visibility="gone" />
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/username_report"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/report_issue"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:id="@+id/share_history_option"

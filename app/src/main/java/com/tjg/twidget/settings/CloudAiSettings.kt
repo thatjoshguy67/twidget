@@ -71,6 +71,15 @@ internal object CloudAiSettings {
                     ?: BriefOpenAi.active(context)?.nonNullString("email")?.takeUnless { it == "null" } ?: getString(R.string.brief_chatgpt_plan_summary)
                 setOnPreferenceClickListener { startActivity(Intent(context, BriefChatGptActivity::class.java)); true }
             })
+            if (!BriefOpenAi.signedIn(context) && BriefOpenAi.prefs(context).contains("last_sign_in_error")) {
+                screen.addPreference(Preference(context).apply {
+                    setTitle(R.string.report_issue)
+                    setOnPreferenceClickListener {
+                        ReportSite.SIGN_IN.open(context, R.string.brief_chatgpt_return_failed_title)
+                        true
+                    }
+                })
+            }
             if (BriefOpenAi.signedIn(context)) screen.addPreference(Preference(context).apply {
                 key = "brief_chatgpt_sign_out"
                 title = getString(R.string.brief_chatgpt_sign_out)
@@ -87,6 +96,7 @@ internal object CloudAiSettings {
                             if (canUpdatePreferenceView()) {
                                 isEnabled = true
                                 AlertDialog.Builder(context).setMessage(R.string.brief_credential_error)
+                                    .setNeutralButton(R.string.report_issue) { _, _ -> ReportSite.SIGN_IN.open(context, R.string.brief_credential_error) }
                                     .setPositiveButton(android.R.string.ok, null).show()
                             }
                             return@launch
@@ -95,6 +105,7 @@ internal object CloudAiSettings {
                         onChanged()
                         if (!revoked && canUpdatePreferenceView()) AlertDialog.Builder(context)
                             .setMessage(R.string.brief_chatgpt_sign_out_local)
+                            .setNeutralButton(R.string.report_issue) { _, _ -> ReportSite.SIGN_IN.open(context, R.string.brief_chatgpt_sign_out_local) }
                             .setPositiveButton(android.R.string.ok, null).show()
                     }
                     true

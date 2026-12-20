@@ -58,6 +58,11 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
         if (createdFont != AppAppearance.font(this) || createdLogo != AppAppearance.logo(this)) recreate()
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        com.tjg.twidget.settings.PendingReports.onResume(this)
+    }
+
     override fun onStop() {
         TwidgetAppVisibility.activityStopped()
         super.onStop()

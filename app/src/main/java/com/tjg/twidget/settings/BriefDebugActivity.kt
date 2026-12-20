@@ -126,6 +126,7 @@ internal fun showDebugText(
     title: String,
     value: String,
     copyable: Boolean = false,
+    reportFailure: Boolean = false,
 ) {
     val textView = TextView(context).apply {
         text = value
@@ -141,6 +142,9 @@ internal fun showDebugText(
         .setView(ScrollView(context).apply { addView(textView) })
         .setNegativeButton(R.string.done, null)
         .apply {
+            if (reportFailure) setNeutralButton(R.string.report_issue) { _, _ ->
+                ReportSite.BRIEF.open(context, R.string.debug_test_failed)
+            }
             if (copyable) setPositiveButton(R.string.copy) { _, _ ->
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText(title, value))

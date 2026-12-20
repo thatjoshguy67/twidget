@@ -15,6 +15,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.latestMeasurements
 import com.tjg.twidget.core.AppExecutors
@@ -150,8 +151,10 @@ internal class CompareSheet(private val activity: MainActivity) {
         editor.setOnShowListener {
             editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = input.text.toString().trim().trimStart('@')
-                if (!value.matches(Regex("[A-Za-z0-9_]{1,15}"))) input.error = activity.getString(R.string.compare_invalid_handle)
-                else { editor.dismiss(); select(index, value) }
+                if (!value.matches(Regex("[A-Za-z0-9_]{1,15}"))) {
+                    input.error = activity.getString(R.string.compare_invalid_handle)
+                    ReportSite.COMPARE.show(input, R.string.compare_invalid_handle)
+                } else { editor.dismiss(); select(index, value) }
             }
         }
         editor.show()
@@ -231,9 +234,15 @@ internal class CompareSheet(private val activity: MainActivity) {
             else -> null
         }
         message?.let { note(activity.getString(it)) }
-        if (slot.failed || result?.state == ComparePostState.FAILED) column.addView(text(activity.getString(R.string.compare_retry), 12f, true).apply {
-            setTextColor(activity.getColor(R.color.compare_followers_color)); minimumHeight = dp(40); gravity = Gravity.CENTER; setOnClickListener { load(index) }
-        })
+        if (message == R.string.compare_load_error || message == R.string.compare_analytics_error) {
+            column.addView(text(activity.getString(R.string.compare_retry), 12f, true).apply {
+                setTextColor(activity.getColor(R.color.compare_followers_color))
+                minimumHeight = dp(40)
+                gravity = Gravity.CENTER
+                setOnClickListener { load(index) }
+            })
+            column.addView(ReportSite.COMPARE.button(activity, message))
+        }
         return column
     }
 

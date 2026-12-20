@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.PostAnalytics
 import com.tjg.twidget.analytics.XAnalyticsMovement
@@ -458,7 +459,7 @@ class MainActivity : EdgeToEdgeActivity() {
     private fun requestWidgetPin() {
         val appWidgetManager = getSystemService(AppWidgetManager::class.java)
         if (!appWidgetManager.isRequestPinAppWidgetSupported) {
-            Toast.makeText(this, R.string.add_widget_not_supported, Toast.LENGTH_SHORT).show()
+            ReportSite.WIDGET.show(this, R.string.add_widget_not_supported)
             return
         }
         appWidgetManager.requestPinAppWidget(

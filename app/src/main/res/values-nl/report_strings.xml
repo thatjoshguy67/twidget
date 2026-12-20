@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Te veel meldingen. Probeer het over een uur opnieuw.</string>
     <string name="report_retry">De volledige melding kon niet worden bevestigd. Probeer het zonder wijzigingen opnieuw om de melding af te ronden.</string>
     <string name="report_file_error">Kan het bestand niet lezen. Kies een ander bestand.</string>
+    <string name="report_issue">Probleem melden</string>
+    <string name="report_issue_at">Probleem in %1$s</string>
+    <string name="report_crash">Twidget is onverwacht afgesloten</string>
+    <string name="report_crash_prompt">Je kunt beschrijven wat er gebeurde en kiezen of je crashgegevens met de app-logboeken wilt meesturen.</string>
+    <string name="report_crash_logs">Apparaatgegevens, recente app-gebeurtenissen en crashgegevens</string>
 </resources>

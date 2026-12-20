@@ -456,7 +456,12 @@ open class BriefDebugOptionsFragment : InsetPreferenceFragment() {
         busy = true; buildScreen()
         viewLifecycleOwner.lifecycleScope.launch {
             try { block() }
-            catch (error: Exception) { if (error is CancellationException) throw error; testResult = error.javaClass.simpleName; show(getString(R.string.debug_test_failed), testResult.orEmpty()) }
+            catch (error: Exception) {
+                if (error is CancellationException) throw error
+                testResult = error.javaClass.simpleName
+                if (canUpdatePreferenceView()) showDebugText(requireContext(), getString(R.string.debug_test_failed),
+                    testResult.orEmpty(), copyable = true, reportFailure = true)
+            }
             finally { busy = false; if (canUpdatePreferenceView()) buildScreen() }
         }
     }

@@ -85,7 +85,6 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
     private val pickMedia = registerForActivityResult(OpenDocument()) { if (it != null) draft.media.value = it }
     private val pickBug = registerForActivityResult(OpenDocument()) { if (it != null) draft.bug.value = it }
 
-    private val areas = listOf("AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other")
     private val frequencies = listOf("Once", "Often", "Sometimes")
     private lateinit var form: NestedScrollView
     private val back = object : OnBackPressedCallback(true) {
@@ -107,9 +106,13 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         form = findViewById(R.id.report_composer)
         if (savedInstanceState == null) {
             form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
-            form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
+            form.findViewById<EditText>(R.id.report_body).apply {
+                setText(intent.getStringExtra("body"))
+                setSelection(length())
+            }
         }
         val logs = form.findViewById<CardItemView>(R.id.report_logs)
+        if (intent.hasExtra("crash")) logs.summary = getString(R.string.report_crash_logs)
         bindLogConsent(logs)
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)
@@ -241,15 +244,22 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             empty.requestFocus()
             return
         }
-        val logs = if (draft.sendLogs.value == true) diagnostics() else null
+        val logs = selectedDiagnostics()
         val report = ProblemReport(draft.id, title.text.toString().trim(), body.text.toString().trim(),
-            areas[requireNotNull(draft.category.value)], frequency, draft.media.value, draft.bug.value, logs)
+            ReportArea.entries[requireNotNull(draft.category.value)].wireName, frequency, draft.media.value, draft.bug.value, logs)
         AlertDialog.Builder(this).setTitle(R.string.report_send).setMessage(R.string.report_disclosure)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.report_send) { _, _ -> draft.submit(applicationContext, report) }.show()
     }
 
-    private fun diagnostics(): String = draft.diagnostics.value ?: reportDiagnostics(this).also { draft.diagnostics.value = it }
+    internal fun selectedDiagnostics(): String? {
+        if (draft.sendLogs.value != true) return null
+        return draft.diagnostics.value ?: buildString {
+            append(reportDiagnostics(this@ReportProblemActivity))
+            intent.getStringExtra("origin")?.let { appendLine("Reported from: $it") }
+            intent.getStringExtra("crash")?.let { append(it) }
+        }.also { draft.diagnostics.value = it }
+    }
 
     private fun bindFile(button: Button, file: MutableLiveData<Uri?>) {
         button.setOnClickListener { file.value = null }

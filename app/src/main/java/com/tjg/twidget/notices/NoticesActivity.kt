@@ -11,6 +11,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatButton
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.ui.FoldablePopOverActivity
 import com.tjg.twidget.ui.TwidgetFonts
@@ -90,6 +91,7 @@ class NoticesActivity : FoldablePopOverActivity() {
             content.addView(card().apply {
                 addView(titleText(it))
                 if (notices.any { !it.upcoming }) addView(metaText(getString(R.string.notices_showing_cache)))
+                addView(ReportSite.NOTICES.button(context, R.string.notices_load_failed))
             })
         }
         if (notices.isEmpty()) {

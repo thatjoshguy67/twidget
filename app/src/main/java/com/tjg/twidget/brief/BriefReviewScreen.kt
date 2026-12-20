@@ -13,6 +13,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.analytics.ImportedChartPoint
 import com.tjg.twidget.analytics.PostSummary
@@ -160,6 +161,7 @@ internal class BriefReviewScreen(
         add(BriefReviewViews.card(context).apply {
             addView(text(context.getString(res)))
             if (retry) addView(BriefReviewViews.button(context, R.string.review_retry, click = callbacks.retry), BriefReviewViews.params(context, 14))
+            addView(ReportSite.REVIEW.button(context, res))
         })
     }
 
@@ -179,6 +181,7 @@ internal class BriefReviewScreen(
                         R.string.review_update_key, false, callbacks.addKey), BriefReviewViews.params(context, 10))
                 }
             }
+            addView(ReportSite.REVIEW.button(context, briefReviewFailureMessage(failure)))
         })
     }
 

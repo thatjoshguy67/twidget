@@ -4,10 +4,10 @@ import android.animation.ValueAnimator
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.animation.PathInterpolator
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.TwidgetHaptics
@@ -245,7 +245,7 @@ internal class MainEditModeController(private val activity: MainActivity) {
         val before = layoutState()
         if (before.order.size <= 1) {
             TwidgetHaptics.reject(activity.findViewById(R.id.dashboard_content))
-            Toast.makeText(activity, R.string.cannot_remove_last_card, Toast.LENGTH_SHORT).show()
+            ReportSite.DASHBOARD.show(activity, R.string.cannot_remove_last_card)
             return
         }
         if (cardId !in before.order) return

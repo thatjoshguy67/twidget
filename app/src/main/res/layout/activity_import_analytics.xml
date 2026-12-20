@@ -351,6 +351,15 @@
                         android:lineSpacingExtra="4dp"
                         android:textColor="@color/oneui_text_secondary"
                         android:textSize="16sp" />
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/import_report"
+                        android:layout_gravity="center_horizontal"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/report_issue"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:id="@+id/import_failure_counts"

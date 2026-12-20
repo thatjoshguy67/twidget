@@ -98,7 +98,7 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
             setOnPreferenceChangeListener { preference, value ->
                 val url = (value as String).trim().trimEnd('/')
                 if (TwidgetStore.isRestrictedBridgeUrl(url)) {
-                    android.widget.Toast.makeText(context, R.string.bridge_url_restricted, android.widget.Toast.LENGTH_LONG).show()
+                    ReportSite.SERVER.show(requireActivity(), R.string.bridge_url_restricted)
                     return@setOnPreferenceChangeListener false
                 }
                 try {
@@ -106,7 +106,7 @@ class SettingsAdvancedPreferenceFragment : InsetPreferenceFragment() {
                     preference.summary = url.ifBlank { TwidgetStore.sharedBridgeUrl(context) }
                     true
                 } catch (e: IllegalArgumentException) {
-                    android.widget.Toast.makeText(context, e.message, android.widget.Toast.LENGTH_LONG).show()
+                    ReportSite.SERVER.show(requireActivity(), R.string.l10n_error_unknown, e.message)
                     false
                 }
             }

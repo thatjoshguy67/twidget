@@ -32,6 +32,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.lottie.LottieAnimationView
 import com.tjg.twidget.R
+import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.ui.TwidgetFonts.FlexStyle
 import com.tjg.twidget.analytics.AnalyticsClient
 import com.tjg.twidget.analytics.ImportedAnalyticsStore
@@ -686,6 +687,15 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         startRightSidePopOverActivity(Intent(this, BriefSettingsActivity::class.java))
     }
 
+    private fun bindReportActions(reason: Int?) {
+        listOf(R.id.brief_provider_report, R.id.brief_refresh_report).forEach { id ->
+            findViewById<View>(id).apply {
+                visibility = if (reason == null) View.GONE else View.VISIBLE
+                if (reason != null) setOnClickListener { ReportSite.BRIEF.open(context, reason) }
+            }
+        }
+    }
+
     private fun showProviderSetupIfRequired(result: BriefAiResult, allowCovered: Boolean = false): Boolean {
         if (allowCovered && BriefGenerationCadence.isCovered(this, result.snapshot)) {
             providerSetupRequired = false
@@ -714,6 +724,9 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 R.string.brief_provider_note_nano_unavailable else R.string.brief_provider_note_nano_failed
             else -> R.string.brief_generation_failed_body
         }
+        bindReportActions(body.takeUnless {
+            required || it == R.string.brief_provider_note_nano_downloadable || it == R.string.brief_provider_note_nano_downloading
+        })
         listOf(R.id.brief_provider_required_title, R.id.brief_refresh_error_title).forEach { id ->
             findViewById<TextView>(id).setText(if (required) R.string.brief_provider_required_title else R.string.brief_generation_failed_title)
         }
@@ -1342,6 +1355,10 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     providerNote,
                 ),
             )
+        listOf(R.string.brief_provider_note_unreachable, R.string.brief_provider_note_nano_failed,
+            R.string.brief_provider_note_nano_then_cloud).firstOrNull { getString(it) == providerNote }?.let { reason ->
+            builder.setNeutralButton(R.string.report_issue) { _, _ -> ReportSite.BRIEF.open(this, reason) }
+        }
         if (localStatus == BriefLocalStatus.DOWNLOADABLE) {
             builder
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1372,8 +1389,8 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                     findViewById<TextView>(it).setText(R.string.brief_download_failed)
                 }
                 setLoading(false)
-                android.widget.Toast.makeText(this@TwidgetBriefActivity, R.string.brief_download_failed,
-                    android.widget.Toast.LENGTH_LONG).show()
+                bindReportActions(R.string.brief_download_failed)
+                ReportSite.BRIEF.show(this@TwidgetBriefActivity, R.string.brief_download_failed)
             }
         }
     }

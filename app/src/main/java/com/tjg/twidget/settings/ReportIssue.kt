@@ -1,0 +1,129 @@
+package com.tjg.twidget.settings
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.os.bundleOf
+import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.withResumed
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
+import com.tjg.twidget.R
+import com.tjg.twidget.core.CrashReport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+
+// Same order as report_areas. The server still expects Bridge for the Server category.
+internal enum class ReportArea(val wireName: String) {
+    AI("AI"), UI("UI"), WIDGETS("Widgets"), DASHBOARD("Dashboard"),
+    DATA("Data Sources"), SERVER("Bridge"), ACCOUNTS("Accounts"), OTHER("Other")
+}
+
+/** Only app-owned, unformatted string resources may seed the public fields. */
+internal enum class ReportSite(private val area: ReportArea, @param:StringRes private val screen: Int? = null) {
+    DASHBOARD(ReportArea.DASHBOARD),
+    MILESTONE(ReportArea.DASHBOARD, R.string.milestone_edit_title),
+    COMPARE(ReportArea.DASHBOARD, R.string.compare_title),
+    FOLLOWERS(ReportArea.DASHBOARD, R.string.top_followers),
+    IMPORT(ReportArea.DATA, R.string.import_get_stats_title),
+    BRIEF(ReportArea.AI, R.string.brief_title),
+    REVIEW(ReportArea.AI, R.string.review_title),
+    SIGN_IN(ReportArea.AI, R.string.brief_chatgpt_connect_title),
+    WIDGET(ReportArea.WIDGETS),
+    SERVER(ReportArea.SERVER),
+    ACCOUNTS(ReportArea.ACCOUNTS),
+    SETTINGS(ReportArea.UI, R.string.settings),
+    NOTICES(ReportArea.UI, R.string.notices_title),
+    UPDATE(ReportArea.OTHER, R.string.about_twidget),
+    CRASH(ReportArea.OTHER, R.string.app_name);
+
+    fun open(context: Context, @StringRes reason: Int, crash: String? = null) {
+        val location = screen?.let { context.getString(it) }
+            ?: context.resources.getStringArray(R.array.report_areas)[area.ordinal]
+        context.startActivity(Intent(context, ReportProblemActivity::class.java).apply {
+            putExtra("category", area.ordinal)
+            putExtra("title", context.getString(R.string.report_issue_at, location))
+            putExtra("body", context.getString(reason) + "\n\n")
+            putExtra("origin", "$name / ${context.resources.getResourceEntryName(reason)}")
+            if (crash != null) putExtra("crash", crash)
+        })
+    }
+
+    fun button(context: Context, @StringRes reason: Int) =
+        AppCompatButton(context, null, android.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.report_issue)
+            isAllCaps = false
+            setOnClickListener { open(context, reason) }
+        }
+
+    fun show(activity: Activity, @StringRes reason: Int, display: CharSequence? = null) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        show(activity.findViewById<View>(android.R.id.content), reason, display)
+    }
+
+    // Dialog errors need an action in the dialog's own window.
+    fun show(view: View, @StringRes reason: Int, display: CharSequence? = null) {
+        if (!view.isAttachedToWindow) return
+        val context = view.context
+        Snackbar.seslMake(view, display ?: context.getString(reason), Snackbar.LENGTH_LONG,
+            Snackbar.SESL_SNACKBAR_TYPE_SUGGESTION)
+            .setAction(R.string.report_issue) { open(context, reason) }.show()
+    }
+}
+
+/** The browser callback activity finishes before a user can act on its error. */
+internal object PendingReports {
+    var signInError: String? = null
+    private val recovery = CrashRecovery()
+
+    fun onResume(activity: AppCompatActivity) {
+        if (activity is ReportProblemActivity || activity.isFinishing) return
+        signInError?.let {
+            signInError = null
+            ReportSite.SIGN_IN.show(activity, R.string.brief_chatgpt_return_failed_title, it)
+        }
+        recovery.offer(activity)
+    }
+}
+
+/** Share one disk read across activity transitions, even if the first screen closes. */
+internal class CrashRecovery {
+    private var pending: Deferred<String?>? = null
+    private var checked = false
+
+    fun offer(activity: AppCompatActivity) {
+        if (checked) return
+        val app = activity.applicationContext
+        val read = pending ?: CoroutineScope(Dispatchers.IO).async { CrashReport.consume(app) }.also { pending = it }
+        activity.lifecycleScope.launch {
+            val crash = read.await()
+            activity.lifecycle.withResumed {
+                if (checked || activity.isFinishing || activity.supportFragmentManager.isStateSaved) return@withResumed
+                checked = true
+                pending = null
+                if (crash != null) CrashPrompt().apply {
+                    arguments = bundleOf("crash" to crash)
+                }.show(activity.supportFragmentManager, "crash_prompt")
+            }
+        }
+    }
+}
+
+class CrashPrompt : DialogFragment() {
+    override fun onCreateDialog(savedInstanceState: Bundle?) =
+        AlertDialog.Builder(requireContext()).setTitle(R.string.report_crash)
+            .setMessage(R.string.report_crash_prompt)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.report_issue) { _, _ ->
+                ReportSite.CRASH.open(requireContext(), R.string.report_crash, requireArguments().getString("crash"))
+            }.create()
+}

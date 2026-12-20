@@ -436,7 +436,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 AccountPopupAction.CHANGE_HANDLE -> changeAccountHandle(username)
                 AccountPopupAction.DELETE -> {
                     if (TwidgetStore.accounts(requireContext()).size <= 1) {
-                        Toast.makeText(requireContext(), R.string.cannot_delete_last_account, Toast.LENGTH_SHORT).show()
+                        ReportSite.ACCOUNTS.show(requireActivity(), R.string.cannot_delete_last_account)
                     } else {
                         if (!accountRemovalBusy) {
                             accountRemovalBusy = true
@@ -444,7 +444,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                             val handler = android.os.Handler(android.os.Looper.getMainLooper())
                             com.tjg.twidget.core.AppExecutors.execute(onRejected = {
                                 accountRemovalBusy = false
-                                Toast.makeText(appContext, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                                activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
                             }) {
                                 val result = runCatching {
                                     TwidgetStore.removeAccount(appContext, username)
@@ -454,7 +454,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                                 handler.post {
                                     accountRemovalBusy = false
                                     if (isAdded) {
-                                        if (result.isFailure) Toast.makeText(appContext, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                                        if (result.isFailure) activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
                                         buildScreen()
                                     }
                                 }
@@ -486,6 +486,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 val next = input.text.toString().trim().trimStart('@')
                 if (!next.matches(Regex("[A-Za-z0-9_]{1,15}"))) {
                     input.error = getString(R.string.invalid_account_handle)
+                    ReportSite.ACCOUNTS.show(input, R.string.invalid_account_handle)
                     return@setOnClickListener
                 }
                 if (accountRemovalBusy) return@setOnClickListener
@@ -497,6 +498,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                 com.tjg.twidget.core.AppExecutors.execute(onRejected = {
                     accountRemovalBusy = false
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    ReportSite.ACCOUNTS.show(input, R.string.l10n_error_account_save)
                 }) {
                     val result = runCatching {
                         val profile = com.tjg.twidget.providers.RettiwtClient.refresh(appContext, next)
@@ -514,6 +516,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                             } else {
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
                                 input.error = UiMessages.resolve(requireContext(), result.exceptionOrNull()?.message, R.string.sync_failed)
+                                ReportSite.ACCOUNTS.show(input, R.string.l10n_error_account_save, input.error)
                             }
                         }
                     }

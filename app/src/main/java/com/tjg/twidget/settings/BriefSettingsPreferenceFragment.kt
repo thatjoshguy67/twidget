@@ -56,7 +56,10 @@ class BriefSettingsPreferenceFragment : InsetPreferenceFragment() {
                 val done = BriefAiCoordinator.downloadLocalModel(app) { progress ->
                     launch(Dispatchers.Main) { if (isAdded) updateModelRow(progress) }
                 }
-                if (isAdded) updateModelRow(getString(if (done) R.string.nano_ready else R.string.brief_download_failed), !done)
+                if (isAdded) {
+                    updateModelRow(getString(if (done) R.string.nano_ready else R.string.brief_download_failed), !done)
+                    if (!done) ReportSite.BRIEF.show(requireActivity(), R.string.brief_download_failed)
+                }
                 return@launch
             }
             val status = withContext(Dispatchers.IO) { GeminiNanoBriefProvider.probe(app).status }

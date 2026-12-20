@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Trop de rapports. Réessayez dans une heure.</string>
     <string name="report_retry">Impossible de confirmer l’envoi complet. Réessayez sans modifier le rapport pour terminer l’envoi.</string>
     <string name="report_file_error">Impossible de lire le fichier. Choisissez-en un autre.</string>
+    <string name="report_issue">Signaler un problème</string>
+    <string name="report_issue_at">Problème dans %1$s</string>
+    <string name="report_crash">Twidget s’est arrêté de façon inattendue</string>
+    <string name="report_crash_prompt">Vous pouvez décrire ce qui s’est passé et choisir d’inclure les détails du plantage dans les journaux de l’application.</string>
+    <string name="report_crash_logs">Informations sur l’appareil, événements récents et détails du plantage</string>
 </resources>

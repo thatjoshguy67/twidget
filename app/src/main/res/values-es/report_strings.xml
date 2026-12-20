@@ -40,4 +40,9 @@
     <string name="report_rate_limit">Demasiados informes. Inténtalo dentro de una hora.</string>
     <string name="report_retry">No se pudo confirmar el informe completo. Vuelve a enviarlo sin cambios para completarlo.</string>
     <string name="report_file_error">No se pudo leer el archivo. Elige otro.</string>
+    <string name="report_issue">Informar de un problema</string>
+    <string name="report_issue_at">Problema en %1$s</string>
+    <string name="report_crash">Twidget se cerró inesperadamente</string>
+    <string name="report_crash_prompt">Puedes describir lo que pasó y decidir si quieres incluir los detalles del fallo en los registros de la aplicación.</string>
+    <string name="report_crash_logs">Información del dispositivo, eventos recientes y detalles del fallo</string>
 </resources>

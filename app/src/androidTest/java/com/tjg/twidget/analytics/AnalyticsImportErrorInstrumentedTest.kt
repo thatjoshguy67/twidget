@@ -58,6 +58,9 @@ class AnalyticsImportErrorInstrumentedTest {
                         assertEquals(activity.getString(R.string.import_calculated_followers),
                             activity.findViewById<TextView>(R.id.import_failure_detected_label).text.toString())
                         assertFalse(activity.findViewById<TextView>(R.id.import_failure_reason).text.contains("HTTP"))
+                        val report = activity.findViewById<TextView>(R.id.import_report)
+                        assertTrue(report.isShown && report.isClickable)
+                        assertEquals(activity.getString(R.string.report_issue), report.text.toString())
                     }
                     instrumentation.waitForIdleSync()
                     SystemClock.sleep(400)

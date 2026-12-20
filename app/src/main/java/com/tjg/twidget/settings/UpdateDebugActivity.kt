@@ -131,7 +131,7 @@ class UpdateDebugPreferenceFragment : InsetPreferenceFragment() {
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val version = input.text.toString().trim()
                 if (version.isNotEmpty() && AppVersion.parse(version) == null) {
-                    Toast.makeText(context, R.string.debug_spoof_app_version_invalid, Toast.LENGTH_LONG).show()
+                    ReportSite.UPDATE.show(requireActivity(), R.string.debug_spoof_app_version_invalid)
                 } else {
                     TwidgetStore.setSpoofedAppVersion(context, version.ifBlank { null })
                     if (version.isBlank()) TwidgetStore.setSpoofedAppVersionEnabled(context, false)

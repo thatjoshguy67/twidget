@@ -15,6 +15,7 @@ import com.tjg.twidget.widget.TwidgetWidget
 class TwidgetApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
+        CrashReport.install(this)
         ReportLog.record(ReportLog.Event.START)
         com.tjg.twidget.data.TwidgetStore.recoverAccountMigration(this)
         com.tjg.twidget.bridge.BridgeHandleMigrationWorker.enqueueIfPending(this)

@@ -192,7 +192,12 @@ open class TwidgetWidget : AppWidgetProvider() {
                 val backgroundColor = WidgetColors.resolve(context, widgetSettings, dark).background
                 // RemoteViews may reuse the old view when the style changes.
                 setInt(android.R.id.background, "setBackgroundResource",
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.drawable.widget_brief_host_surface
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        // Tint preserves the base drawable's alpha. Let the launcher clip
+                        // the corners, but give Material a fully opaque base.
+                        if (widgetSettings.style == WidgetStyle.MATERIAL) android.R.color.white
+                        else R.drawable.widget_brief_host_surface
+                    }
                     else if (widgetSettings.style == WidgetStyle.MATERIAL) R.drawable.widget_material_surface
                     else if (mode == LAYOUT_MODE_COMPACT_2X1 || mode == LAYOUT_MODE_COMPACT_STRIP)
                         R.drawable.widget_one_ui_pill_surface

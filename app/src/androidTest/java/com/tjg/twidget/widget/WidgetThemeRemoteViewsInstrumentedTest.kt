@@ -1,6 +1,9 @@
 package com.tjg.twidget.widget
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.os.Parcel
 import android.view.View
@@ -18,6 +21,47 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class WidgetThemeRemoteViewsInstrumentedTest {
+    @Test fun materialFollowerSurfaceStaysOpaqueWhenLauncherReusesOneUiWidget() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 31)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val stats = ProfileStats("Test", "test", 7782, 0, 0, 0)
+        for (opacity in WidgetOpacityControl.presets) {
+            fun views(style: WidgetStyle) = TwidgetWidget.createRemoteViews(
+                context, 97542, 352, 176, TwidgetWidget.LAYOUT_MODE_LARGE,
+                WidgetPreviews.settings(style).copy(tintAlpha = opacity), "test", stats, 0, false,
+            )
+            val oneUi = views(WidgetStyle.ONE_UI)
+            val material = views(WidgetStyle.MATERIAL)
+            for (night in listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)) {
+                val host = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+                })
+                instrumentation.runOnMainSync {
+                    // A tint can be opaque even when the drawable beneath it is translucent.
+                    fun pixel(root: View): Int {
+                        val bitmap = Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888)
+                        val background = root.findViewById<View>(android.R.id.background).background
+                        background.setBounds(0, 0, bitmap.width, bitmap.height)
+                        background.draw(Canvas(bitmap))
+                        return bitmap.getPixel(16, 8)
+                    }
+                    val parent = FrameLayout(host)
+                    val root = oneUi.apply(host, parent)
+                    val original = pixel(root)
+                    assertTrue(Color.alpha(original) < 255)
+                    material.reapply(host, root)
+                    assertEquals("Material after One UI opacity $opacity", 255, Color.alpha(pixel(root)))
+                    val dark = night == Configuration.UI_MODE_NIGHT_YES
+                    assertEquals(WidgetColors.resolve(context, WidgetStyle.MATERIAL, dark).background, pixel(root))
+                    assertEquals(pixel(material.apply(host, parent)), pixel(root))
+                    oneUi.reapply(host, root)
+                    assertEquals(original, pixel(root))
+                }
+            }
+        }
+    }
+
     @Test fun oversizedSingleLayoutKeepsBothThemeImagesWithinTheBudget() {
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 31)
         val instrumentation = InstrumentationRegistry.getInstrumentation()

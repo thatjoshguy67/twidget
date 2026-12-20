@@ -9,6 +9,9 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewStub
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.CheckBox
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -28,6 +31,7 @@ import androidx.lifecycle.viewModelScope
 import com.tjg.twidget.R
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.installFloatingButtons
+import dev.oneuiproject.oneui.design.R as DesignR
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.widget.CardItemView
 import java.util.UUID
@@ -105,15 +109,8 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
             form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
         }
-        val logs = form.findViewById<AppCompatCheckBox>(R.id.report_logs).apply {
-            contentDescription = getString(R.string.report_logs) + ", " + getString(R.string.report_log_summary)
-            isChecked = draft.sendLogs.value == true
-            setOnCheckedChangeListener { _, checked -> draft.sendLogs.value = checked }
-        }
-        val logsLabel = form.findViewById<CardItemView>(R.id.report_logs_label).apply {
-            setOnClickListener { logs.performClick() }
-            isFocusable = false
-        }
+        val logs = form.findViewById<CardItemView>(R.id.report_logs)
+        bindLogConsent(logs)
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)
         val send = bar.findViewById<View>(R.id.report_send)
@@ -174,7 +171,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         bindFile(bug, draft.bug)
         draft.result.observe(this) { result ->
             listOf(attach, send, category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
-                form.findViewById<View>(R.id.report_body), logsLabel, logs).forEach { it.isEnabled = !result.busy }
+                form.findViewById<View>(R.id.report_body), logs).forEach { it.isEnabled = !result.busy }
             toolbar.setTitle(getString(if (result.busy) R.string.report_sending else R.string.report_problem))
             result.error?.let {
                 AlertDialog.Builder(this).setMessage(it).setPositiveButton(android.R.string.ok, null).show()
@@ -184,6 +181,28 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
                 Toast.makeText(this, getString(R.string.report_sent, it), Toast.LENGTH_LONG).show()
                 setResult(RESULT_OK)
                 finish()
+            }
+        }
+    }
+
+    private fun bindLogConsent(card: CardItemView) {
+        // Put the indicator inside the native row so one ripple covers both text and checkmark.
+        val slot = card.findViewById<ViewStub>(DesignR.id.viewstub_end_view)
+        slot.layoutResource = R.layout.report_log_checkmark
+        slot.inflatedId = slot.id // Keep the title and summary constrained to this slot.
+        val checkmark = slot.inflate() as AppCompatCheckBox
+        checkmark.isChecked = draft.sendLogs.value == true
+        card.setOnClickListener {
+            checkmark.toggle()
+            draft.sendLogs.value = checkmark.isChecked
+        }
+        val target = card.findViewById<View>(DesignR.id.cardview_container)
+        target.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = CheckBox::class.java.name
+                info.isCheckable = true
+                info.isChecked = checkmark.isChecked
             }
         }
     }

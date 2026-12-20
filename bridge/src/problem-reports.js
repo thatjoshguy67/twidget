@@ -8,13 +8,13 @@ const MiB = 1024 * 1024;
 const areas = ["AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other"];
 const frequencies = ["Once", "Often", "Sometimes"];
 const repo = "thatjoshguy67/twidget";
-const lookup = `query ReportContext {
+const lookup = `query ReportContext($teamId: String!) {
   viewer { id }
-  teams(first: 1, filter: {key: {eq: "THA"}}) { nodes {
+  team(id: $teamId) {
     id
     projects(first: 1, filter: {name: {eq: "Twidget"}}) { nodes { id } }
     states(first: 1, filter: {name: {eq: "Todo"}}) { nodes { id } }
-  } }
+  }
   issueLabels(first: 100) { nodes { id name team { id } } }
 }`;
 
@@ -112,7 +112,7 @@ async function githubIssue(report, token, redis, request, signal) {
   return number;
 }
 
-async function submit(report, { key, token, redisClient, request }, res) {
+async function submit(report, { key, token, teamId, redisClient, request }, res) {
   const { id, area, files } = report;
   const signal = AbortSignal.timeout(60_000);
   async function graphql(query, variables) {
@@ -129,8 +129,9 @@ async function submit(report, { key, token, redisClient, request }, res) {
     return json.data;
   }
 
-  const context = await graphql(lookup, {});
-  const team = context.teams.nodes[0];
+  const context = await graphql(lookup, { teamId });
+  const team = context.team;
+  if (team?.id !== teamId) throw new Error("report_team_mismatch");
   const labels = context.issueLabels.nodes.filter(l => !l.team || l.team.id === team.id);
   const input = {
     projectId: team.projects.nodes[0].id, stateId: team.states.nodes[0].id,
@@ -185,8 +186,8 @@ async function submit(report, { key, token, redisClient, request }, res) {
   res.status(201).json({ reference: issue.identifier });
 }
 
-export function mountProblemReports(app, { key, token, redisClient, request = fetch }) {
-  if (!key || !token || !redisClient) return;
+export function mountProblemReports(app, { key, token, teamId, redisClient, request = fetch }) {
+  if (!key || !token || !teamId || !redisClient) return;
   const windowMs = 3600000;
   const limiter = new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:reports", windowMs });
   let active = 0;
@@ -203,7 +204,7 @@ export function mountProblemReports(app, { key, token, redisClient, request = fe
     try {
       const budget = await limiter.take("global");
       if (budget.capacityReached || budget.count > 30) return res.sendStatus(429);
-      await submit(report, { key, token, redisClient, request }, res);
+      await submit(report, { key, token, teamId, redisClient, request }, res);
     } catch {
       // Never log user input, signed URLs, vendor responses or credentials.
       res.status(502).json({ error: "report_incomplete" });

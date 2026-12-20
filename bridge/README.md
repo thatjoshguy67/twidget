@@ -21,11 +21,12 @@ The first-party Android client sends reports to the shared bridge, even when
 profile data comes from a custom server. Leave `REPORT_LINEAR_API_KEY` unset
 on self-hosted bridges. The route is disabled by default.
 
-On the Twidget bridge, configure Redis and both server-only secrets.
+On the Twidget bridge, configure Redis, the team ID and both server-only secrets.
 
 - `REPORT_GITHUB_TOKEN` is a fine-grained token for `thatjoshguy67/twidget`
   with Issues read and write access.
-- `REPORT_LINEAR_API_KEY` is a maintainer key for THA with read, issue update,
+- `REPORT_LINEAR_TEAM_ID` is the stable UUID of the team that receives GitHub issues.
+- `REPORT_LINEAR_API_KEY` is a maintainer key for that team with read, issue update,
   file upload and attachment write access.
 
 Keep GitHub → Linear issue sync enabled for Twidget. The team-wide reverse

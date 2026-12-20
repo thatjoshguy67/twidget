@@ -14,6 +14,9 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 
+// Linear team keys can change while the project and issue numbers stay the same.
+internal fun isReportReference(value: String) = Regex("[A-Z][A-Z0-9]{0,15}-[0-9]{1,12}").matches(value)
+
 internal data class ProblemReport(
     val id: String,
     val title: String,
@@ -55,7 +58,7 @@ internal data class ProblemReport(
                 201 -> {
                     val response = connection.inputStream.use { HttpTransport.readUtf8(it, 1024) }
                     val reference = JSONObject(response).getString("reference")
-                    require(Regex("THA-[0-9]+").matches(reference))
+                    require(isReportReference(reference))
                     ReportResult(reference = reference)
                 }
                 400, 413, 415 -> ReportResult(R.string.report_invalid)

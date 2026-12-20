@@ -14,7 +14,7 @@ function form() {
   return data;
 }
 
-async function setup(t, { key = "testing", token = "github", failUpload = false, wrongProject = false } = {}) {
+async function setup(t, { key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
   const app = express();
   const issues = [], attachments = [], uploads = [], updates = [];
   const values = new Map();
@@ -49,15 +49,17 @@ async function setup(t, { key = "testing", token = "github", failUpload = false,
     const { query, variables } = JSON.parse(options.body);
     let data;
     if (query.includes("query ReportContext")) {
+      assert.match(query, /team\(id: \$teamId\)/);
+      assert.equal(variables.teamId, teamId);
       data = {
         viewer: { id: "owner" },
-        teams: { nodes: [{ id: "team", projects: { nodes: [{ id: "project" }] }, states: { nodes: [{ id: "todo" }] } }] },
+        team: { id: "team", projects: { nodes: [{ id: "project" }] }, states: { nodes: [{ id: "todo" }] } },
         issueLabels: { nodes: [{ id: "bug", name: "Bug" }, { id: "widgets", name: "Widgets" }] },
       };
     } else if (query.includes("query ReportMirror")) {
       assert.equal(variables.url, "https://github.com/thatjoshguy67/twidget/issues/987");
       data = { attachmentsForURL: { nodes: [{ issue: {
-        id: "mirror", identifier: "THA-1", team: { id: "team" }, attachments: { nodes: attachments },
+        id: "mirror", identifier: "TJG-1", team: { id: "team" }, attachments: { nodes: attachments },
         project: wrongProject ? { id: "other" } : updates.length ? { id: "project" } : null,
       } }] } };
     } else if (query.includes("mutation ReportTriage")) {
@@ -76,7 +78,7 @@ async function setup(t, { key = "testing", token = "github", failUpload = false,
     }
     return Response.json({ data });
   }
-  mountProblemReports(app, { key, token, redisClient, request });
+  mountProblemReports(app, { key, token, teamId, redisClient, request });
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
@@ -89,13 +91,21 @@ test("no configured credential leaves the reporting endpoint disabled", async t 
   assert.equal((await post(form())).status, 404);
 });
 
+test("team configuration must match before creating a public issue", async t => {
+  const missing = await setup(t, { teamId: "" });
+  assert.equal((await missing.post(form())).status, 404);
+  const mismatch = await setup(t, { teamId: "different" });
+  assert.equal((await mismatch.post(form())).status, 502);
+  assert.equal(mismatch.issues.length, 0);
+});
+
 test("public text is attributed to a user and isolated from markup and private attachments", async t => {
   const { issues, post, attachments, updates } = await setup(t);
   const data = form();
   data.append("bug", new Blob(["private diagnostics"]), "personal-name.txt");
   const response = await post(data);
   assert.equal(response.status, 201);
-  assert.deepEqual(await response.json(), { reference: "THA-1" });
+  assert.deepEqual(await response.json(), { reference: "TJG-1" });
   assert.equal(updates[0].projectId, "project");
   assert.equal(updates[0].stateId, "todo");
   assert.deepEqual(updates[0].addedLabelIds, ["bug", "widgets"]);

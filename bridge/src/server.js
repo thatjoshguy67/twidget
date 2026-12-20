@@ -252,6 +252,7 @@ app.use((req, res, next) => {
 
 mountProblemReports(app, {
   key: process.env.REPORT_LINEAR_API_KEY?.trim(),
+  teamId: process.env.REPORT_LINEAR_TEAM_ID?.trim(),
   token: process.env.REPORT_GITHUB_TOKEN?.trim(),
   redisClient,
 });

@@ -5,6 +5,14 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 
 class ProblemReportTest {
+    @Test fun receiptsSurviveTeamKeyChanges() {
+        assertTrue(isReportReference("TJG-16"))
+        assertTrue(isReportReference("THA-16"))
+        assertFalse(isReportReference("TJG-16\nUnexpected text"))
+        assertFalse(isReportReference("TJG-"))
+        assertFalse(isReportReference("https://example.org/TJG-16"))
+    }
+
     @Test fun attachmentLimitsUseActualBytes() {
         val data = byteArrayOf(0, -1, 10)
         assertArrayEquals(data, readAttachment(data.inputStream(), 3))

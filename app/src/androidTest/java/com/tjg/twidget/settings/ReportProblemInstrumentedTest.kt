@@ -5,12 +5,11 @@ import android.graphics.Rect
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import android.widget.CheckBox
-import android.widget.TextView
-import androidx.appcompat.widget.AppCompatEditText
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.Preference
 import androidx.test.core.app.ActivityScenario
@@ -19,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
 import com.tjg.twidget.R
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.widget.SwitchItemView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +50,7 @@ class ReportProblemInstrumentedTest {
             val first = select(0)
             val media = Uri.parse("android.resource://${first.packageName}/${R.drawable.ic_settings_brief}")
             instrumentation.runOnMainSync {
-                val logs = first.findViewById<CheckBox>(R.id.report_logs)
+                val logs = first.findViewById<SwitchItemView>(R.id.report_logs)
                 assertTrue(logs.isChecked)
                 logs.performClick()
                 val title = first.findViewById<AppCompatEditText>(R.id.report_title)
@@ -74,7 +74,7 @@ class ReportProblemInstrumentedTest {
                 assertEquals(5, draft.category.value)
                 assertEquals(media, draft.media.value)
                 assertEquals(1, draft.frequency.value)
-                assertFalse(second.findViewById<CheckBox>(R.id.report_logs).isChecked)
+                assertFalse(second.findViewById<SwitchItemView>(R.id.report_logs).isChecked)
                 assertEquals("Example", second.findViewById<AppCompatEditText>(R.id.report_title).text.toString())
                 assertEquals("Steps", second.findViewById<AppCompatEditText>(R.id.report_body).text.toString())
                 second.onBackPressedDispatcher.onBackPressed()
@@ -108,7 +108,7 @@ class ReportProblemInstrumentedTest {
                     val margin = (form.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
                     val clearance = maxOf(nav, keyboard)
                     assertEquals(clearance, root.paddingBottom + margin)
-                    // Measure a compact viewport and check the end of the actual notice.
+                    // Measure a compact viewport and check the bottom of the logs card.
                     val height = 1500
                     // The first layout sizes the floating buttons, the next applies their clearance.
                     repeat(2) {
@@ -117,13 +117,13 @@ class ReportProblemInstrumentedTest {
                         root.layout(0, 0, root.measuredWidth, height)
                     }
                     form.scrollTo(0, 10000)
-                    val notice = form.findViewById<View>(R.id.report_disclosure)
-                    val bounds = Rect(0, 0, notice.width, notice.height)
-                    root.offsetDescendantRectToMyCoords(notice, bounds)
+                    val card = form.findViewById<SwitchItemView>(R.id.report_logs).parent as View
+                    val bounds = Rect(0, 0, card.width, card.height)
+                    root.offsetDescendantRectToMyCoords(card, bounds)
                     val buttons = Rect(0, 0, floating.width, floating.height)
                     root.offsetDescendantRectToMyCoords(floating, buttons)
                     assertTrue("Buttons end at ${buttons.bottom}", buttons.bottom <= height - clearance)
-                    assertTrue("Notice ends at ${bounds.bottom}, actions start at ${buttons.top}, form height ${form.height}, padding ${form.paddingBottom}, scroll ${form.scrollY}",
+                    assertTrue("Logs card ends at ${bounds.bottom}, actions start at ${buttons.top}, form height ${form.height}, padding ${form.paddingBottom}, scroll ${form.scrollY}",
                         bounds.bottom <= buttons.top)
                 }
                 verifyInsets(72, 0)
@@ -137,11 +137,13 @@ class ReportProblemInstrumentedTest {
         val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 0)
         ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
+                activity.findViewById<SwitchItemView>(R.id.report_logs).performClick()
                 activity.findViewById<AppCompatEditText>(R.id.report_title).setText("Example")
                 ViewModelProvider(activity)[ReportDraft::class.java].frequency.value = 1
             }
             scenario.recreate()
             scenario.onActivity { activity ->
+                assertFalse(activity.findViewById<SwitchItemView>(R.id.report_logs).isChecked)
                 val frequency = activity.findViewById<View>(R.id.report_frequency)
                 assertEquals(activity.resources.getStringArray(R.array.report_frequencies)[1],
                     frequency.findViewById<TextView>(R.id.report_value).text.toString())

@@ -10,7 +10,6 @@ import android.provider.OpenableColumns
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
@@ -29,6 +28,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.installFloatingButtons
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.widget.SwitchItemView
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,15 +40,16 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
     val bug = state.getLiveData<Uri?>("bug", null)
     val diagnostics = state.getLiveData<String?>("diagnostics", null)
     val category = state.getLiveData("category", -1)
+    val sendLogs = state.getLiveData("logs", true)
     val frequency = state.getLiveData("frequency", -1)
     val result = MutableLiveData(ReportResult())
 
     // ComponentActivity seeds the next SavedStateHandle from these intent extras.
-    fun forReselection(title: String, body: String, logs: Boolean) = Intent().apply {
+    fun forReselection(title: String, body: String) = Intent().apply {
         putExtra("id", id)
         putExtra("title", title)
         putExtra("body", body)
-        putExtra("logs", logs)
+        putExtra("logs", sendLogs.value == true)
         putExtra("frequency", frequency.value ?: -1)
         putExtra("diagnostics", diagnostics.value)
         putExtra("media", media.value)
@@ -88,7 +89,6 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             setResult(RESULT_CANCELED, draft.forReselection(
                 form.findViewById<EditText>(R.id.report_title).text.toString(),
                 form.findViewById<EditText>(R.id.report_body).text.toString(),
-                form.findViewById<CheckBox>(R.id.report_logs).isChecked,
             ))
             finish()
         }
@@ -103,7 +103,10 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         if (savedInstanceState == null) {
             form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
             form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
-            form.findViewById<CheckBox>(R.id.report_logs).isChecked = intent.getBooleanExtra("logs", true)
+        }
+        val logs = form.findViewById<SwitchItemView>(R.id.report_logs).apply {
+            isChecked = draft.sendLogs.value == true
+            onCheckedChangedListener = { _, checked -> draft.sendLogs.value = checked }
         }
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)
@@ -165,7 +168,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         bindFile(bug, draft.bug)
         draft.result.observe(this) { result ->
             listOf(attach, send, category, frequency, media, bug, form.findViewById<View>(R.id.report_title),
-                form.findViewById<View>(R.id.report_body), form.findViewById<View>(R.id.report_logs)).forEach { it.isEnabled = !result.busy }
+                form.findViewById<View>(R.id.report_body), logs).forEach { it.isEnabled = !result.busy }
             toolbar.setTitle(getString(if (result.busy) R.string.report_sending else R.string.report_problem))
             result.error?.let {
                 AlertDialog.Builder(this).setMessage(it).setPositiveButton(android.R.string.ok, null).show()
@@ -213,7 +216,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             empty.requestFocus()
             return
         }
-        val logs = if (form.findViewById<CheckBox>(R.id.report_logs).isChecked) diagnostics() else null
+        val logs = if (draft.sendLogs.value == true) diagnostics() else null
         val report = ProblemReport(draft.id, title.text.toString().trim(), body.text.toString().trim(),
             areas[requireNotNull(draft.category.value)], frequency, draft.media.value, draft.bug.value, logs)
         AlertDialog.Builder(this).setTitle(R.string.report_send).setMessage(R.string.report_disclosure)

@@ -208,6 +208,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".settings.ReportCategoriesActivity"
+            android:theme="@style/Theme.Twidget.Settings"
+            android:exported="false" />
+
+        <activity
             android:name=".settings.ReportProblemActivity"
             android:theme="@style/Theme.Twidget.Settings"
             android:windowSoftInputMode="adjustResize"

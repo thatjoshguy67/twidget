@@ -22,7 +22,7 @@
         <item>@string/settings_widgets</item>
         <item>Dashboard</item>
         <item>@string/settings_data_sources</item>
-        <item>Twidget-Bridge</item>
+        <item>Server</item>
         <item>@string/accounts</item>
         <item>Sonstiges</item>
     </string-array>
@@ -30,7 +30,7 @@
     <string name="report_bug">Fehlerbericht anhängen</string>
     <string name="report_remove">%1$s entfernen</string>
     <string name="report_limits">Bilder (PNG, JPG, GIF, WebP) oder Videos (MP4, WebM) bis 10 MB. Fehlerberichte bis 5 MB.</string>
-    <string name="report_disclosure">Titel und Beschreibung werden auf GitHub veröffentlicht. Twidget sendet den Bericht über die gemeinsame Bridge an Linear. Dort kann das Team die Anhänge einsehen. Prüfe die Dateien vor dem Senden auf persönliche Daten und Passwörter.</string>
+    <string name="report_disclosure">Titel, Beschreibung, Kategorie und Häufigkeit sind auf GitHub öffentlich. Anhänge und mitgesendete Protokolle kann das Team privat in Linear einsehen. Prüfe die Dateien vor dem Senden auf persönliche Daten und Passwörter.</string>
     <string name="report_send">Bericht senden</string>
     <string name="report_sending">Wird gesendet…</string>
     <string name="report_sent">Bericht gesendet · %1$s</string>

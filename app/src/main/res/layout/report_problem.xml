@@ -1,71 +1,64 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/report_scroll" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:id="@+id/report_composer" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@color/oneui_bg" android:fillViewport="true">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="20dp">
-        <TextView android:id="@+id/report_prompt" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:paddingHorizontal="6dp" android:paddingVertical="16dp"
-            android:textSize="14sp" android:textColor="@color/oneui_text_primary" android:text="@string/report_select" />
-        <LinearLayout android:id="@+id/report_categories" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical"
-            android:background="@drawable/metric_card_bg" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="18dp"
+            android:background="@drawable/metric_card_bg">
+            <include android:id="@+id/report_area" layout="@layout/report_choice" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/oneui_divider" />
+            <include android:id="@+id/report_frequency" layout="@layout/report_choice" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/oneui_divider" />
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/report_title" style="?attr/editTextStyle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:minHeight="48dp"
+                android:hint="@string/report_title" android:inputType="textCapSentences"
+                android:maxLength="120" android:imeOptions="actionNext" />
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/report_body" style="?attr/editTextStyle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:layout_marginBottom="20dp"
+                android:hint="@string/report_body" android:minLines="7"
+                android:inputType="textCapSentences|textMultiLine" android:gravity="top|start"
+                android:imeOptions="flagNoExtractUi" android:maxLength="6000" />
+        </LinearLayout>
 
-        <LinearLayout android:id="@+id/report_composer" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout android:id="@+id/report_files" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone"
+            android:orientation="vertical" android:paddingHorizontal="18dp" android:background="@drawable/metric_card_bg">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingTop="12dp" android:textSize="14sp" android:text="@string/report_attachments" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:paddingHorizontal="18dp"
-                android:background="@drawable/metric_card_bg">
-                <include android:id="@+id/report_area" layout="@layout/report_choice" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/oneui_divider" />
-                <include android:id="@+id/report_frequency" layout="@layout/report_choice" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/oneui_divider" />
-                <EditText android:id="@+id/report_title" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="56dp" android:background="@null"
-                    android:hint="@string/report_title" android:textSize="17sp" android:textStyle="bold"
-                    android:inputType="textCapSentences" android:maxLength="120" android:imeOptions="actionNext" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/oneui_divider" />
-                <EditText android:id="@+id/report_body" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="275dp" android:paddingVertical="16dp"
-                    android:hint="@string/report_body" android:textSize="15sp" android:lineSpacingExtra="4dp"
-                    android:background="@null" android:inputType="textCapSentences|textMultiLine"
-                    android:gravity="top|start" android:imeOptions="flagNoExtractUi" android:maxLength="6000" />
-            </LinearLayout>
-
-            <LinearLayout android:id="@+id/report_files" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone"
-                android:orientation="vertical" android:paddingHorizontal="18dp" android:background="@drawable/metric_card_bg">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:paddingTop="12dp" android:textSize="14sp" android:text="@string/report_attachments" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:gravity="center_vertical" android:orientation="horizontal">
-                    <ImageView android:id="@+id/report_thumbnail" android:layout_width="64dp"
-                        android:layout_height="64dp" android:layout_marginVertical="8dp"
-                        android:scaleType="centerCrop" android:contentDescription="@null" android:visibility="gone" />
-                    <Button android:id="@+id/report_media" style="?android:attr/borderlessButtonStyle"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:textAllCaps="false" android:visibility="gone" />
-                </LinearLayout>
-                <Button android:id="@+id/report_bug" style="?android:attr/borderlessButtonStyle"
+                android:gravity="center_vertical" android:orientation="horizontal">
+                <ImageView android:id="@+id/report_thumbnail" android:layout_width="64dp"
+                    android:layout_height="64dp" android:layout_marginVertical="8dp"
+                    android:scaleType="centerCrop" android:contentDescription="@null" android:visibility="gone" />
+                <Button android:id="@+id/report_media" style="?android:attr/borderlessButtonStyle"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:textAllCaps="false" android:visibility="gone" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:layout_marginTop="12dp"
-                android:background="@drawable/metric_card_bg" android:paddingHorizontal="14dp" android:paddingVertical="8dp">
-                <CheckBox android:id="@+id/report_logs" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="48dp" android:checked="true"
-                    android:text="@string/report_logs" android:textSize="17sp" android:paddingStart="8dp" />
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginStart="40dp" android:textSize="13sp" android:text="@string/report_log_summary" />
-                <Button android:id="@+id/report_preview" style="?android:attr/borderlessButtonStyle"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginStart="24dp" android:text="@string/report_log_preview" android:textAllCaps="false" />
-            </LinearLayout>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp" android:layout_marginTop="16dp"
-                android:text="@string/report_disclosure" android:textSize="14sp" android:textColor="@color/oneui_text_primary" />
+            <Button android:id="@+id/report_bug" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAllCaps="false" android:visibility="gone" />
         </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp"
+            android:background="@drawable/metric_card_bg" android:paddingHorizontal="14dp" android:paddingVertical="8dp">
+            <CheckBox android:id="@+id/report_logs" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:checked="true"
+                android:text="@string/report_logs" android:textSize="17sp" android:paddingStart="8dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="40dp" android:textSize="13sp" android:text="@string/report_log_summary" />
+            <Button android:id="@+id/report_preview" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="24dp" android:text="@string/report_log_preview" android:textAllCaps="false" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp" android:layout_marginTop="16dp"
+            android:text="@string/report_disclosure" android:textSize="14sp" android:textColor="@color/oneui_text_primary" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

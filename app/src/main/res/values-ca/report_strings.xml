@@ -22,7 +22,7 @@
         <item>@string/settings_widgets</item>
         <item>Tauler</item>
         <item>@string/settings_data_sources</item>
-        <item>Pont de Twidget</item>
+        <item>Servidor</item>
         <item>@string/accounts</item>
         <item>Altres</item>
     </string-array>
@@ -30,7 +30,7 @@
     <string name="report_bug">Adjunta un informe d’errors</string>
     <string name="report_remove">Treu %1$s</string>
     <string name="report_limits">Imatges (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de fins a 10 MB. Informes d’errors de fins a 5 MB.</string>
-    <string name="report_disclosure">El títol i la descripció seran públics a GitHub. Twidget envia l’informe a Linear mitjançant el pont compartit. L’equip pot accedir als adjunts a Linear. Comprova que els fitxers no continguin dades personals ni contrasenyes.</string>
+    <string name="report_disclosure">El títol, la descripció, la categoria i la freqüència seran públics a GitHub. L’equip podrà consultar en privat els adjunts i els registres que enviïs a Linear. Comprova que els fitxers no continguin dades personals ni contrasenyes.</string>
     <string name="report_send">Envia l’informe</string>
     <string name="report_sending">S’està enviant…</string>
     <string name="report_sent">Informe enviat · %1$s</string>

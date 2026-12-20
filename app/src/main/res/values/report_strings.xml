@@ -22,7 +22,7 @@
         <item>@string/settings_widgets</item>
         <item>Dashboard</item>
         <item>@string/settings_data_sources</item>
-        <item>Twidget bridge</item>
+        <item>Server</item>
         <item>@string/accounts</item>
         <item>Other</item>
     </string-array>
@@ -30,7 +30,7 @@
     <string name="report_bug">Attach bug report</string>
     <string name="report_remove">Remove %1$s</string>
     <string name="report_limits">Images (PNG, JPG, GIF, WebP) or videos (MP4, WebM) up to 10 MB. Bug reports up to 5 MB.</string>
-    <string name="report_disclosure">Your title and description will be public on GitHub. Twidget sends your report through its shared bridge to Linear, where the team can access attachments. Check files for personal data and passwords before sending.</string>
+    <string name="report_disclosure">Your title, description, category and frequency will be public on GitHub. The team can see attachments and any logs you send privately in Linear. Check files for personal data and passwords before sending.</string>
     <string name="report_send">Send report</string>
     <string name="report_sending">Sending…</string>
     <string name="report_sent">Report sent · %1$s</string>

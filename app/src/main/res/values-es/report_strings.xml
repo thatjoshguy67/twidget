@@ -22,7 +22,7 @@
         <item>@string/settings_widgets</item>
         <item>Panel</item>
         <item>@string/settings_data_sources</item>
-        <item>Puente de Twidget</item>
+        <item>Servidor</item>
         <item>@string/accounts</item>
         <item>Otro</item>
     </string-array>
@@ -30,7 +30,7 @@
     <string name="report_bug">Adjuntar informe de errores</string>
     <string name="report_remove">Quitar %1$s</string>
     <string name="report_limits">Imágenes (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de hasta 10 MB. Informes de errores de hasta 5 MB.</string>
-    <string name="report_disclosure">El título y la descripción serán públicos en GitHub. Twidget envía el informe a Linear mediante su puente compartido. El equipo puede acceder a los adjuntos en Linear. Comprueba que los archivos no contengan datos personales ni contraseñas.</string>
+    <string name="report_disclosure">El título, la descripción, la categoría y la frecuencia serán públicos en GitHub. El equipo podrá consultar en privado los adjuntos y los registros que envíes en Linear. Comprueba que los archivos no contengan datos personales ni contraseñas.</string>
     <string name="report_send">Enviar informe</string>
     <string name="report_sending">Enviando…</string>
     <string name="report_sent">Informe enviado · %1$s</string>

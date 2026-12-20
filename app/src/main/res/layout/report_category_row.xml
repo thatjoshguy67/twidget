@@ -1,6 +1,0 @@
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground" android:focusable="true"
-    android:paddingHorizontal="18dp" android:paddingVertical="14dp" android:minHeight="56dp"
-    android:drawablePadding="14dp" android:drawableTint="@color/oneui_text_primary"
-    android:gravity="center_vertical" android:textColor="@color/oneui_text_primary" android:textSize="17sp" />

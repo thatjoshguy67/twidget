@@ -22,7 +22,7 @@
         <item>@string/settings_widgets</item>
         <item>Bảng điều khiển</item>
         <item>@string/settings_data_sources</item>
-        <item>Cầu nối Twidget</item>
+        <item>Máy chủ</item>
         <item>@string/accounts</item>
         <item>Khác</item>
     </string-array>
@@ -30,7 +30,7 @@
     <string name="report_bug">Đính kèm báo cáo lỗi</string>
     <string name="report_remove">Xóa %1$s</string>
     <string name="report_limits">Ảnh (PNG, JPG, GIF, WebP) hoặc video (MP4, WebM) tối đa 10 MB. Báo cáo lỗi tối đa 5 MB.</string>
-    <string name="report_disclosure">Tiêu đề và mô tả sẽ được công khai trên GitHub. Twidget gửi báo cáo qua cầu nối dùng chung đến Linear, nơi nhóm có thể xem tệp đính kèm. Kiểm tra dữ liệu cá nhân và mật khẩu trong tệp trước khi gửi.</string>
+    <string name="report_disclosure">Tiêu đề, mô tả, danh mục và tần suất sẽ được công khai trên GitHub. Nhóm có thể xem riêng tệp đính kèm và nhật ký bạn gửi trong Linear. Kiểm tra dữ liệu cá nhân và mật khẩu trong tệp trước khi gửi.</string>
     <string name="report_send">Gửi báo cáo</string>
     <string name="report_sending">Đang gửi…</string>
     <string name="report_sent">Đã gửi báo cáo · %1$s</string>

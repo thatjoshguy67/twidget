@@ -1,6 +1,8 @@
 package com.tjg.twidget.settings
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -12,14 +14,11 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -44,6 +43,26 @@ internal class ReportDraft(state: SavedStateHandle) : ViewModel() {
     val frequency = state.getLiveData("frequency", -1)
     val result = MutableLiveData(ReportResult())
 
+    // ComponentActivity seeds the next SavedStateHandle from these intent extras.
+    fun forReselection(title: String, body: String, logs: Boolean) = Intent().apply {
+        putExtra("id", id)
+        putExtra("title", title)
+        putExtra("body", body)
+        putExtra("logs", logs)
+        putExtra("frequency", frequency.value ?: -1)
+        putExtra("diagnostics", diagnostics.value)
+        putExtra("media", media.value)
+        putExtra("bug", bug.value)
+        // Keep temporary document access with the picker while the composer is closed.
+        val files = listOfNotNull(media.value, bug.value)
+        if (files.isNotEmpty()) {
+            clipData = ClipData.newRawUri(null, files.first()).apply {
+                files.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
     fun submit(context: Context, report: ProblemReport) {
         if (result.value?.busy == true) return
         result.value = ReportResult(busy = true)
@@ -63,11 +82,15 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
     private val areas = listOf("AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other")
     private val frequencies = listOf("Once", "Often", "Sometimes")
     private lateinit var form: View
-    private val back = object : OnBackPressedCallback(false) {
+    private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             if (draft.result.value?.busy == true) return
-            WindowInsetsControllerCompat(window, form).hide(WindowInsetsCompat.Type.ime())
-            draft.category.value = -1
+            setResult(RESULT_CANCELED, draft.forReselection(
+                form.findViewById<EditText>(R.id.report_title).text.toString(),
+                form.findViewById<EditText>(R.id.report_body).text.toString(),
+                form.findViewById<CheckBox>(R.id.report_logs).isChecked,
+            ))
+            finish()
         }
     }
 
@@ -80,34 +103,18 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         val container = findViewById<ViewGroup>(R.id.preference_fragment_container)
         form = layoutInflater.inflate(R.layout.report_problem, container, false)
         container.addView(form)
-        applyEdgeToEdgeInsets(toolbar)
-        onBackPressedDispatcher.addCallback(this, back)
-        val list = form.findViewById<LinearLayout>(R.id.report_categories)
-        list.clipToOutline = true
-        val categories = resources.getStringArray(R.array.report_areas).toList()
-        val icons = listOf(R.drawable.ic_settings_brief, R.drawable.ic_settings_appearance,
-            OneUiR.drawable.ic_oui_widget_outline, R.drawable.ic_import_analytics, R.drawable.ic_settings_data,
-            OneUiR.drawable.ic_oui_wifi, R.drawable.ic_settings_accounts, OneUiR.drawable.ic_oui_more)
-        categories.forEachIndexed { index, label ->
-            val row = layoutInflater.inflate(R.layout.report_category_row, list, false) as TextView
-            row.text = label
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(icons[index], 0, 0, 0)
-            row.setOnClickListener { draft.category.value = index }
-            list.addView(row)
+        if (savedInstanceState == null) {
+            form.findViewById<EditText>(R.id.report_title).setText(intent.getStringExtra("title"))
+            form.findViewById<EditText>(R.id.report_body).setText(intent.getStringExtra("body"))
+            form.findViewById<CheckBox>(R.id.report_logs).isChecked = intent.getBooleanExtra("logs", true)
         }
+        applyEdgeToEdgeInsets(toolbar) { bottom -> form.setPadding(0, 0, 0, bottom) }
+        onBackPressedDispatcher.addCallback(this, back)
+        val categories = resources.getStringArray(R.array.report_areas).toList()
         val category = form.findViewById<View>(R.id.report_area)
         val frequency = form.findViewById<View>(R.id.report_frequency)
         bindChoice(category, R.string.report_category, categories, draft.category)
         bindChoice(frequency, R.string.report_frequency, resources.getStringArray(R.array.report_frequencies).toList(), draft.frequency)
-        draft.category.observe(this) { index ->
-            val composing = index >= 0
-            list.visibility = if (!composing) View.VISIBLE else View.GONE
-            form.findViewById<View>(R.id.report_prompt).visibility = if (!composing) View.VISIBLE else View.GONE
-            form.findViewById<View>(R.id.report_composer).visibility = if (composing) View.VISIBLE else View.GONE
-            back.isEnabled = composing
-            form.scrollTo(0, 0)
-            invalidateOptionsMenu()
-        }
         val media = form.findViewById<Button>(R.id.report_media)
         val bug = form.findViewById<Button>(R.id.report_bug)
         val thumbnail = form.findViewById<ImageView>(R.id.report_thumbnail)
@@ -141,6 +148,7 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             }
             result.reference?.let {
                 Toast.makeText(this, getString(R.string.report_sent, it), Toast.LENGTH_LONG).show()
+                setResult(RESULT_OK)
                 finish()
             }
         }

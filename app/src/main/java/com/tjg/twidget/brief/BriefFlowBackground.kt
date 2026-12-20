@@ -8,13 +8,17 @@ import android.view.animation.PathInterpolator
 
 /** Shared Brief material with continuous stage shifts and softly blended outcome light. */
 internal class BriefFlowBackground(resources: Resources, theme: BriefBlueTheme, private val night: Boolean,
-    private val phaseOffset: Float = .1f) : Drawable() {
+    private val phaseOffset: Float = .1f, private val palette: Palette? = null) : Drawable() {
+    /** Two base colours and three mesh accents, plus the light for each outcome. */
+    data class Palette(val mesh: List<Int>, val success: Int, val failure: Int)
+
     enum class State { NORMAL, CONFIRM, LOADING, SUCCESS, FAILURE }
     private data class Pose(val phase: Float, val success: Float, val failure: Float) {
         fun towards(other: Pose, t: Float) = Pose(phase + (other.phase - phase) * t,
             success + (other.success - success) * t, failure + (other.failure - failure) * t)
     }
-    private val material = BriefBlueBackground(theme, night, density = resources.displayMetrics.density)
+    private val material = BriefBlueBackground(theme, night, density = resources.displayMetrics.density,
+        paletteOverride = palette?.mesh)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var successGlow: Shader? = null
     private var failureGlow: Shader? = null
@@ -92,8 +96,8 @@ internal class BriefFlowBackground(resources: Resources, theme: BriefBlueTheme, 
         material.setBounds(0, 0, bounds.width(), bounds.height())
         fun glow(x: Float, y: Float, color: Int) = RadialGradient(w * x, h * y, maxOf(w * .9f, h * .7f),
             intArrayOf(color, color and 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-        successGlow = glow(.78f, .6f, if (night) 0xFF32D4A0.toInt() else 0xFF36CAA7.toInt())
-        failureGlow = glow(.18f, .38f, if (night) 0xFFF080A8.toInt() else 0xFFED88A0.toInt())
+        successGlow = glow(.78f, .6f, palette?.success ?: if (night) 0xFF32D4A0.toInt() else 0xFF36CAA7.toInt())
+        failureGlow = glow(.18f, .38f, palette?.failure ?: if (night) 0xFFF080A8.toInt() else 0xFFED88A0.toInt())
     }
 
     override fun draw(canvas: Canvas) {

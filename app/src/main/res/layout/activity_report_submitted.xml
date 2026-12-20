@@ -5,7 +5,7 @@
     android:id="@+id/report_confirmation"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/import_gradient_bg">
+    android:background="@color/oneui_bg">
 
     <LinearLayout
         android:id="@+id/report_content"
@@ -91,13 +91,17 @@
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/report_track"
-                        style="?android:attr/borderlessButtonStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="24dp"
+                        android:background="@drawable/onboarding_glass_button_bg"
+                        android:paddingHorizontal="22dp"
+                        android:paddingVertical="12dp"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
                         android:drawablePadding="8dp"
                         android:gravity="center"
-                        android:minHeight="48dp"
+                        android:minHeight="52dp"
                         android:singleLine="false"
                         android:textAllCaps="false"
                         android:textColor="@color/oneui_text_primary"
@@ -164,11 +168,11 @@
                 android:minHeight="58dp"
                 android:paddingVertical="12dp"
                 android:layout_weight="1"
-                android:background="@drawable/onboarding_glass_button_bg"
+                android:background="@drawable/import_primary_button_bg"
                 android:fontFamily="sec"
                 android:text="@string/done"
                 android:textAllCaps="false"
-                android:textColor="@color/oneui_text_primary"
+                android:textColor="@android:color/white"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 

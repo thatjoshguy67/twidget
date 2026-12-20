@@ -2,6 +2,9 @@ package com.tjg.twidget.settings
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.view.View
@@ -19,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
 import com.tjg.twidget.R
+import com.tjg.twidget.brief.BriefFlowBackground
 import dev.oneuiproject.oneui.design.R as DesignR
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.widget.CardItemView
@@ -29,6 +33,33 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ReportProblemInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun reportUsesPageSurfaceAndDistinctOutcomeColoursOnTheSharedMaterial() {
+        val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 3)
+        ActivityScenario.launch<ReportProblemActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                ViewModelProvider(activity)[ReportDraft::class.java].result.value = ReportResult(busy = true)
+                val background = activity.findViewById<View>(R.id.report_confirmation).background
+                    as BriefFlowBackground
+                val bitmap = Bitmap.createBitmap(400, 800, Bitmap.Config.ARGB_8888)
+                background.setBounds(0, 0, bitmap.width, bitmap.height)
+                val canvas = Canvas(bitmap)
+                background.draw(canvas)
+                val page = activity.getColor(R.color.oneui_bg)
+                val initial = bitmap.getPixel(200, 400)
+                assertTrue(kotlin.math.abs(Color.blue(initial) - Color.blue(page)) < 30)
+                background.show(BriefFlowBackground.State.FAILURE, animate = false)
+                background.draw(canvas)
+                val error = bitmap.getPixel(72, 304)
+                assertTrue(Color.red(error) > Color.green(error) + 40)
+                background.show(BriefFlowBackground.State.SUCCESS, animate = false)
+                background.draw(canvas)
+                val sent = bitmap.getPixel(312, 480)
+                assertTrue(Color.green(sent) > Color.red(sent) + 40)
+                bitmap.recycle()
+            }
+        }
+    }
 
     @Test fun sendingFailureAndRetryKeepGradientAndDraft() {
         val intent = Intent(instrumentation.targetContext, ReportProblemActivity::class.java).putExtra("category", 3)
@@ -57,7 +88,7 @@ class ReportProblemInstrumentedTest {
             scenario.recreate()
             scenario.onActivity { activity ->
                 val gradient = activity.findViewById<View>(R.id.report_confirmation).background
-                assertTrue(gradient is com.tjg.twidget.brief.BriefFlowBackground)
+                assertTrue(gradient is BriefFlowBackground)
                 assertTrue(activity.findViewById<View>(R.id.report_edit).isShown)
                 assertEquals(activity.getString(R.string.report_invalid), activity.findViewById<TextView>(R.id.report_error_reason).text)
                 activity.findViewById<View>(R.id.report_try_again).performClick()

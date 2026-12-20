@@ -24,6 +24,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatCheckBox
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
@@ -245,7 +246,15 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
             applyFooterScreenInsets(content, root.findViewById(R.id.report_footer))
             root.configureAdaptiveMargin(AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ADP_DEFAULT, setOf(content))
             val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            material = BriefFlowBackground(resources, BriefBlueTheme.current(), night, phaseOffset = .18f).also {
+            val page = getColor(R.color.oneui_bg)
+            fun blue(amount: Float) = ColorUtils.blendARGB(page, 0xFF397EFF.toInt(), amount)
+            val palette = BriefFlowBackground.Palette(
+                mesh = listOf(page, page, blue(.28f), blue(.12f), blue(.2f)),
+                success = if (night) 0xFF17C965.toInt() else 0xFF52D985.toInt(),
+                failure = if (night) 0xFFF03636.toInt() else 0xFFFF6565.toInt(),
+            )
+            material = BriefFlowBackground(resources, BriefBlueTheme.current(), night,
+                phaseOffset = .18f, palette = palette).also {
                 root.background = it
                 if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) it.resumeMotion()
             }

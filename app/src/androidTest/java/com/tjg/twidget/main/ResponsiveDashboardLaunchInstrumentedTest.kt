@@ -8,12 +8,75 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.oneui.responsivepane.ResponsivePaneLayout
 import com.tjg.twidget.R
+import dev.oneuiproject.oneui.design.R as DesignR
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ResponsiveDashboardLaunchInstrumentedTest {
+    @Test fun nativeUpdateDotFollowsDrawerAndSettingsAfterHeaderRefresh() = withDashboardTestLayout { context ->
+        val prefs = context.getSharedPreferences(com.tjg.twidget.data.TwidgetStore.PREFS, 0)
+        val saved = listOf("one_ui_sans_flex_new", "update_available", "debug_fake_update")
+            .associateWith { prefs.all[it] as? Boolean }
+        try {
+            prefs.edit().putBoolean("one_ui_sans_flex_new", true).putBoolean("update_available", false)
+                .putBoolean("debug_fake_update", false).commit()
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val opened = java.util.concurrent.CountDownLatch(1)
+                val instrumentation = InstrumentationRegistry.getInstrumentation()
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    activity.drawerController.renderHeader()
+                    val rail = activity.findViewById<View>(DesignR.id.navRailDrawerButtonBadge)
+                    if (activity.findViewById<View>(R.id.dashboard_root) is ResponsivePaneLayout) {
+                        assertTrue(rail.getGlobalVisibleRect(Rect()))
+                        assertNotNull(rail.background)
+                    } else {
+                        val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(DesignR.id.toolbarlayout_main_toolbar)
+                        val icon = toolbar.navigationIcon as android.graphics.drawable.LayerDrawable
+                        assertEquals(2, icon.numberOfLayers)
+                    }
+                    val gear = activity.findViewById<View>(DesignR.id.oui_des_drawer_header_button)
+                    gear.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw(): Boolean {
+                            val bounds = Rect()
+                            if (gear.getGlobalVisibleRect(bounds) && bounds.width() == gear.width) {
+                                gear.viewTreeObserver.removeOnPreDrawListener(this)
+                                opened.countDown()
+                            }
+                            return true
+                        }
+                    })
+                    activity.drawerController.setDrawerOpen(true, false)
+                }
+                assertTrue("Drawer fully opened", opened.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val gear = activity.findViewById<View>(DesignR.id.oui_des_drawer_header_button)
+                    val dot = activity.findViewById<View>(DesignR.id.oui_des_drawer_header_button_badge)
+                    val visible = Rect()
+                    assertTrue("Badge $dot, gear $gear", dot.getGlobalVisibleRect(visible))
+                    assertEquals(dot.width, visible.width())
+                    assertEquals(dot.height, visible.height())
+                    assertTrue(dot.top > gear.top && dot.bottom < gear.bottom)
+                    assertTrue(dot.left > gear.left && dot.right < gear.right)
+                    assertNotNull(dot.background)
+                    prefs.edit().putBoolean("one_ui_sans_flex_new", false).putBoolean("update_available", true).apply()
+                    activity.drawerController.updateNavigationBadge()
+                    assertEquals(com.tjg.twidget.env.BuildVars.IN_APP_UPDATES, dot.visibility == View.VISIBLE)
+                    prefs.edit().putBoolean("update_available", false).apply()
+                    activity.drawerController.renderHeader()
+                    assertFalse(dot.isShown)
+                }
+            }
+        } finally {
+            prefs.edit().apply {
+                saved.forEach { (key, value) -> if (value == null) remove(key) else putBoolean(key, value) }
+            }.commit()
+        }
+    }
+
     @Test fun nativeDrawerPreservesCardGeometry() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

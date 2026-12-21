@@ -58,11 +58,11 @@ internal class MainDrawerController(
     private val drawerAccountItemIds = mutableMapOf<Int, String>()
     private val drawerAvatarItemIds = mutableSetOf<Int>()
     private val downloadingDrawerAvatarUrls = mutableSetOf<String>()
-    private var settingsButton: ImageView? = null
+    private lateinit var railBadge: android.widget.TextView
+    private lateinit var settingsBadge: android.widget.TextView
     private var showingEditNavigation = false
     private var lastHeader: List<Any?>? = null
     private var lastRenderedTitle: String? = null
-    private var lastDrawerClosedState: Boolean? = null
 
     private lateinit var menu: MenuBuilder
     private lateinit var presenter: DrawerMenuPresenter
@@ -165,11 +165,14 @@ internal class MainDrawerController(
         menuView = presenter.getMenuView(host)
         menuView.id = drawerNavigationId
         host.addView(menuView)
-        val hamburger = panel.findViewById<View>(OneUiDesignR.id.navRailDrawerButton)
+        val hamburger = panel.findViewById<ImageView>(OneUiDesignR.id.navRailDrawerButton)
+        hamburger.imageTintList = ColorStateList.valueOf(activity.getColor(R.color.oneui_text_primary))
         hamburger.visibility = View.VISIBLE
         hamburger.contentDescription = activity.getString(OneUiDesignR.string.oui_des_navigation_drawer)
         hamburger.setOnClickListener { setDrawerOpen(!isDrawerOpen) }
-        settingsButton = panel.findViewById<ImageView>(OneUiDesignR.id.oui_des_drawer_header_button).apply {
+        railBadge = panel.findViewById(OneUiDesignR.id.navRailDrawerButtonBadge)
+        settingsBadge = panel.findViewById(OneUiDesignR.id.oui_des_drawer_header_button_badge)
+        panel.findViewById<ImageView>(OneUiDesignR.id.oui_des_drawer_header_button).apply {
             setImageResource(OneUiIconR.drawable.ic_oui_settings_outline)
             contentDescription = activity.getString(R.string.settings)
             setOnClickListener {
@@ -180,6 +183,8 @@ internal class MainDrawerController(
         if (!isPhoneDrawer) pane.addResponsivePaneListener(object : ResponsivePaneLayout.ResponsivePaneListener {
             override fun onDrawerSlide(drawer: View, slideOffset: Float) {
                 presenter.adapter?.updateOffset(slideOffset)
+                railBadge.scaleX = 1f - slideOffset
+                railBadge.scaleY = 1f - slideOffset
                 SeslSurfaceHighlight.setDrawerSlideOffset(drawer, slideOffset)
             }
             override fun onDrawerOpened(drawer: View) {
@@ -292,22 +297,16 @@ internal class MainDrawerController(
         }
     }
 
-    fun updateNavigationBadge(drawerClosed: Boolean? = null) {
-        if (!isEditMode()) {
-            val layout = activity.findViewById<ToolbarLayout>(drawerLayoutId)
-            renderDrawerNavigation(layout)
-            applyNavigationBadge(layout, drawerClosed ?: !isDrawerOpen)
+    fun updateNavigationBadge() {
+        if (isEditMode() || !::railBadge.isInitialized) return
+        val layout = activity.findViewById<ToolbarLayout>(drawerLayoutId)
+        val pending = TwidgetStore.updateAvailable(activity) || com.tjg.twidget.ui.AppAppearance.showFontBadge(activity)
+        val badge = if (pending) Badge.DOT else Badge.NONE
+        layout.setNavigationButtonBadge(if (isPhoneDrawer) badge else Badge.NONE)
+        with(dev.oneuiproject.oneui.layout.internal.util.DrawerLayoutUtils) {
+            railBadge.updateBadgeView(if (isPhoneDrawer) Badge.NONE else badge)
+            settingsBadge.updateBadgeView(badge)
         }
-    }
-
-    private fun applyNavigationBadge(layout: ToolbarLayout, drawerClosed: Boolean) {
-        lastDrawerClosedState = drawerClosed
-        val fontNew = com.tjg.twidget.ui.AppAppearance.showFontBadge(activity)
-        layout.setNavigationButtonBadge(if (fontNew || TwidgetStore.updateAvailable(activity)) Badge.DOT else Badge.NONE)
-        settingsButton?.foreground = if (fontNew) {
-            dev.oneuiproject.oneui.layout.internal.NavigationBadgeIcon(activity).apply { setBadge(Badge.DOT) }
-        } else null
-        layout.post { applyDrawerButtonAppearance(layout) }
     }
 
     private fun renderEditModeNavigation(layout: ToolbarLayout) {
@@ -319,6 +318,7 @@ internal class MainDrawerController(
         }
         layout.showNavigationButton = true
         val closeIcon = AppCompatResources.getDrawable(activity, OneUiIconR.drawable.ic_oui_close)
+        layout.setNavigationButtonBadge(Badge.NONE)
         layout.setNavigationButtonIcon(closeIcon)
         layout.setNavigationButtonTooltip(activity.getString(R.string.done))
         layout.findViewById<Toolbar>(OneUiDesignR.id.toolbarlayout_main_toolbar).apply {
@@ -337,30 +337,19 @@ internal class MainDrawerController(
         layout.setNavigationButtonTooltip(
             activity.getString(OneUiDesignR.string.oui_des_navigation_drawer),
         )
-        applyDrawerButtonAppearance(layout)
         layout.findViewById<Toolbar>(OneUiDesignR.id.toolbarlayout_main_toolbar).apply {
-            navigationIcon = if (isPhoneDrawer) drawerIcon() else null
+            // ToolbarLayout owns the icon layer that carries the native update badge.
+            if (!isPhoneDrawer) navigationIcon = null
             setNavigationOnClickListener { setDrawerOpen(true) }
         }
+        updateNavigationBadge()
     }
 
     private fun drawerIcon(): Drawable? {
         return AppCompatResources.getDrawable(
             activity,
             OneUiDesignR.drawable.oui_des_ic_ab_drawer,
-        )
-    }
-
-    private fun applyDrawerButtonAppearance(layout: ToolbarLayout) {
-        val primary = activity.getColor(R.color.oneui_text_primary)
-        layout.findViewById<ImageView>(OneUiDesignR.id.navRailDrawerButton)?.apply {
-            alpha = 1f
-            imageTintList = ColorStateList.valueOf(primary)
-        }
-        layout.findViewById<Toolbar>(OneUiDesignR.id.toolbarlayout_main_toolbar)
-            ?.navigationIcon
-            ?.mutate()
-            ?.setTint(primary)
+        )?.mutate()?.apply { setTint(activity.getColor(R.color.oneui_text_primary)) }
     }
 
     private fun attachDrawerAccountLongPresses(drawerNav: DrawerMenuView) {

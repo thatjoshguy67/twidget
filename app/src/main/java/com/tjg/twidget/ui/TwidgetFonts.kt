@@ -176,14 +176,20 @@ object TwidgetFonts {
         } else {
             // A measuring parent has a more accurate constraint than a wrap-content child's width.
             if (baseline.measuredByParent || layout == null || layout.lineCount == 0 || view.isLayoutRequested) return
-            if (baseline.fit == null) {
-                val limited = view.maxLines in 1 until Int.MAX_VALUE
-                val clipped = limited && (layout.lineCount > view.maxLines ||
-                    layout.getLineEnd(layout.lineCount - 1) < layout.text.length ||
-                    (view.maxLines == 1 && layout.getLineWidth(0) > width))
-                if (!clipped && (view.ellipsize == null ||
-                    (0 until layout.lineCount).none { layout.getEllipsisCount(it) > 0 })) return
+            // Only a measuring parent may opt multiline copy into fitting. Excerpts
+            // should wrap and ellipsize naturally, even after recycling a one-line row.
+            if (view.maxLines != 1) {
+                if (baseline.fit != null) {
+                    view.typeface = natural
+                    view.paint.typeface = natural
+                    baseline.appliedFace = natural
+                    baseline.fit = null
+                }
+                return
             }
+            if (baseline.fit == null && layout.lineCount == 1 &&
+                layout.getLineEnd(0) == layout.text.length && layout.getLineWidth(0) <= width &&
+                layout.getEllipsisCount(0) == 0) return
         }
         val text = view.transformationMethod?.getTransformation(view.text, view) ?: view.text
         val lines = view.maxLines.takeIf { it in 1 until Int.MAX_VALUE } ?: layout?.lineCount ?: return
@@ -212,10 +218,7 @@ object TwidgetFonts {
         fun face(w: Int) = flexTypeface(view.context, TwidgetStore.FONT_ONE_UI_SANS_FLEX,
             axes.weight, axes.italic, w, opticalSize = axes.opticalSize)
         val probe = TextPaint().apply { set(view.paint) }
-        // Post previews deliberately show an excerpt. Let the last line ellipsize
-        // before the paragraph gets as condensed as a compact dashboard figure.
-        val minimum = if (view.id == R.id.dashboard_post_body) 90 else oneUiFlexWidths.first
-        val fitted = fittingWidth(axes.width, minimum) { w ->
+        val fitted = fittingWidth(axes.width) { w ->
             probe.typeface = face(w)
             if (lines == 1) {
                 Layout.getDesiredWidth(text, probe) <= width - 1

@@ -62,6 +62,7 @@ You can attach a screenshot or video and choose whether to include app logs. Rep
 
 ### Languages and other improvements
 
+- Fixed release previews in **Notices** changing width while you read them.
 - Twidget and its widgets are now available in Vietnamese. Thank you, @hoanghuysoft!
 - Refreshed the follower list filters and the font tip. Thanks, @aaronthetechie1!
 - GitHub updates now catch incomplete downloads before installation. Cancelling a download is also more reliable.

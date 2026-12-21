@@ -497,6 +497,35 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test fun oneUiFlexKeepsEllipsizedNoticePreviewsAtNaturalWidth() {
+        AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+        onMain {
+            val preview = android.widget.TextView(context).apply {
+                text = "A dashboard you can make your own, and widgets that fit your device. ".repeat(5)
+                textSize = 14f
+                maxLines = 3
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+            }
+            val card = android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                addView(preview, -2, -2)
+            }
+            TwidgetFonts.applyTo(card)
+            val natural = preview.typeface
+            for (dp in listOf(320, 480, 320)) {
+                val width = (dp * context.resources.displayMetrics.density).toInt()
+                repeat(5) {
+                    card.measure(android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY), 0)
+                    card.layout(0, 0, width, card.measuredHeight)
+                    assertTrue(preview.layout.getEllipsisCount(2) > 0)
+                    TwidgetFonts.applyTo(card)
+                    assertSame(natural, preview.typeface)
+                }
+            }
+        }
+    }
+
     @Test fun oneUiFlexUsesRegularRowsAndContrastingTitleWidths() {
         AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
         ActivityScenario.launch<SettingsCategoryActivity>(

@@ -34,7 +34,10 @@ class DashboardCardRenderingInstrumentedTest {
         val store = context.getSharedPreferences("twidget_daily_streak", android.content.Context.MODE_PRIVATE)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { it.delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES }
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->
+                    assertEquals(Configuration.UI_MODE_NIGHT_YES, activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
                     for (full in listOf(false, true)) {
                         val days = if (full) (0..55).toList() else listOf(0, 1, 3, 4)
                         DailyStreakStore.mergeOriginalActivity(activity, account, days.map(::day).toSet(),
@@ -46,6 +49,10 @@ class DashboardCardRenderingInstrumentedTest {
                         for (width in listOf(320, 440)) {
                             render(card, activity.dp(width), activity.dp(156),
                                 File(context.cacheDir, "streak-week-$full-$width.png"))
+                            // The card's material shader runs only on a hardware canvas.
+                            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                renderMaterial(card, File(context.cacheDir, "streak-material-$full-$width.png"))
+                            }
                             val week = card.findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context)
                                 .getChildAt(0) as android.view.ViewGroup
                             assertEquals(7, week.childCount)
@@ -553,6 +560,39 @@ class DashboardCardRenderingInstrumentedTest {
         val reference = android.graphics.Paint(view.paint).apply { typeface = expected }
         assertTrue("Rendered font weight matches: actual=${view.paint.typeface.weight}, expected=${expected.weight}", view.paint.typeface.weight == expected.weight)
         assertTrue("Font width matches the selected style", kotlin.math.abs(view.paint.measureText(probe) - reference.measureText(probe)) < 0.5f)
+    }
+
+    @androidx.annotation.RequiresApi(33)
+    private fun renderMaterial(card: View, file: File) {
+        val w = card.width
+        val h = card.height
+        val node = android.graphics.RenderNode("streak").apply {
+            setPosition(0, 0, w, h)
+            card.draw(beginRecording())
+            endRecording()
+        }
+        val usage = android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or
+            android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
+        android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 2, usage).use { reader ->
+            val renderer = android.graphics.HardwareRenderer()
+            try {
+                renderer.setSurface(reader.surface)
+                renderer.setContentRoot(node)
+                renderer.isOpaque = false
+                renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+                checkNotNull(reader.acquireNextImage()).use { image ->
+                    checkNotNull(image.hardwareBuffer).use { buffer ->
+                        val frame = checkNotNull(Bitmap.wrapHardwareBuffer(buffer, null))
+                        val pixels = frame.copy(Bitmap.Config.ARGB_8888, false)
+                        frame.recycle()
+                        file.outputStream().use { pixels.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        pixels.recycle()
+                    }
+                }
+            } finally {
+                renderer.destroy()
+            }
+        }
     }
 
     private fun render(view: View, width: Int, height: Int, file: File) {

@@ -587,7 +587,6 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(object : SettingsListPreference(context) {
             override fun onBindViewHolder(holder: PreferenceViewHolder) {
                 super.onBindViewHolder(holder)
-                (holder.findViewById(android.R.id.title) as? android.widget.TextView)?.showUpdateDot(badgeIndex() >= 0)
                 holder.findViewById(R.id.settings_font_tip_button)?.setOnClickListener(::showFontTip)
             }
 
@@ -596,10 +595,11 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
 
             override fun onBadgeSeen() {
                 AppAppearance.markFontSeen(context)
-                notifyChanged()
+                setDotVisibility(false)
             }
         }.apply {
             key = "settings_app_font"
+            setDotVisibility(AppAppearance.showFontBadge(context))
             if (BuildVars.DISTRIBUTION.isGithub() && TwidgetFonts.hasSystemOneUiSans) {
                 widgetLayoutResource = R.layout.preference_font_tip
             }

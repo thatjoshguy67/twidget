@@ -13,17 +13,6 @@ import androidx.preference.ListPreference
 import androidx.preference.PreferenceViewHolder
 import com.tjg.twidget.R
 
-internal fun TextView.showUpdateDot(visible: Boolean) {
-    val size = (7 * resources.displayMetrics.density).toInt()
-    val dot = if (visible) android.graphics.drawable.GradientDrawable().apply {
-        shape = android.graphics.drawable.GradientDrawable.OVAL
-        setColor(context.getColor(R.color.notice_badge_orange))
-        setBounds(0, 0, size, size)
-    } else null
-    compoundDrawablePadding = size
-    setCompoundDrawablesRelative(null, null, dot, null)
-}
-
 /** Compact selectors and action menus share the widget editor's dropdown style. */
 internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIndex: Int = -1,
     badgeIndex: Int = -1, onDismissed: () -> Unit = {}, onSelected: (Int) -> Unit): ListPopupWindow? {
@@ -38,7 +27,9 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
             super.getView(position, convertView, parent).apply {
                 val selected = position == selectedIndex
                 findViewById<TextView>(R.id.dropdown_label).apply {
-                    showUpdateDot(position == badgeIndex)
+                    val dot = if (position == badgeIndex) androidx.preference.R.drawable.sesl_preference_dot_badge else 0
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, dot, 0)
+                    compoundDrawablePadding = dp(4)
                     setTextColor(if (selected) accent else normal)
                     typeface = Typeface.create("sec", if (selected) Typeface.BOLD else Typeface.NORMAL)
                 }
@@ -67,7 +58,10 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
         override fun onViewDetachedFromWindow(view: View) { popup.dismiss() }
     }
     anchor.addOnAttachStateChangeListener(detachListener)
-    popup.setOnDismissListener { anchor.removeOnAttachStateChangeListener(detachListener); onDismissed() }
+    popup.setOnDismissListener {
+        anchor.removeOnAttachStateChangeListener(detachListener)
+        onDismissed()
+    }
     popup.setOnItemClickListener { _, _, position, _ ->
         popup.dismiss()
         onSelected(position)

@@ -304,12 +304,9 @@ internal class MainDrawerController(
         lastDrawerClosedState = drawerClosed
         val fontNew = com.tjg.twidget.ui.AppAppearance.showFontBadge(activity)
         layout.setNavigationButtonBadge(if (fontNew || TwidgetStore.updateAvailable(activity)) Badge.DOT else Badge.NONE)
-        settingsButton?.let { button ->
-            val icon = AppCompatResources.getDrawable(activity, OneUiIconR.drawable.ic_oui_settings_outline) ?: return@let
-            button.setImageDrawable(if (fontNew) com.tjg.twidget.notices.NoticeBadgeDrawable(
-                icon, activity.getColor(R.color.notice_badge_orange), activity.resources.displayMetrics.density,
-            ) else icon)
-        }
+        settingsButton?.foreground = if (fontNew) {
+            dev.oneuiproject.oneui.layout.internal.NavigationBadgeIcon(activity).apply { setBadge(Badge.DOT) }
+        } else null
         layout.post { applyDrawerButtonAppearance(layout) }
     }
 

@@ -642,10 +642,10 @@ class SettingsNavigationInstrumentedTest {
         val screen = fragment(activity)
         onMain { screen.scrollToPreference("settings_app_font") }
         instrumentation.waitForIdleSync()
-        fun title() = screen.listView.findViewHolderForAdapterPosition(5)!!.itemView
-            .findViewById<android.widget.TextView>(android.R.id.title)
+        fun badge() = screen.listView.findViewHolderForAdapterPosition(5)!!.itemView
+            .findViewById<android.view.View>(androidx.preference.R.id.badge_frame)
         onMain {
-            assertNotNull(title().compoundDrawablesRelative[2])
+            assertTrue(badge().isShown)
             screen.findPreference<ListPreference>("settings_app_font")!!.performClick()
         }
         instrumentation.waitForIdleSync()
@@ -662,7 +662,7 @@ class SettingsNavigationInstrumentedTest {
             list.performItemClick(list.getChildAt(3), 3, 3L)
         }
         instrumentation.waitForIdleSync()
-        onMain { assertNull(title().compoundDrawablesRelative[2]) }
+        onMain { assertFalse(badge().isShown) }
         assertFalse(AppAppearance.showFontBadge(context))
         assertEquals(AppAppearance.Font.SYSTEM, AppAppearance.font(context))
     }

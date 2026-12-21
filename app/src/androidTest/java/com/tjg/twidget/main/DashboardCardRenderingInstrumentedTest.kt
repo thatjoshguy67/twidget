@@ -8,7 +8,10 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tjg.twidget.data.DailyStreakStore
+import com.tjg.twidget.data.ProfileStats
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tjg.twidget.R
 import com.tjg.twidget.data.StreakSnapshot
@@ -23,6 +26,48 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class DashboardCardRenderingInstrumentedTest {
+    @Test fun expandedStreakDistinguishesPostedMissedAndUnknownDays() = withDashboardTestLayout { context ->
+        val account = "streakfixture" + System.nanoTime()
+        val today = java.time.LocalDate.now()
+        fun day(offset: Int) = today.minusDays(offset.toLong()).atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        val store = context.getSharedPreferences("twidget_daily_streak", android.content.Context.MODE_PRIVATE)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    for (full in listOf(false, true)) {
+                        val days = if (full) (0..55).toList() else listOf(0, 1, 3, 4)
+                        DailyStreakStore.mergeOriginalActivity(activity, account, days.map(::day).toSet(),
+                            day(if (full) 55 else 5), System.currentTimeMillis(), true)
+                        val card = StreakCardFactory.create(activity, DailyStreakStore.snapshot(activity, account))
+                        DashboardStatContext.bind(activity, DashboardCardType.DAILY_STREAK, card,
+                            ProfileStats("Test", account, 100, 0, 0, 0), emptyList(), true)
+                        TwidgetFonts.applyTo(card)
+                        for (width in listOf(320, 440)) {
+                            render(card, activity.dp(width), activity.dp(156),
+                                File(context.cacheDir, "streak-week-$full-$width.png"))
+                            val week = card.findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context)
+                                .getChildAt(0) as android.view.ViewGroup
+                            assertEquals(7, week.childCount)
+                            for (index in 0..6) {
+                                val icon = (week.getChildAt(index) as android.view.ViewGroup).getChildAt(0) as ImageView
+                                val expected = when {
+                                    6 - index in days -> R.string.streak_day_active
+                                    index == 0 -> R.string.streak_day_unknown
+                                    else -> R.string.streak_day_inactive
+                                }
+                                assertTrue(icon.contentDescription.toString().endsWith(activity.getString(expected)))
+                                assertTrue(icon.drawable != null && icon.width > icon.paddingLeft + icon.paddingRight)
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            store.edit().apply { store.all.keys.filter { it.startsWith(account) }.forEach(::remove) }.commit()
+        }
+    }
+
     @Test fun oneUiFlexFitsClippedCopyAndRestoresThePreferredWidth() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = ContextThemeWrapper(instrumentation.targetContext, R.style.Theme_Twidget)

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Cut the flame out of the disc so the card surface shows through. -->
+    <path android:fillColor="@color/oneui_text_secondary" android:fillAlpha="0.85"
+        android:fillType="evenOdd"
+        android:pathData="M12,0 A12,12 0,1 1,12,24 A12,12 0,1 1,12,0
+            M14,4.6 C13.3,9.4 17.7,9.9 17.7,13.7 C17.7,17.4 15.4,19.2 12,19.2
+            C8.5,19.2 6.3,17.1 6.3,14 C6.3,11.9 7.4,9.6 8.8,8.6
+            L10.4,10.7 C10.3,7.4 11,5.3 14,4.6 Z
+            M12.9,11 C11.5,11.6 11.1,12.5 11.1,14 L10.2,13.2
+            C8.5,16 10.2,17.3 12,17.3 C13.6,17.3 14.5,16.4 14.5,15
+            C14.5,13.6 13,12.9 12.9,11 Z" />
+</vector>

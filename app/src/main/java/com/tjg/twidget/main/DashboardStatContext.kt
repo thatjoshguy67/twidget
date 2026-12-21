@@ -120,16 +120,17 @@ internal object DashboardStatContext {
                         addView(LinearLayout(activity).apply {
                             orientation = LinearLayout.VERTICAL
                             gravity = Gravity.CENTER
-                            addView(View(activity).apply {
-                                background = android.graphics.drawable.GradientDrawable().apply {
-                                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                                    val muted = activity.getColor(R.color.oneui_text_secondary)
-                                    setColor(if (active) activity.getColor(R.color.metric_green) else if (known) (muted and 0x00ffffff) or 0x33000000 else android.graphics.Color.TRANSPARENT)
-                                    if (!known) setStroke(dp(1), (muted and 0x00ffffff) or 0x66000000)
-                                }
+                            addView(android.widget.ImageView(activity).apply {
+                                scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+                                setPadding(dp(2), 0, dp(2), 0)
+                                setImageResource(when {
+                                    active -> R.drawable.ic_streak_posted
+                                    known -> R.drawable.ic_streak_inactive
+                                    else -> R.drawable.ic_streak_unknown
+                                })
                                 contentDescription = day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(AppLocales.applicationLocale())) + ": " +
                                     activity.getString(if (active) R.string.streak_day_active else if (known) R.string.streak_day_inactive else R.string.streak_day_unknown)
-                            }, LinearLayout.LayoutParams(dp(18), dp(18)))
+                            }, LinearLayout.LayoutParams(-1, dp(22)))
                             addView(text(day.format(java.time.format.DateTimeFormatter.ofPattern("EEEEE", AppLocales.applicationLocale())), 11f).apply {
                                 gravity = Gravity.CENTER
                             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })

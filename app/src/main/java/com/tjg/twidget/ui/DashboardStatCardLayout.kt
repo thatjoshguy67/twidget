@@ -17,7 +17,9 @@ class DashboardStatCardLayout @JvmOverloads constructor(context: Context, attrs:
     private var sideInset = 0
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = MeasureSpec.getSize(heightMeasureSpec)
+        // Brief wraps the card in a scrolling column. Dashboard tiles supply an exact height.
+        val height = if (minimumHeight > 0) resolveSize(minimumHeight, heightMeasureSpec)
+            else MeasureSpec.getSize(heightMeasureSpec)
         val innerWidth = (width - paddingLeft - paddingRight).coerceAtLeast(1)
         val header = findViewById<View>(R.id.dashboard_stat_header)
         val value = findViewById<View>(R.id.followers_value)

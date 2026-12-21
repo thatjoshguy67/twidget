@@ -25,7 +25,7 @@ class InteractionCardDesignInstrumentedTest {
             scenario.onActivity { activity ->
                 val snapshot = com.tjg.twidget.analytics.ActivityClient.snapshot(activity, activity.selectedAccount)
                 val card = StreakCardFactory.createBrief(activity, snapshot)
-                val caption = card.findViewById<TextView>(com.tjg.twidget.R.id.brief_streak_state)
+                val caption = card.findViewById<TextView>(com.tjg.twidget.R.id.metric_label)
                 caption.paint.isFakeBoldText = true
                 TwidgetFonts.applyTo(card)
                 org.junit.Assert.assertEquals(700, caption.typeface.weight)

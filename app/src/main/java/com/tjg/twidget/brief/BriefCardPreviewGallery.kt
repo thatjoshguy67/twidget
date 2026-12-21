@@ -25,10 +25,24 @@ internal object BriefCardPreviewGallery {
         return buildList {
             add(group("Posting streak", StreakCardState.entries.map { state ->
                 state.name.lowercase().replace('_', ' ') to {
+                    val today = java.time.LocalDate.now()
+                    val offsets = when (state) {
+                        StreakCardState.UNKNOWN -> emptyList()
+                        StreakCardState.REVIVE -> listOf(4, 5)
+                        StreakCardState.SAFE, StreakCardState.RECORD -> (0..5).toList()
+                        else -> (1..6).toList()
+                    }
                     StreakCardFactory.createBrief(activity,
                         StreakSnapshot(if (state in setOf(StreakCardState.REVIVE, StreakCardState.UNKNOWN)) 0 else 6,
                             state in setOf(StreakCardState.SAFE, StreakCardState.RECORD), null,
-                            longestStreak = 6, previousLongestStreak = 4), state)
+                            activityComplete = state != StreakCardState.UNKNOWN,
+                            activityWindowStartAt = 1, activityCheckedAt = now,
+                            activeDays = offsets.map { today.minusDays(it.toLong()).toString() }.toSet(),
+                            longestStreak = when (state) {
+                                StreakCardState.UNKNOWN -> 0
+                                StreakCardState.RECORD -> 6
+                                else -> 12
+                            }, previousLongestStreak = 4), state)
                 }
             }))
             add(group("Goals", listOf(

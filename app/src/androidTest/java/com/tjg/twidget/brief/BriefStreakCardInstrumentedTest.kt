@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 
 @RunWith(AndroidJUnit4::class)
 class BriefStreakCardInstrumentedTest {
-    @Test fun wideStreakKeepsCountUnitsAndStateVisibleAcrossThemesAndWidths() {
+    @Test fun expandedStreakKeepsCountAndWeekVisibleAcrossThemesAndWidths() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             for (night in listOf(false, true)) for (language in listOf("en", "fr", "de")) for (scale in listOf(1f, 1.4f)) {
@@ -43,28 +43,41 @@ class BriefStreakCardInstrumentedTest {
                     StreakSnapshot(1, true, null, longestStreak = 120),
                     StreakSnapshot(12_345, true, null, longestStreak = 20_000))
                 for (snapshot in fixtures) for (widthDp in listOf(399, 300)) {
-                    val card = StreakCardFactory.createBrief(context, snapshot)
+                    val today = java.time.LocalDate.now()
+                    val offset = if (snapshot.activeToday) 0 else 1
+                    val active = (offset until minOf(7, offset + snapshot.streak))
+                        .map { today.minusDays(it.toLong()).toString() }.toSet()
+                    val card = StreakCardFactory.createBrief(context, snapshot.copy(activeDays = active))
                     val width = (widthDp * density).toInt()
                     repeat(2) {
                         card.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
                         card.layout(0, 0, width, card.measuredHeight)
                     }
-                    val value = card.findViewById<CardValueTextView>(R.id.brief_streak_value)
-                    val label = card.findViewById<TextView>(R.id.brief_streak_state)
-                    val icon = card.findViewById<ImageView>(R.id.brief_streak_icon)
-                    val expected = if (snapshot.streak == 0 && !snapshot.activityComplete) "—"
-                        else context.resources.getQuantityString(R.plurals.streak_days, snapshot.streak, snapshot.streak)
-                    assertEquals(expected, value.text.toString())
-                    assertTrue("The complete count and unit fit at $widthDp dp ($language)", value.paint.measureText(value.text.toString()) <= value.width + 1)
-                    assertTrue("Status remains below the count", label.top >= (value.parent as View).bottom)
-                    assertTrue("Status remains inside the card", label.bottom <= card.height - card.paddingBottom)
-                    assertEquals((68 * density).roundToInt(), icon.width)
-                    assertEquals(icon.width, icon.height)
-                    assertEquals("Icon and count stay next to each other", icon.right, value.left)
-                    assertTrue("The icon/count group is centred", kotlin.math.abs(icon.left + value.right - (value.parent as View).width) <= 1)
-                    assertNotNull(icon.drawable)
-                    assertTrue(card.contentDescription.toString().contains(value.text.toString()))
+                    val value = card.findViewById<CardValueTextView>(R.id.followers_value)
+                    val label = card.findViewById<TextView>(R.id.stat_detail)
+                    val panel = card.findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context)
+                    val week = panel.getChildAt(0) as android.view.ViewGroup
+                    val unknown = snapshot.streak == 0 && !snapshot.activityComplete
+                    assertEquals(if (unknown) "—" else snapshot.streak.toString(), value.text.toString())
+                    assertTrue("Count fits at $widthDp dp ($language)", value.paint.measureText(value.text.toString()) <= value.width + 1)
+                    assertTrue(label.top >= value.bottom)
+                    assertTrue(label.bottom <= card.height - card.paddingBottom)
+                    assertTrue(panel.left >= value.right && panel.right <= card.width)
+                    assertEquals(7, week.childCount)
+                    for (i in 0..6) {
+                        val column = week.getChildAt(i) as android.view.ViewGroup
+                        val marker = column.getChildAt(0) as ImageView
+                        assertNotNull(marker.drawable)
+                        assertTrue(column.width > marker.paddingLeft + marker.paddingRight)
+                        val status = when {
+                            today.minusDays(6L - i).toString() in active -> R.string.streak_day_active
+                            snapshot.activityComplete -> R.string.streak_day_inactive
+                            else -> R.string.streak_day_unknown
+                        }
+                        assertTrue(marker.contentDescription.toString().endsWith(context.getString(status)))
+                    }
+                    assertTrue(card.contentDescription.toString().contains(label.text))
                     if (scale == 1f && language == "en" && ((snapshot.streak == 12 && snapshot.activeToday) || snapshot.streak == 4) && widthDp == 399) {
                         assertEquals((160 * density).roundToInt(), card.height)
                         val bitmap = Bitmap.createBitmap(width, card.height, Bitmap.Config.ARGB_8888)

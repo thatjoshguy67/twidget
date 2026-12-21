@@ -17,6 +17,7 @@ data class StreakSnapshot(
     val activityComplete: Boolean = false,
     val longestStreak: Int = 0,
     val previousLongestStreak: Int = 0,
+    val activeDays: Set<String> = emptySet(),
 )
 
 object DailyStreakStore {
@@ -68,6 +69,7 @@ object DailyStreakStore {
         return StreakSnapshot(
             streak = streak,
             activeToday = activeToday,
+            activeDays = days,
             lastActiveDay = lastActiveDay,
             longestStreak = computeLongestStreak(days),
             previousLongestStreak = computeLongestStreak(days - todayKey),

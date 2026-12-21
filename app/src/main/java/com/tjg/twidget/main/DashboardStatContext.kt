@@ -11,13 +11,11 @@ import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.analytics.ActivityClient
 import com.tjg.twidget.core.AppLocales
-import com.tjg.twidget.data.DailyStreakStore
 import com.tjg.twidget.data.HistorySample
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.ui.TwidgetFonts
 import com.tjg.twidget.ui.seriesGradientEnd
-import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -108,39 +106,8 @@ internal object DashboardStatContext {
             }
             DashboardCardType.DAILY_STREAK -> {
                 val snapshot = ActivityClient.snapshot(activity, stats.userName)
-                val days = DailyStreakStore.activeDays(activity, stats.userName)
-                val week = (6L downTo 0L).map { LocalDate.now().minusDays(it) }
                 descriptions += string(R.string.dashboard_activity_week)
-                panel.gravity = Gravity.CENTER_VERTICAL
-                panel.addView(LinearLayout(activity).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    week.forEach { day ->
-                        val active = day.toString() in days
-                        val known = active || StreakCardPolicy.covers(snapshot, day)
-                        addView(LinearLayout(activity).apply {
-                            orientation = LinearLayout.VERTICAL
-                            gravity = Gravity.CENTER
-                            addView(android.widget.ImageView(activity).apply {
-                                scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-                                setPadding(dp(2), 0, dp(2), 0)
-                                setImageResource(when {
-                                    active -> R.drawable.ic_streak_posted
-                                    known -> R.drawable.ic_streak_inactive
-                                    else -> R.drawable.ic_streak_unknown
-                                })
-                                contentDescription = day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(AppLocales.applicationLocale())) + ": " +
-                                    activity.getString(if (active) R.string.streak_day_active else if (known) R.string.streak_day_inactive else R.string.streak_day_unknown)
-                            }, LinearLayout.LayoutParams(-1, dp(22)))
-                            addView(text(day.format(java.time.format.DateTimeFormatter.ofPattern("EEEEE", AppLocales.applicationLocale())), 11f).apply {
-                                gravity = Gravity.CENTER
-                            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                        }, LinearLayout.LayoutParams(0, -2, 1f))
-                    }
-                }, LinearLayout.LayoutParams(-1, -2))
-                val best = if (snapshot.longestStreak == 0 && StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN)
-                    string(R.string.streak_day_unknown) else "${string(R.string.dashboard_best_streak)} ${snapshot.longestStreak}"
-                descriptions += best
-                root.setTag(R.id.dashboard_stat_detail_expanded, best)
+                descriptions += StreakCardFactory.bindWeek(root, snapshot)
             }
             DashboardCardType.POST_RATE -> {
                 val points = DashboardDailyPosts.points(fullHistory, stats)

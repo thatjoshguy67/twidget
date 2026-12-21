@@ -3,13 +3,19 @@ package com.tjg.twidget.main
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.tjg.twidget.R
+import com.tjg.twidget.core.AppLocales
 import com.tjg.twidget.data.StreakSnapshot
+import com.tjg.twidget.ui.TwidgetFonts
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 
 internal enum class StreakCardState {
     UNKNOWN,
@@ -44,26 +50,59 @@ internal object StreakCardPolicy {
 }
 
 internal object StreakCardFactory {
-    /** The Brief has a wide treatment; the dashboard keeps its compact counter. */
-    fun createBrief(context: Context, snapshot: StreakSnapshot, stateOverride: StreakCardState? = null): LinearLayout {
-        val state = stateOverride ?: StreakCardPolicy.state(snapshot)
-        val days = snapshot.streak.coerceAtLeast(0)
-        val title = if (state == StreakCardState.UNKNOWN) "—" else context.resources.getQuantityString(R.plurals.streak_days, days, days)
-        return (android.view.LayoutInflater.from(context).inflate(R.layout.brief_card_streak, null, false) as LinearLayout).apply {
-            background = background(context, state).apply {
-                alpha = Color.alpha(context.getColor(R.color.brief_card_surface))
-            }
-            findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.brief_streak_value).apply {
-                text = title
-                configure(80f, 109)
-            }
-            findViewById<TextView>(R.id.brief_streak_state).apply {
-                text = context.getString(label(state))
-                com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.BOLD)
-                setTextColor(context.getColor(R.color.oneui_text_secondary))
-            }
-            contentDescription = "${context.getString(label(state))}. $title"
+    fun createBrief(context: Context, snapshot: StreakSnapshot, stateOverride: StreakCardState? = null): LinearLayout =
+        create(context, snapshot, stateOverride = stateOverride).apply {
+            minimumHeight = (160 * resources.displayMetrics.density).roundToInt()
+            background.alpha = Color.alpha(context.getColor(R.color.brief_card_surface))
+            setTag(R.id.dashboard_stat_expanded, true)
+            val best = bindWeek(this, snapshot)
+            contentDescription = "$contentDescription. ${context.getString(R.string.dashboard_activity_week)}. $best"
+            com.tjg.twidget.ui.DashboardCardDensity.apply(this, resources.displayMetrics.widthPixels)
         }
+
+    /** One account snapshot supplies both the count and the seven calendar days. */
+    fun bindWeek(root: android.view.View, snapshot: StreakSnapshot): String {
+        val panel = root.findViewById<LinearLayout>(R.id.dashboard_stat_context)
+        val context = panel.context
+        val today = LocalDate.now()
+        val locale = AppLocales.applicationLocale()
+        val weekday = DateTimeFormatter.ofPattern("EEEEE", locale)
+        val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+        val week = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        for (offset in 6L downTo 0L) {
+            val day = today.minusDays(offset)
+            val (drawable, status) = when {
+                day.toString() in snapshot.activeDays -> R.drawable.ic_streak_posted to R.string.streak_day_active
+                StreakCardPolicy.covers(snapshot, day, today) -> R.drawable.ic_streak_inactive to R.string.streak_day_inactive
+                else -> R.drawable.ic_streak_unknown to R.string.streak_day_unknown
+            }
+            week.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setPadding(dp(context, 2), 0, dp(context, 2), 0)
+                    setImageResource(drawable)
+                    contentDescription = "${day.format(date)}: ${context.getString(status)}"
+                }, LinearLayout.LayoutParams(-1, dp(context, 22)))
+                addView(TextView(context).apply {
+                    text = day.format(weekday)
+                    textSize = 11f
+                    includeFontPadding = false
+                    typeface = TwidgetFonts.forApp(context, 400)
+                    setTextColor(context.getColor(R.color.oneui_text_secondary))
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        panel.gravity = Gravity.CENTER_VERTICAL
+        panel.addView(week, LinearLayout.LayoutParams(-1, -2))
+        val best = if (snapshot.longestStreak == 0 && StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN)
+            context.getString(R.string.streak_day_unknown)
+        else "${context.getString(R.string.dashboard_best_streak)} ${snapshot.longestStreak}"
+        root.setTag(R.id.dashboard_stat_detail_expanded, best)
+        return best
     }
 
     private fun label(state: StreakCardState): Int = when (state) {
@@ -95,8 +134,9 @@ internal object StreakCardFactory {
         titleOverride: String? = null,
         detailOverride: String? = null,
         existing: LinearLayout? = null,
+        stateOverride: StreakCardState? = null,
     ): LinearLayout {
-        val state = StreakCardPolicy.state(snapshot)
+        val state = stateOverride ?: StreakCardPolicy.state(snapshot)
         val night = context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES

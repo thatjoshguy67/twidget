@@ -52,6 +52,12 @@ class DashboardCardRenderingInstrumentedTest {
                             // The card's material shader runs only on a hardware canvas.
                             if (android.os.Build.VERSION.SDK_INT >= 33) {
                                 renderMaterial(card, File(context.cacheDir, "streak-material-$full-$width.png"))
+                                val brief = StreakCardFactory.createBrief(activity, DailyStreakStore.snapshot(activity, account))
+                                TwidgetFonts.applyTo(brief)
+                                brief.measure(View.MeasureSpec.makeMeasureSpec(card.width, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                                brief.layout(0, 0, brief.measuredWidth, brief.measuredHeight)
+                                renderMaterial(brief, File(context.cacheDir, "brief-streak-material-$full-$width.png"))
                             }
                             val week = card.findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context)
                                 .getChildAt(0) as android.view.ViewGroup

@@ -103,7 +103,7 @@ object TwidgetFonts {
     internal fun editorialTypeface(context: Context, weight: Int, width: Int, italic: Boolean = false,
         roundness: Int = 0): Typeface = flexTypeface(context, AppAppearance.font(context).displayFamily, weight, italic, width, roundness)
 
-    enum class Role { BOLD, DASHBOARD_HEADING, LABEL, SUMMARY, DASHBOARD_VALUE, INTERACTION_VALUE, DASHBOARD_EDITORIAL, STREAK_VALUE, CHART_VALUE, CHART_DELTA, CODE }
+    enum class Role { NATURAL_WIDTH, BOLD, DASHBOARD_HEADING, LABEL, SUMMARY, DASHBOARD_VALUE, INTERACTION_VALUE, DASHBOARD_EDITORIAL, STREAK_VALUE, CHART_VALUE, CHART_DELTA, CODE }
     // Keep display axes attached through window refreshes. Other fonts use the view's original style.
     internal enum class FlexStyle(val weight: Int, val width: Int, val opticalSize: Int) {
         HEADLINE(700, 110, 60),
@@ -165,6 +165,7 @@ object TwidgetFonts {
     )
 
     private fun fitText(view: TextView, baseline: TextBaseline, available: Int?) {
+        if (baseline.binding?.role == Role.NATURAL_WIDTH) return
         if (view is android.widget.EditText || view.ellipsize == TextUtils.TruncateAt.MARQUEE) return
         val natural = baseline.naturalFace ?: return
         val layout = view.layout

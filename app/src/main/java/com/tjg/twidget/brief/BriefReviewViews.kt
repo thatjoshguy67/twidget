@@ -217,6 +217,8 @@ internal object BriefReviewTweetCard {
         }
         if (post != null) {
             result.addView(BriefReviewViews.text(context, post.fullText ?: post.text, 13f).apply {
+                // Keep the preview's line breaks stable across repeated pre-draws.
+                if (reviewPreview) TwidgetFonts.setRole(this, TwidgetFonts.Role.NATURAL_WIDTH)
                 setTextIsSelectable(!compact && click == null)
                 if (compact || reviewPreview) { maxLines = if (reviewPreview && quoted != null) 3 else if (reviewPreview) 5 else 8; ellipsize = android.text.TextUtils.TruncateAt.END }
             }, BriefReviewViews.params(context, 10))
@@ -227,7 +229,7 @@ internal object BriefReviewTweetCard {
                     overlaidActions, stackCompactActions), mediaParams(context, overlaidActions.isNotEmpty()))
             }
             quoted?.let { source ->
-                result.addView(quotedCard(context, source, reviewPreview || compact), BriefReviewViews.params(context, 10))
+                result.addView(quotedCard(context, source, compact, reviewPreview), BriefReviewViews.params(context, 10))
             }
         }
         val lastHasMedia = post.media.isNotEmpty() && quoted == null
@@ -257,7 +259,8 @@ internal object BriefReviewTweetCard {
         view.foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(view.context, ripple)
     }
 
-    private fun quotedCard(context: Context, source: com.tjg.twidget.analytics.QuotedPost, compact: Boolean): View {
+    private fun quotedCard(context: Context, source: com.tjg.twidget.analytics.QuotedPost, compactCard: Boolean, reviewPreview: Boolean): View {
+        val compact = compactCard || reviewPreview
         fun dp(value: Int) = BriefReviewViews.dp(context, value)
         return BriefReviewViews.column(context).apply {
             id = R.id.review_quoted_tweet_card
@@ -297,6 +300,7 @@ internal object BriefReviewTweetCard {
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
             })
             if (source.text.isNotBlank()) addView(BriefReviewViews.text(context, source.text, 13f).apply {
+                if (reviewPreview) TwidgetFonts.setRole(this, TwidgetFonts.Role.NATURAL_WIDTH)
                 maxLines = if (compact) 3 else 6
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }, BriefReviewViews.params(context, 10))

@@ -12,6 +12,8 @@ import android.view.inspector.WindowInspector
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.tjg.twidget.ui.AppAppearance
+import com.tjg.twidget.ui.TwidgetFonts
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -451,6 +453,35 @@ class BriefPostCoachInstrumentedTest {
                 assertEquals(saved, BriefPublishedReviewStore.read(context, target))
             }
         } } finally { image.delete() }
+    }
+
+    @Test fun reviewPreviewKeepsNaturalWidthAcrossFontRefreshes() {
+        val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString("app_font_family", null)
+        try {
+            AppAppearance.setFont(context, AppAppearance.Font.ONE_UI_SANS_FLEX)
+            instrumentation.runOnMainSync {
+                val body = "A long tweet that needs several lines. ".repeat(12)
+                val quote = "Quoted text with its own line limit. ".repeat(12)
+                val post = posts("sample", System.currentTimeMillis()).first().copy(
+                    fullText = body, media = emptyList(), quotedPost = com.tjg.twidget.analytics.QuotedPost(
+                        "https://x.com/source/status/9", quote, "Quoted source", "source", media = emptyList()))
+                val card = BriefReviewTweetCard.create(context, "sample", post, reviewPreview = true)
+                for (text in listOf(body, quote)) {
+                    val view = requireNotNull(findText(card, text))
+                    repeat(4) {
+                        view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                        assertTrue(view.layout.getEllipsisCount(view.lineCount - 1) > 0)
+                        TwidgetFonts.applyTo(card)
+                        assertEquals(TwidgetFonts.forApp(context), view.typeface)
+                    }
+                }
+            }
+        } finally {
+            prefs.edit().putString("app_font_family", previous).apply()
+        }
     }
 
     @Test fun quotedTweetContextSurvivesSavingAndAppearsAsASeparateCompactSource() = withSettings {

@@ -54,10 +54,8 @@ Gradle, APKs, source control or logs.
    [configure the private project router](../project-router/README.md).
    Only that worker needs a dedicated Linear key. Confirm routing in Linear
    separately since a GitHub receipt confirms only GitHub creation.
-4. Set `REPORT_ALERT_WEBHOOK` to a private HTTPS endpoint accepting JSON with
-   a `text` field. Required in production. Events contain only the environment
-   and a fixed reason, throttled to one per reason every 15 minutes. Staging
-   without a webhook writes warnings to service logs.
+4. Configure [operator alerts](#operator-alerts). Production requires email
+   or a webhook. Staging can use service logs alone.
 5. Production also requires `REPORT_RELEASE_SIGNERS_SHA256`, a comma-separated
    list of the official direct APK and Play **app signing** certificate SHA-256
    fingerprints. Obtain the former with `apksigner verify --print-certs` on the
@@ -68,6 +66,39 @@ Gradle, APKs, source control or logs.
    alerts and attachment handling with an approved synthetic submission.
    Configure production separately and enable the production proxy last.
    Existing held reports stay private until individually approved.
+
+## Operator alerts
+
+Choose one delivery method on the private `twidget-reports` service. Leave
+the other method unset. Keep credentials out of the bridge and Android app.
+
+For email, [verify a sending domain](https://resend.com/domains) in Resend
+and create a [Sending access key](https://resend.com/api-keys) restricted to
+that domain. Set the following service variables in the target environment.
+
+| Variable | Value |
+| --- | --- |
+| `REPORT_RESEND_API_KEY` | Dedicated sending key. Seal it in Railway. |
+| `REPORT_ALERT_FROM` | One plain address on the verified domain |
+| `REPORT_ALERT_TO` | One plain operator inbox address |
+
+Run this only to send a real setup email from a shell with those variables
+and `RAILWAY_ENVIRONMENT_NAME` set. It works without starting intake or
+enabling publication. Check the recipient's inbox to confirm delivery.
+
+```sh
+node --input-type=module -e 'import { testEmail } from "./src/alerts.js"; if (!await testEmail(process.env)) process.exitCode = 1'
+```
+
+Alternatively set `REPORT_ALERT_WEBHOOK` to a private HTTPS endpoint accepting
+JSON with a `text` field. The webhook receives the environment and event name.
+
+Alerts cover held reports, publication pauses, intake limits, unconfirmed
+GitHub delivery and project assignment problems. Each event type triggers at
+most once every 15 minutes. Email uses fixed instructions and excludes report
+text, files, diagnostics and user identifiers. A timeout, network error, rate
+limit or server error triggers one retry with the same Resend idempotency key.
+Check the service logs for delivery failures. Submissions never wait for email.
 
 ## Review and emergency controls
 

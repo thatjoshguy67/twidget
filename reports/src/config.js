@@ -1,6 +1,7 @@
 import { projectQueue } from "./project-queue.js";
 import { Ledger } from "./ledger.js";
 import { destination, issuePublisher } from "./github-app.js";
+import { createAlerts } from "./alerts.js";
 
 export function configure(env) {
   const reportEnvironment = env.RAILWAY_ENVIRONMENT_NAME;
@@ -8,19 +9,7 @@ export function configure(env) {
   if (env.RAILWAY_VOLUME_MOUNT_PATH !== "/data" || !/^[a-f0-9]{64}$/.test(env.REPORT_REVIEW_KEY || ""))
     throw new Error("Persistent storage and a dedicated review key are required");
   const db = new Ledger("/data/" + reportEnvironment + ".sqlite", Buffer.from(env.REPORT_REVIEW_KEY, "hex"));
-  const hook = env.REPORT_ALERT_WEBHOOK && new URL(env.REPORT_ALERT_WEBHOOK);
-  if (hook && (hook.protocol !== "https:" || hook.username || hook.password)) throw new Error("Invalid webhook");
-  if (!hook && reportEnvironment === "production") throw new Error("Production requires an alert webhook");
-  function alert(event) {
-    if (!db.set("alert:" + event, "1", { EX: 900, NX: true })) return;
-    const text = "Twidget feedback " + reportEnvironment + " " + event;
-    console.warn(text);
-    if (hook) void fetch(hook, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
-    }).then(r => { if (!r.ok) console.error("Alert delivery failed"); })
-      .catch(() => console.error("Alert delivery failed"));
-  }
+  const alert = createAlerts(env, db);
   const createIssue = issuePublisher(env);
   return { db, reportEnvironment, alert, createIssue,
     projects: projectQueue(db, env.REPORT_ROUTER_KEY, alert),

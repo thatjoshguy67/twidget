@@ -46,8 +46,10 @@ Gradle, APKs, source control or logs.
    target environment. Its private caller credential is the only GitHub-related
    secret that belongs on the reports service. Check connectivity with
    `node src/review.js signer` from the reports service shell.
-3. Keep the existing inbound GitHub issue sync in Linear. Confirm its repository
-   filter includes the public Twidget repo and excludes the private staging repo.
+3. In Linear's GitHub settings, connect both the public Twidget repository and
+   the private staging repository to the existing That Josh Guy team. Use
+   one-way issue creation from GitHub to Linear for each repository. Updates to
+   linked issues sync both ways. Leave the team-wide outbound default unset.
    No new team or Linear API key is required. The service neither contacts Linear
    nor chooses a project, priority or labels there. Those follow the existing
    integration and workspace rules. Confirm routing in Linear separately since a

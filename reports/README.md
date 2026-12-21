@@ -50,10 +50,10 @@ Gradle, APKs, source control or logs.
    the private staging repository to the existing That Josh Guy team. Use
    one-way issue creation from GitHub to Linear for each repository. Updates to
    linked issues sync both ways. Leave the team-wide outbound default unset.
-   No new team or Linear API key is required. The service neither contacts Linear
-   nor chooses a project, priority or labels there. Those follow the existing
-   integration and workspace rules. Confirm routing in Linear separately since a
-   GitHub receipt confirms only GitHub creation.
+   Native sync creates the team issue. For automatic assignment to Twidget,
+   [configure the private project router](../project-router/README.md).
+   Only that worker needs a dedicated Linear key. Confirm routing in Linear
+   separately since a GitHub receipt confirms only GitHub creation.
 4. Set `REPORT_ALERT_WEBHOOK` to a private HTTPS endpoint accepting JSON with
    a `text` field. Required in production. Events contain only the environment
    and a fixed reason, throttled to one per reason every 15 minutes. Staging
@@ -85,7 +85,7 @@ node src/review.js resume
 node src/review.js approve <id>
 ```
 
-Pause blocks new publication, manual approvals and public media downloads.
+Pause blocks new publication, manual approvals, project routing and public media downloads.
 If the reports service is compromised, disable publishing on the independent signer as well.
 A request already sent to GitHub can still finish. Resume never flushes the
 queue. Check held text in a private terminal. Sensitive matches cannot be

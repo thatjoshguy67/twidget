@@ -109,6 +109,7 @@ export async function publish(report, config) {
     const reference = (production ? "GH-" : "DEBUG-") + number;
     db.atomic(() => {
       db.set("result:" + report.id, reference, { EX: 7 * day });
+      config.projects?.add(Number(number));
       if (!report.files.length && reference.startsWith("GH-"))
         db.set(duplicateKey(report), reference, { EX: 7 * day });
       if (report.files.length) db.markPublished(report, reference);

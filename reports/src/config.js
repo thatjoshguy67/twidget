@@ -1,3 +1,4 @@
+import { projectQueue } from "./project-queue.js";
 import { Ledger } from "./ledger.js";
 import { destination, issuePublisher } from "./github-app.js";
 
@@ -22,5 +23,6 @@ export function configure(env) {
   }
   const createIssue = issuePublisher(env);
   return { db, reportEnvironment, alert, createIssue,
+    projects: projectQueue(db, env.REPORT_ROUTER_KEY, alert),
     releaseSigners: env.REPORT_RELEASE_SIGNERS_SHA256 };
 }

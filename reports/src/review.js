@@ -16,7 +16,8 @@ try {
       console.log({ signerPublishing: await signerStatus(process.env) });
       break;
     case "status":
-      console.log({ paused: db.get("paused") || false, publishingConfigured: Boolean(config.createIssue) });
+      console.log({ paused: db.get("paused") || false, publishingConfigured: Boolean(config.createIssue),
+        pendingProjects: config.projects?.count() ?? "disabled" });
       break;
     case "list":
       console.table(db.db.prepare("SELECT id,reason,datetime(expires,'unixepoch') AS expires FROM review").all());

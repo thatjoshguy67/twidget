@@ -4,7 +4,7 @@ import { once } from "node:events";
 import test from "node:test";
 import express from "express";
 import { Ledger } from "../src/ledger.js";
-import { destination } from "../src/github-app.js";
+import { destination, issuePublisher } from "../src/github-app.js";
 import { reportPolicy } from "../src/report-authorization.js";
 import { mountProblemReports } from "../src/problem-reports.js";
 
@@ -35,8 +35,8 @@ async function setup(t, { environment = "production", releaseSigners = "b".repea
       if (failUpload && uploads.length === 2) return new Response(null, { status: 500 });
       return new Response();
     }
-    if (url === "https://api.github.com/repos/" + repo + "/issues") {
-      assert.equal(options.headers.Authorization, "Bearer github");
+    if (url === "http://twidget-report-signer.railway.internal:8080/issues") {
+      assert.equal(options.headers.Authorization, "Bearer " + "c".repeat(64));
       issues.push(JSON.parse(options.body));
       return Response.json({ number: 987 }, { status: 201 });
     }
@@ -84,7 +84,7 @@ async function setup(t, { environment = "production", releaseSigners = "b".repea
   const installationPair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const installation = installationPair.publicKey.export({ type: "spki", format: "der" }).toString("base64");
   const alerts = [];
-  const config = { key, actorId: "owner", projectId: "project", appToken: token && (async () => token), teamId, db, request,
+  const config = { key, actorId: "owner", projectId: "project", createIssue: token && issuePublisher({ REPORT_SIGNER_KEY: "c".repeat(64), REPORT_PUBLISH_ENABLED: "true" }, request), teamId, db, request,
     reportEnvironment: environment, attestation, releaseSigners, alert: code => alerts.push(code) };
   mountProblemReports(app, config);
   const server = app.listen(0, "127.0.0.1");
@@ -145,8 +145,9 @@ test("public text is attributed to a user and isolated from markup and private a
   assert.equal(updates[0].projectId, "project");
   assert.equal(updates[0].stateId, "todo");
   assert.deepEqual(updates[0].addedLabelIds, ["bug", "widgets"]);
-  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|diagnostics|personal-name|@someone|Linear|TJG-1|attachment/i);
-  assert.match(issues[0].body, /Category: Widgets · Frequency: Often/);
+  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|private diagnostics|personal-name|@someone|Linear|TJG-1|attachment/i);
+  assert.equal(issues[0].area, "Widgets");
+  assert.equal(issues[0].frequency, "Often");
   assert.match(issues[0].body, /Tap refresh/);
   assert.equal(attachments[0].title, "bug-report.txt");
   assert.equal(attachments[0].issueId, "mirror");
@@ -190,7 +191,8 @@ test("legacy reports keep app logs private and separate from imported bug files"
   data.append("logs", new Blob(["AI_LOCAL_FAILURE"]), "logs.txt");
   data.append("bug", new Blob(["user attachment"]), "private.txt");
   assert.equal((await post(data)).status, 201);
-  assert.match(issues[0].body, /Category: AI · Frequency: Once/);
+  assert.equal(issues[0].area, "AI");
+  assert.equal(issues[0].frequency, "Once");
   assert.doesNotMatch(issues[0].body, /AI_LOCAL_FAILURE|user attachment/);
   assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt", "app-logs.txt"]);
 });
@@ -236,7 +238,7 @@ test("public logs become bounded inline diagnostics, never a file, even when ret
   assert.equal((await post(data)).status, 201);
   assert.equal((await post(data)).status, 201);
   assert.equal(issues.length, 1);
-  const { body } = issues[0];
+  const body = issues[0].diagnostics;
   assert.match(body, /<summary>App diagnostics<\/summary>/);
   assert.match(body, /Reported from: review/);
   assert.match(body, /Recent Android exits: crash, ANR/);
@@ -251,7 +253,7 @@ test("public logs become bounded inline diagnostics, never a file, even when ret
   data.delete("publicDiagnostics");
   data.set("body", "A separate issue without logs");
   assert.equal((await post(data)).status, 201);
-  assert.doesNotMatch(issues[1].body, /App diagnostics|TIMEOUT/);
+  assert.equal(issues[1].diagnostics, "");
 });
 
 test("reject mixed private/public logs, oversized fields and untrusted event text before publishing", async t => {

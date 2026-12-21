@@ -1,4 +1,5 @@
 // Accessible only via the service shell. There are no HTTP admin routes.
+import { signerStatus } from "./github-app.js";
 import { configure } from "./config.js";
 import { classify, pause } from "./moderation.js";
 import { publish } from "./problem-reports.js";
@@ -11,8 +12,11 @@ try {
   switch (action) {
     case "pause": pause(db, "manual_pause"); break;
     case "resume": db.del("paused"); break;
+    case "signer":
+      console.log({ signerPublishing: await signerStatus(process.env) });
+      break;
     case "status":
-      console.log({ paused: db.get("paused") || false, publishingConfigured: Boolean(config.appToken) });
+      console.log({ paused: db.get("paused") || false, publishingConfigured: Boolean(config.createIssue) });
       break;
     case "list":
       console.table(db.db.prepare("SELECT id,reason,datetime(expires,'unixepoch') AS expires FROM review").all());

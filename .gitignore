@@ -7,6 +7,8 @@ keystore.properties
 !.env.example
 *.keystore
 *.jks
+*.private-key.pem
+app.encrypted.pem
 # Shared debug signing key (debug-only, standard android/androiddebugkey
 # credentials, no security value) — committed so CI and local debug builds
 # share a signature and update each other in place.

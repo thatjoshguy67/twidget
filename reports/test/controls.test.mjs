@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { githubApp } from "../src/github-app.js";
+import { issuePublisher, signerStatus } from "../src/github-app.js";
 import { Ledger, network, hour, day } from "../src/ledger.js";
 import { admit, reservePublication } from "../src/moderation.js";
 
@@ -46,31 +46,19 @@ test("attachment budgets, burst pause, and publication limits are independent", 
   assert.throws(() => reservePublication(db, "another"));
 });
 
-test("App issuance requests one repository and verifies the returned private scope", async () => {
-  const env = { RAILWAY_ENVIRONMENT_NAME: "staging", REPORT_APP_CLIENT_ID: "client",
-    REPORT_APP_INSTALLATION_ID: "123", REPORT_VAULT_SIGN_URL: "https://vault.invalid/v1/transit/sign/test",
-    REPORT_VAULT_TOKEN: "vault-only" };
-  const repo = "thatjoshguy67/twidget-reports-staging";
-  let actual = { full_name: repo, private: true };
-  const token = githubApp(env, async (url, options) => {
+test("private client cannot forward attachments or choose an environment", async () => {
+  const env = { RAILWAY_ENVIRONMENT_NAME: "staging", REPORT_SIGNER_KEY: "c".repeat(64), REPORT_PUBLISH_ENABLED: "true" };
+  const create = issuePublisher(env, async (url, options) => {
+    assert.equal(url, "http://twidget-report-signer.railway.internal:8080/issues");
     assert.equal(options.redirect, "error");
-    const body = JSON.parse(options.body);
-    if (String(url).includes("vault.invalid")) {
-      assert.equal(options.headers["X-Vault-Token"], "vault-only");
-      assert.equal(body.signature_algorithm, "pkcs1v15");
-      return Response.json({ data: { signature: "vault:v1:YWJj" } });
-    }
-    assert.equal(url, "https://api.github.com/app/installations/123/access_tokens");
-    assert.equal(options.headers["X-Vault-Token"], undefined);
-    assert.deepEqual(body, { repositories: ["twidget-reports-staging"], permissions: { issues: "write" } });
-    return Response.json({ token: "short-lived", permissions: body.permissions, repositories: [actual] }, { status: 201 });
+    assert.equal(options.headers.Authorization, "Bearer " + env.REPORT_SIGNER_KEY);
+    assert.deepEqual(JSON.parse(options.body), { title: "public", body: "text" });
+    return Response.json({ number: 1 });
   });
-  assert.equal(await token(), "short-lived");
-  actual = { full_name: repo, private: false };
-  await assert.rejects(token());
-  actual = { full_name: "thatjoshguy67/twidget", private: true };
-  await assert.rejects(token());
-  assert.equal(githubApp({ REPORT_GITHUB_TOKEN: "obsolete" }), null);
+  await create({ title: "public", body: "text", files: ["private"], repo: "other" });
+  assert.equal(issuePublisher({ REPORT_VAULT_TOKEN: "legacy" }), null);
+  assert.throws(() => issuePublisher({ REPORT_PUBLISH_ENABLED: "true" }));
+  await assert.rejects(signerStatus(env, async () => Response.json({ repo: "thatjoshguy67/twidget" })));
 });
 
 test("identical public reports reuse a receipt across installations without discarding new attachments", async t => {

@@ -86,27 +86,14 @@ async function parseReport(req, installation) {
 
 // A team can mirror outbound issues to only one repository, regardless of project.
 // Create directly in Twidget and attach files only to its exact inbound Linear copy.
-async function githubIssue(report, { appToken, db, request, reportEnvironment }, signal) {
-  const repo = destination(reportEnvironment);
+async function githubIssue(report, { createIssue, db }, signal) {
   const receipt = "github:" + report.id;
   const saved = db.get(receipt);
   if (saved && saved !== "pending") return saved;
   if (saved || db.get("paused")) throw new Error("Publication unavailable");
-  const token = await appToken(signal);
   const existing = reservePublication(db, report.id);
   if (existing) return existing;
-  const literal = text => text.replaceAll("@", "＠").replaceAll("#", "＃").replaceAll("`", "ˋ");
-  const result = await request("https://api.github.com/repos/" + repo + "/issues", {
-    method: "POST", signal, redirect: "error",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json",
-      Accept: "application/vnd.github+json", "User-Agent": "Twidget-Reports" },
-    body: JSON.stringify({
-      title: "[In-app report] " + literal(report.title),
-      body: `Submitted by a Twidget user.\n\nCategory: ${report.area} · Frequency: ${report.frequency}` +
-        "\n\n```\n" + literal(report.body) + "\n```" + report.diagnostics,
-      labels: ["user-report", "needs-triage"],
-    }),
-  });
+  const result = await createIssue(report, signal);
   if (result.status !== 201) {
     if (result.status >= 400 && result.status < 500) db.del(receipt);
     console.warn("Report GitHub issue failed", result.status);
@@ -195,8 +182,8 @@ async function submit(report, config) {
 }
 
 export async function publish(report, config) {
-  const { db, appToken } = config;
-  if (!appToken || db.get("paused")) throw new Error("Publication disabled");
+  const { db, createIssue } = config;
+  if (!createIssue || db.get("paused")) throw new Error("Publication disabled");
   const lock = "busy:" + report.id;
   if (!db.set(lock, "1", { NX: true, EX: 120 })) throw new Error("In progress");
   try {
@@ -212,9 +199,9 @@ export async function publish(report, config) {
 }
 
 export function mountProblemReports(app, config) {
-  const { key, teamId, db, reportEnvironment, releaseSigners, attestation, appToken, alert } = config;
+  const { key, teamId, db, reportEnvironment, releaseSigners, attestation, createIssue, alert } = config;
   const policy = reportPolicy(reportEnvironment, releaseSigners);
-  if (!policy || !db || (!appToken && reportEnvironment !== "staging") || (appToken && (!key || !teamId || !config.actorId || !config.projectId))) return false;
+  if (!policy || !db || (!createIssue && reportEnvironment !== "staging") || (createIssue && (!key || !teamId || !config.actorId || !config.projectId))) return false;
   const authorize = mountReportAuthorization(app, db, policy, attestation);
   let active = 0;
   app.post("/problem-reports", rateLimit(db, "upload", 12), authorize, (req, res, next) => {
@@ -228,7 +215,7 @@ export function mountProblemReports(app, config) {
     let report;
     try { report = await parseReport(req, installation); }
     catch { return res.status(400).json({ error: "invalid_report" }); }
-    const decision = admit(db, report, installation, network(req), Boolean(appToken));
+    const decision = admit(db, report, installation, network(req), Boolean(createIssue));
     if (decision.alert) alert(decision.alert);
     if (decision.error) return res.sendStatus(decision.error);
     if (decision.reference) return res.status(201).json({ reference: decision.reference });

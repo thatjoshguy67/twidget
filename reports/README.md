@@ -2,8 +2,8 @@
 
 The Android client uses the same three routes on its first-party bridge for
 both Play and direct downloads. The bridge streams the signed bytes to this
-private service. Only the service can authorize uploads, store reports or
-contact trackers. It does not use Play Integrity.
+private service. This service verifies and stores reports, and handles private files in Linear.
+A separate private Railway service handles GitHub issue creation. It does not use Play Integrity.
 
 ## Deploy private intake
 
@@ -33,26 +33,19 @@ contact trackers. It does not use Play Integrity.
 
 ## Configure publishing later
 
-Use separate identities, installations, keys, teams and volumes per environment.
-Leave the switch off while configuring. Never put these secrets in Gradle, APKs,
-source control or public logs.
+Keep both publication switches off while configuring. Never put secrets in
+Gradle, APKs, source control or logs.
 
-1. [Register a GitHub App](https://github.com/settings/apps/new) for the environment.
-   Disable webhooks and user authorization flows. Grant only repository **Issues**
-   read and write and GitHub's mandatory metadata read access. Install only on
-   the intended repository. Staging requires private
-   `thatjoshguy67/twidget-reports-staging`. Production requires public
-   `thatjoshguy67/twidget`. Create the labels `user-report` and `needs-triage`.
-   Set `REPORT_APP_CLIENT_ID` and `REPORT_APP_INSTALLATION_ID` on the reports service.
-   Treat all bot-authored issue text as untrusted in automation.
-2. Generate a GitHub App RSA key and [import it into Vault Transit](https://developer.hashicorp.com/vault/docs/secrets/transit#bring-your-own-key-byok)
-   with export disabled. Securely remove the local copy after verifying import.
-   Grant the service identity only `update` on `transit/sign/<key-name>`.
-   Set `REPORT_VAULT_SIGN_URL` to the full HTTPS endpoint ending in
-   `/v1/transit/sign/<key-name>` and `REPORT_VAULT_TOKEN` to the restricted
-   credential. Arrange token renewal or rotation. The service asks Vault to sign
-   a short-lived JWT and requests a [one-hour installation token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
-   scoped to one repository. It checks the returned name and visibility before use.
+1. [Register one GitHub App](https://github.com/settings/apps/new) named Twidget
+   Reports. Disable webhooks and user authorization flows. Grant only repository
+   **Issues** read and write and mandatory metadata read access. Install on
+   `thatjoshguy67/twidget-reports-staging` (private) and
+   `thatjoshguy67/twidget` (public) only. Create the labels `user-report` and
+   `needs-triage`. Treat all bot-authored issue text as untrusted in automation.
+2. [Provision the private Railway signer](../report-signer/README.md) in the
+   target environment. Its private caller credential is the only GitHub-related
+   secret that belongs on the reports service. Check connectivity with
+   `node src/review.js signer` from the reports service shell.
 3. Connect GitHub's inbound issue sync to a dedicated Linear team for that
    environment. Use a separate integration account with access only to that team,
    with read, issue update, private file upload and attachment creation permissions.
@@ -71,7 +64,7 @@ source control or public logs.
    signed release and the latter from Play Console. Exclude the upload key unless
    it also signs a distributed APK. Debug signing is rejected.
 6. When authorized, set `REPORT_PUBLISH_ENABLED=true` on the private staging
-   service and redeploy. Verify the sandbox destination, restricted bot,
+   signer first, then the staging reports service. Redeploy each one. Verify the sandbox destination, restricted bot,
    alerts and attachment handling with an approved synthetic submission.
    Configure production separately and enable the production proxy last.
    Existing held reports stay private until individually approved.
@@ -92,7 +85,8 @@ node src/review.js resume
 node src/review.js approve <id>
 ```
 
-Pause immediately stops new issue creation, including manual approvals.
+Pause stops the reports service from requesting new issues, including manual approvals.
+If the reports service is compromised, disable publishing on the independent signer as well.
 A request already sent to GitHub can still finish. Resume never flushes the
 queue. Check held text in a private terminal. Sensitive matches cannot be
 approved. Reject those and request a sanitized submission where possible.
@@ -103,7 +97,7 @@ deletes the encrypted copy after successful delivery. Rejection removes it
 immediately. Receipt hashes expire separately to prevent duplicate retries.
 
 If a credential leaks, pause, [suspend the GitHub App installation](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps),
-revoke affected Vault and Linear credentials, rotate exposed signing keys and
+revoke affected GitHub keys and Linear credentials, rotate caller secrets and
 inspect issue edits, comments, automation and private file access before resuming.
 A stolen credential can bypass the service limits. Revoke obsolete personal
 tokens at their issuers after migration. Never automatically replay an uncertain

@@ -466,7 +466,7 @@ class BriefPostCoachInstrumentedTest {
                 val post = posts("sample", System.currentTimeMillis()).first().copy(
                     fullText = body, media = emptyList(), quotedPost = com.tjg.twidget.analytics.QuotedPost(
                         "https://x.com/source/status/9", quote, "Quoted source", "source", media = emptyList()))
-                val card = BriefReviewTweetCard.create(context, "sample", post, reviewPreview = true)
+                val card = BriefReviewTweetCard.create(context, "sample", post, reviewPreview = true, openOnCardTap = true)
                 for (text in listOf(body, quote)) {
                     val view = requireNotNull(findText(card, text))
                     repeat(4) {

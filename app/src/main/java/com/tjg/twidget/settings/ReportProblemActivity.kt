@@ -372,12 +372,13 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         val logs = selectedDiagnostics()
         val report = ProblemReport(draft.id, title.text.toString().trim(), body.text.toString().trim(),
             ReportArea.entries[requireNotNull(draft.category.value)].wireName, frequency, draft.media.value, draft.bug.value, logs)
+        val disclosure = if (BuildConfig.DEBUG) getString(R.string.report_debug_disclosure) else buildList {
+            add(getString(if (logs == null) R.string.report_disclosure else R.string.report_public_disclosure))
+            if (report.media != null) add(getString(R.string.report_media_disclosure))
+            if (report.bug != null) add(getString(R.string.report_bug_disclosure))
+        }.joinToString("\n\n")
         AlertDialog.Builder(this).setTitle(R.string.report_send)
-            .setMessage(when {
-                BuildConfig.DEBUG -> R.string.report_debug_disclosure
-                logs == null -> R.string.report_disclosure
-                else -> R.string.report_public_disclosure
-            })
+            .setMessage(disclosure)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.report_send) { _, _ -> draft.submit(applicationContext, report) }.show()
     }

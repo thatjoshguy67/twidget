@@ -1,7 +1,7 @@
 # Twidget Privacy Policy
 
 **Effective date:** 26 July 2026
-**Last updated:** 20 December 2026
+**Last updated:** 21 December 2026
 
 This Privacy Policy explains how **Twidget** (`com.tjg.twidget`) accesses,
 uses, stores, transmits, and deletes information. Twidget is developed and
@@ -238,15 +238,23 @@ crash. Twidget discards records older than seven days when checking for crashes.
 Crash details and the events before the crash are public only if you submit
 the crash report with **Send app logs** checked.
 
-Images, videos and bug report files you select go to the developers through a
-private issue tracker. App log files sent by older versions stay private.
-The reporting service uses generic filenames. Files
-are sent as-is and may include metadata, account information or logs. Check
-their contents before sending.
+When the confirmation says your **image or video** can be shared publicly,
+the developers review the report before publication. The public GitHub issue
+can include a download link. Anyone with the link can download the original
+file for up to seven days from submission. Check the screen, audio and file
+metadata for personal information before sending. Log redaction does not apply
+to images, videos or other files.
 
-Issues and attachments may remain in the trackers after resolution. Contact
-support with your GitHub issue link to request removal. Public copies outside
-our control may persist.
+**Bug report files** (text or ZIP) stay private. Media and raw log files sent
+under an earlier promise of privacy stay private too. The reporting service
+stores reports with attachments encrypted on Railway for up to seven days
+from submission and uses generic filenames. The developers can access these
+files during that time. A copy of the GitHub issue can sync to the developers’
+private tracker.
+
+Issues and their inline diagnostics may remain after resolution. Contact
+support with your GitHub issue link to request removal. Anyone can save a
+copy of public content, including media, before a link expires.
 
 ### Updates, images, and external links
 

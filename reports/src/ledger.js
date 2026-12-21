@@ -81,6 +81,12 @@ export class Ledger {
     const payload = Buffer.concat([iv, data, cipher.final(), cipher.getAuthTag()]);
     this.db.prepare("INSERT INTO review VALUES (?,?,?,?)").run(report.id, reason, this.now() + 7 * day, payload);
   }
+  markPublished(report, reference) {
+    const row = this.db.prepare("UPDATE review SET reason=? WHERE id=? AND expires>? RETURNING expires")
+      .get(reference, report.id, this.now());
+    if (row && report.mediaToken && reference.startsWith("GH-"))
+      this.set("download:" + hash(report.mediaToken), report.id, { EX: row.expires - this.now() });
+  }
   read(id) {
     const row = this.db.prepare("SELECT payload FROM review WHERE id=? AND expires>?").get(id, this.now());
     if (!row) throw new Error("Unknown review");

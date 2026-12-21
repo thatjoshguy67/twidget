@@ -30,7 +30,7 @@
     <string name="report_bug">Adjunta un informe d’errors</string>
     <string name="report_remove">Treu %1$s</string>
     <string name="report_limits">Imatges (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de fins a 10 MB. Informes d’errors de fins a 5 MB.</string>
-    <string name="report_disclosure">La incidència serà pública a GitHub. Els fitxers adjunts continuaran sent privats.</string>
+    <string name="report_disclosure">La incidència es pot fer pública a GitHub.</string>
     <string name="report_send">Envia l’informe</string>
     <string name="report_sending">S’està enviant…</string>
     <string name="report_sent">Incidència enviada</string>
@@ -47,10 +47,12 @@
     <string name="report_crash_logs">Publica els registres i els detalls de l’error sense dades sensibles a GitHub</string>
     <string name="report_sent_message">S’ha enviat la incidència als desenvolupadors.</string>
     <string name="report_track">Segueix la incidència núm. %1$s a GitHub</string>
-    <string name="report_public_disclosure">La incidència i els registres sense dades sensibles seran públics a GitHub. Els fitxers adjunts continuaran sent privats.</string>
+    <string name="report_public_disclosure">La incidència i els registres depurats de l’aplicació es poden fer públics a GitHub.</string>
     <string name="report_failed">No s’ha pogut enviar</string>
     <string name="report_edit">Edita l’informe</string>
     <string name="report_debug_logs">Comparteix els diagnòstics filtrats en privat</string>
     <string name="report_debug_disclosure">Aquest informe de prova i els fitxers o registres adjunts s’enviaran en privat als desenvolupadors.</string>
     <string name="report_in_review">Hem rebut l’informe i està pendent de revisió.</string>
+    <string name="report_media_disclosure">Qualsevol persona amb l’enllaç de GitHub podrà baixar la imatge o el vídeo durant un màxim de 7 dies. Comprova si hi ha dades personals, també a les metadades.</string>
+    <string name="report_bug_disclosure">El fitxer de l’informe d’errors continuarà sent privat.</string>
 </resources>

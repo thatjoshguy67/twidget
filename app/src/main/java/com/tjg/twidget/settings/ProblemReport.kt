@@ -47,7 +47,8 @@ internal data class ProblemReport(
         // Resolve both grants before making a request. Never omit a selected file on read failure.
         val files: Map<String, ByteArray> = try {
             buildMap {
-                media?.let { put("media", readFile(context, it, 10)) }
+                // Older releases promised privacy for the "media" field.
+                media?.let { put(if (BuildConfig.DEBUG) "media" else "publicMedia", readFile(context, it, 10)) }
                 bug?.let { put("bug", readFile(context, it, 5)) }
             }
         } catch (_: IllegalArgumentException) {

@@ -22,8 +22,8 @@ try {
       console.table(db.db.prepare("SELECT id,reason,datetime(expires,'unixepoch') AS expires FROM review").all());
       break;
     case "show": {
-      const { files, ...report } = db.read(id);
-      console.log(JSON.stringify({ ...report, files: files.map(f => [f.filename, f.bytes.length]) }, null, 2));
+      const { files, mediaToken, ...report } = db.read(id);
+      console.log(JSON.stringify({ ...report, files: files.map(f => [f.filename, f.bytes.length, f.publicMedia ? "public after approval" : "private"]) }, null, 2));
       break;
     }
     case "file": {
@@ -41,6 +41,7 @@ try {
       });
       break;
     case "approve": {
+      if (db.get("result:" + id)?.match(/^(GH|DEBUG)-/)) throw new Error("Already published");
       const report = db.read(id);
       if (classify(report) === "sensitive") throw new Error("Sensitive report");
       console.log(await publish(report, config));

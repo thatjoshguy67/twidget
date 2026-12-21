@@ -21,8 +21,6 @@ export function configure(env) {
       .catch(() => console.error("Alert delivery failed"));
   }
   const createIssue = issuePublisher(env);
-  return { db, reportEnvironment, alert, request: fetch, createIssue,
-    key: env.REPORT_LINEAR_API_KEY, teamId: env.REPORT_LINEAR_TEAM_ID,
-    actorId: env.REPORT_LINEAR_ACTOR_ID, projectId: env.REPORT_LINEAR_PROJECT_ID,
+  return { db, reportEnvironment, alert, createIssue,
     releaseSigners: env.REPORT_RELEASE_SIGNERS_SHA256 };
 }

@@ -14,7 +14,8 @@ const env = {
   REPORT_REQUEST_KEY_SHA256: createHash("sha256").update(key).digest("hex"),
 };
 const repo = target("staging");
-function provider({ environment = env, actual = repo, access = "write", count = 1 } = {}) {
+function provider({ environment = env, actual = target(environment.RAILWAY_ENVIRONMENT_NAME), access = "write", count = 1 } = {}) {
+  const repo = target(environment.RAILWAY_ENVIRONMENT_NAME);
   const issues = [], revoked = [];
   const request = async (url, options) => {
     assert.equal(options.redirect, "error");
@@ -34,7 +35,7 @@ function provider({ environment = env, actual = repo, access = "write", count = 
       revoked.push(true);
       return new Response(null, { status: 204 });
     }
-    assert.equal(url, "https://api.github.com/repos/thatjoshguy67/twidget-reports-staging/issues");
+    assert.equal(url, "https://api.github.com/repos/" + repo.name + "/issues");
     issues.push(JSON.parse(options.body));
     return Response.json({ number: 42 }, { status: 201 });
   };
@@ -99,4 +100,20 @@ test("create-only requests return just an issue number, deduplicate and have ind
   for (let i = 1; i <= 10; i++) {
     assert.equal((await post({ ...draft, id: randomUUID() })).status, i === 10 ? 429 : 201);
   }
+});
+
+test("only production can include a pinned download link alongside inline diagnostics", async t => {
+  const mediaToken = "a".repeat(43);
+  const staging = await start(t);
+  assert.equal((await staging.post({ ...draft, mediaToken })).status, 400);
+  const production = await start(t, { ...env, RAILWAY_ENVIRONMENT_NAME: "production" });
+  for (const bad of ["https://example.test", mediaToken + "/1", "", null, [mediaToken]])
+    assert.equal((await production.post({ ...draft, mediaToken: bad })).status, 400);
+  const diagnostics = "\n\n<details>\n<summary>App diagnostics</summary>\n\n~~~text\nTwidget 1.4.0 (play) · Android API 36\n~~~\n\n</details>";
+  assert.equal((await production.post({ ...draft, diagnostics, mediaToken })).status, 201);
+  assert.equal(production.issues.length, 1);
+  const { body } = production.issues[0];
+  assert.ok(body.includes(diagnostics));
+  assert.ok(body.includes("[Download attached media](https://twidget-bridge-production.up.railway.app/problem-reports/media/" + mediaToken + ")"));
+  assert.doesNotMatch(body, /app-logs.txt|Linear/);
 });

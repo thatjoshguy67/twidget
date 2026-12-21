@@ -11,7 +11,9 @@ installation token for the pinned repository ID, checks the permissions, scope,
 name and visibility, and revokes the token after use. GitHub credentials stay
 inside this service. It exposes no signing, token or issue editing endpoint.
 The signer enforces its own limits of ten attempts per hour and fifty per day.
-It retains only request digests, timestamps and issue numbers for seven days.
+Production accepts an optional media identifier for the fixed bridge download
+link. Staging rejects it. The signer never receives attachments. It retains
+only request digests, timestamps and issue numbers for seven days.
 An ambiguous issue write remains pending to avoid duplicate publication.
 
 ## Provision an environment
@@ -34,7 +36,7 @@ An ambiguous issue write remains pending to avoid duplicate publication.
    access, checks the repository and revokes the temporary token without
    creating an issue. From the matching reports service run
    `node src/review.js signer` to confirm the authenticated connection.
-5. Follow the [reports setup](../reports/README.md) for tracker permissions,
+5. Follow the [reports setup](../reports/README.md) for issue sync,
    rollout and emergency controls. The signer and reports service each require
    their own explicit publication switch. Never automatically enable production.
 

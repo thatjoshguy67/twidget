@@ -20,7 +20,9 @@ self-hosted deployments and provider integration tests.
 Reporting is off by default. The first-party bridge uses
 `REPORT_PROXY_ENABLED=true` only when its environment has a private
 `twidget-reports` service. It forwards the three submission POST routes to
-that service over Railway private networking. Keep tracker credentials, the
+that service over Railway private networking. Only production also proxies
+`GET /problem-reports/media/<token>` for reviewed, publicly shared images and
+videos. Downloads expire seven days from submission. Keep tracker credentials, the
 review encryption key and signing access off the bridge. Remove all legacy
 report credentials from bridge variables and revoke them at their issuers.
 

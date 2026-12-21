@@ -26,9 +26,9 @@ export async function signerStatus(env, request = fetch) {
 export function issuePublisher(env, request = fetch) {
   if (env.REPORT_PUBLISH_ENABLED !== "true") return null;
   const auth = headers(env);
-  return ({ id, title, body, area, frequency, diagnostics }, signal) =>
+  return ({ id, title, body, area, frequency, diagnostics, mediaToken }, signal) =>
     request(signer + "/issues", {
       method: "POST", signal, redirect: "error", headers: auth,
-      body: JSON.stringify({ id, title, body, area, frequency, diagnostics }),
+      body: JSON.stringify({ id, title, body, area, frequency, diagnostics, mediaToken }),
     });
 }

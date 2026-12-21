@@ -30,7 +30,7 @@
     <string name="report_bug">Đính kèm báo cáo lỗi</string>
     <string name="report_remove">Xóa %1$s</string>
     <string name="report_limits">Ảnh (PNG, JPG, GIF, WebP) hoặc video (MP4, WebM) tối đa 10 MB. Báo cáo lỗi tối đa 5 MB.</string>
-    <string name="report_disclosure">Báo cáo sẽ được công khai trên GitHub. Tệp đính kèm vẫn được giữ riêng tư.</string>
+    <string name="report_disclosure">Báo cáo của bạn có thể được công khai trên GitHub.</string>
     <string name="report_send">Gửi báo cáo</string>
     <string name="report_sending">Đang gửi…</string>
     <string name="report_sent">Đã gửi báo cáo</string>
@@ -47,10 +47,12 @@
     <string name="report_crash_logs">Chia sẻ công khai nhật ký và thông tin sự cố đã lọc trên GitHub</string>
     <string name="report_sent_message">Báo cáo của bạn đã được gửi đến nhà phát triển.</string>
     <string name="report_track">Theo dõi sự cố #%1$s trên GitHub</string>
-    <string name="report_public_disclosure">Báo cáo và nhật ký đã lọc sẽ được công khai trên GitHub. Tệp đính kèm vẫn được giữ riêng tư.</string>
+    <string name="report_public_disclosure">Báo cáo và nhật ký ứng dụng đã lọc có thể được công khai trên GitHub.</string>
     <string name="report_failed">Không gửi được báo cáo</string>
     <string name="report_edit">Sửa báo cáo</string>
     <string name="report_debug_logs">Chia sẻ riêng thông tin chẩn đoán đã lọc</string>
     <string name="report_debug_disclosure">Báo cáo thử nghiệm này cùng các tệp hoặc nhật ký đính kèm sẽ được gửi riêng cho nhà phát triển.</string>
     <string name="report_in_review">Đã nhận báo cáo của bạn và đang chờ xem xét.</string>
+    <string name="report_media_disclosure">Bất kỳ ai có liên kết trên GitHub đều có thể tải ảnh hoặc video của bạn xuống trong tối đa 7 ngày. Hãy kiểm tra thông tin cá nhân, kể cả trong siêu dữ liệu.</string>
+    <string name="report_bug_disclosure">Tệp báo cáo lỗi vẫn được giữ riêng tư.</string>
 </resources>

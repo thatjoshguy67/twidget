@@ -30,7 +30,7 @@
     <string name="report_bug">Joindre un rapport de bug</string>
     <string name="report_remove">Retirer %1$s</string>
     <string name="report_limits">Images (PNG, JPG, GIF, WebP) ou vidéos (MP4, WebM) jusqu’à 10 Mo. Rapports de bug jusqu’à 5 Mo.</string>
-    <string name="report_disclosure">Votre signalement sera public sur GitHub. Les pièces jointes resteront privées.</string>
+    <string name="report_disclosure">Votre signalement pourra être publié sur GitHub.</string>
     <string name="report_send">Envoyer le rapport</string>
     <string name="report_sending">Envoi…</string>
     <string name="report_sent">Signalement envoyé</string>
@@ -47,10 +47,12 @@
     <string name="report_crash_logs">Publier les journaux et les détails du plantage expurgés sur GitHub</string>
     <string name="report_sent_message">Votre signalement a été transmis aux développeurs.</string>
     <string name="report_track">Suivre le ticket n° %1$s sur GitHub</string>
-    <string name="report_public_disclosure">Votre signalement et les journaux expurgés seront publics sur GitHub. Les pièces jointes resteront privées.</string>
+    <string name="report_public_disclosure">Votre signalement et les journaux expurgés pourront être publiés sur GitHub.</string>
     <string name="report_failed">Échec de l’envoi</string>
     <string name="report_edit">Modifier</string>
     <string name="report_debug_logs">Partager les diagnostics filtrés en privé</string>
     <string name="report_debug_disclosure">Ce rapport de test et les fichiers ou journaux joints seront envoyés aux développeurs en privé.</string>
     <string name="report_in_review">Votre rapport a été reçu et attend un examen.</string>
+    <string name="report_media_disclosure">Toute personne disposant du lien sur GitHub pourra télécharger votre image ou vidéo pendant 7 jours maximum. Vérifiez les données personnelles, y compris dans les métadonnées.</string>
+    <string name="report_bug_disclosure">Votre fichier de rapport de bug restera privé.</string>
 </resources>

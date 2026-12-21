@@ -12,7 +12,7 @@ export function classify({ title, body }) {
 }
 
 // Only share a receipt across installations when all public fields match and
-// neither report includes a private attachment. No private metadata is returned.
+// neither report includes an attachment. No private metadata is returned.
 export function duplicateKey(report) {
   return "public:" + hash(JSON.stringify([report.area, report.title, report.body, report.frequency, report.diagnostics]));
 }
@@ -46,7 +46,8 @@ export function admit(db, report, installation, ip, hasPublisher) {
     if (db.used("intake", 60) >= 5 && !db.get("paused")) pause(db, "volume_spike");
     const paused = db.get("paused");
     const repeated = db.get("similar:" + key);
-    const hold = reason || paused || (!hasPublisher && "private_intake") || (repeated && "similar");
+    const hold = reason || paused || (!hasPublisher && "private_intake") ||
+      (report.mediaToken && "media_review") || (repeated && "similar");
     db.set("similar:" + key, "1", { EX: day });
     if (hold) {
       db.hold(report, hold);
@@ -54,6 +55,9 @@ export function admit(db, report, installation, ip, hasPublisher) {
       db.set("result:" + report.id, reference, { EX: 7 * day });
       return { reference, alert: paused || "review_requested" };
     }
+    // Persist private attachments before any issue is created. Keep the original
+    // expiry on retries and approval, even if publication takes several days.
+    if (bytes) db.hold(report, "delivery");
     db.set("admitted:" + report.id, "1", { EX: 7 * day });
     return {};
   });

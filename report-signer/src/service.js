@@ -7,8 +7,11 @@ const fields = ["id", "title", "body", "area", "frequency", "diagnostics"];
 const areas = ["AI", "UI", "Widgets", "Dashboard", "Data Sources", "Bridge", "Accounts", "Other"];
 const literal = text => text.replaceAll("@", "＠").replaceAll("#", "＃").replaceAll("`", "ˋ");
 
-function issue(data) {
-  if (!data || Object.keys(data).length !== fields.length || fields.some(k => typeof data[k] !== "string"))
+function issue(data, repo) {
+  const hasMedia = data && Object.hasOwn(data, "mediaToken");
+  if (hasMedia && (repo.private || typeof data.mediaToken !== "string" || !/^[a-zA-Z0-9_-]{43}$/.test(data.mediaToken)))
+    return null;
+  if (!data || Object.keys(data).length !== fields.length + Number(hasMedia) || fields.some(k => typeof data[k] !== "string"))
     return null;
   const { id, title, body, area, frequency, diagnostics } = data;
   if (!/^[a-f0-9-]{36}$/.test(id) || !title.trim() || title.length > 120 || /[\r\n]/.test(title) ||
@@ -19,10 +22,15 @@ function issue(data) {
   if (diagnostics && (diagnostics.length > 16384 ||
       !/^\n\n<details>\n<summary>App diagnostics<\/summary>\n\n~~~text\n[^~<>@`]+\n~~~\n\n<\/details>$/.test(diagnostics)))
     return null;
+  // Only accept a random identifier. Callers cannot choose a host, path or link text.
+  const media = hasMedia
+    ? "\n\n[Download attached media](https://twidget-bridge-production.up.railway.app/problem-reports/media/" +
+      data.mediaToken + ") · Expires 7 days after submission."
+    : "";
   return {
     title: "[In-app report] " + literal(title),
     body: "Submitted by a Twidget user.\n\nCategory: " + area + " · Frequency: " + frequency +
-      "\n\n```\n" + literal(body) + "\n```" + diagnostics,
+      "\n\n```\n" + literal(body) + "\n```" + diagnostics + media,
     labels: ["user-report", "needs-triage"],
   };
 }
@@ -55,7 +63,7 @@ export function createSigner(env, db, client = github(env)) {
       let data;
       try { data = JSON.parse(Buffer.concat(chunks).toString()); }
       catch { return respond(400); }
-      const payload = issue(data);
+      const payload = issue(data, repo);
       if (!payload) return respond(400);
       const digest = hash(JSON.stringify([repo.id, data.id, payload]));
       const now = Math.floor(Date.now() / 1000);

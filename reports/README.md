@@ -2,7 +2,7 @@
 
 The Android client uses the same three routes on its first-party bridge for
 both Play and direct downloads. The bridge streams the signed bytes to this
-private service. This service verifies and stores reports, and handles private files in Linear.
+private service. This service verifies reports and stores attachments encrypted on Railway.
 A separate private Railway service handles GitHub issue creation. It does not use Play Integrity.
 
 ## Deploy private intake
@@ -46,14 +46,12 @@ Gradle, APKs, source control or logs.
    target environment. Its private caller credential is the only GitHub-related
    secret that belongs on the reports service. Check connectivity with
    `node src/review.js signer` from the reports service shell.
-3. Connect GitHub's inbound issue sync to a dedicated Linear team for that
-   environment. Use a separate integration account with access only to that team,
-   with read, issue update, private file upload and attachment creation permissions.
-   Create its Twidget project, Todo state and Bug label. Set `REPORT_LINEAR_API_KEY`,
-   `REPORT_LINEAR_ACTOR_ID` (the API viewer UUID), `REPORT_LINEAR_TEAM_ID` and
-   `REPORT_LINEAR_PROJECT_ID`. The service checks all three IDs and the exact
-   GitHub issue URL before attaching private files. Do not enable an outbound
-   team default that mirrors private reports to a public repository.
+3. Keep the existing inbound GitHub issue sync in Linear. Confirm its repository
+   filter includes the public Twidget repo and excludes the private staging repo.
+   No new team or Linear API key is required. The service neither contacts Linear
+   nor chooses a project, priority or labels there. Those follow the existing
+   integration and workspace rules. Confirm routing in Linear separately since a
+   GitHub receipt confirms only GitHub creation.
 4. Set `REPORT_ALERT_WEBHOOK` to a private HTTPS endpoint accepting JSON with
    a `text` field. Required in production. Events contain only the environment
    and a fixed reason, throttled to one per reason every 15 minutes. Staging
@@ -85,19 +83,21 @@ node src/review.js resume
 node src/review.js approve <id>
 ```
 
-Pause stops the reports service from requesting new issues, including manual approvals.
+Pause blocks new publication, manual approvals and public media downloads.
 If the reports service is compromised, disable publishing on the independent signer as well.
 A request already sent to GitHub can still finish. Resume never flushes the
 queue. Check held text in a private terminal. Sensitive matches cannot be
 approved. Reject those and request a sanitized submission where possible.
 Use `node src/review.js file <id> <zero-based-index>` only with stdout redirected
 to a protected file. Treat all attachments as hostile and never auto-extract
-archives. Held payloads use AES-256-GCM and expire after seven days. Approval
-deletes the encrypted copy after successful delivery. Rejection removes it
-immediately. Receipt hashes expire separately to prevent duplicate retries.
+archives. Payloads use AES-256-GCM and expire seven days after intake. After
+approval, reports without files are removed. Reports with files remain until
+the original expiry and appear under their issue reference in the list.
+Rejection removes the payload and disables its download immediately. It does
+not delete an existing GitHub issue. Receipts prevent duplicate retries.
 
 If a credential leaks, pause, [suspend the GitHub App installation](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps),
-revoke affected GitHub keys and Linear credentials, rotate caller secrets and
+revoke affected GitHub keys, rotate caller secrets and
 inspect issue edits, comments, automation and private file access before resuming.
 A stolen credential can bypass the service limits. Revoke obsolete personal
 tokens at their issuers after migration. Never automatically replay an uncertain
@@ -123,4 +123,23 @@ Repeated identical submissions reuse receipts. Identical public reports without
 files can share a GitHub link. Similar reports, links, possible secrets and
 contact details go to review. Screening is heuristic and cannot detect all PII.
 Obvious spam is rejected. Only allowlisted diagnostics can appear inline.
-Files remain private. Only public receipts use the GH prefix.
+Only public receipts use the GH prefix.
+
+## Diagnostics and media
+
+Release reports with **Send app logs** checked include a collapsible diagnostics
+section in the issue body. The service renders the versioned, allowlisted
+fields and never publishes raw log files. Reports without that field omit the
+section. Debug reports, legacy uploads and manually attached bug reports have
+no public file route.
+
+A release user confirms public sharing by sending the signed `publicMedia`
+part. These reports always enter review. Inspect the text and media privately,
+including audio, visible notifications and metadata. Reject unsafe content.
+Approval creates the GitHub issue with a fixed production bridge download link.
+The signer receives a random identifier, never file bytes or a caller-supplied
+URL. The bridge streams the original media as a download only after a successful
+issue receipt. The link expires seven days after submission, even for delayed
+approvals. Links allow 30 requests per network per hour and 500 downloads per
+day across the service. No new GitHub permission is needed. The private
+`media`, `logs` and `bug` file parts can never be promoted by approval.

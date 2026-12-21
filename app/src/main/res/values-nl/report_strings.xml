@@ -30,7 +30,7 @@
     <string name="report_bug">Foutrapport toevoegen</string>
     <string name="report_remove">%1$s verwijderen</string>
     <string name="report_limits">Afbeeldingen (PNG, JPG, GIF, WebP) of video’s (MP4, WebM) tot 10 MB. Foutrapporten tot 5 MB.</string>
-    <string name="report_disclosure">Je melding wordt openbaar op GitHub. Bijlagen blijven privé.</string>
+    <string name="report_disclosure">Je melding kan openbaar worden op GitHub.</string>
     <string name="report_send">Melding versturen</string>
     <string name="report_sending">Bezig met versturen…</string>
     <string name="report_sent">Melding verstuurd</string>
@@ -47,10 +47,12 @@
     <string name="report_crash_logs">Opgeschoonde applogboeken en crashgegevens openbaar delen op GitHub</string>
     <string name="report_sent_message">Je melding is naar de ontwikkelaars gestuurd.</string>
     <string name="report_track">Melding #%1$s volgen op GitHub</string>
-    <string name="report_public_disclosure">Je melding en opgeschoonde applogboeken worden openbaar op GitHub. Bijlagen blijven privé.</string>
+    <string name="report_public_disclosure">Je melding en opgeschoonde applogboeken kunnen openbaar worden op GitHub.</string>
     <string name="report_failed">Verzenden mislukt</string>
     <string name="report_edit">Melding bewerken</string>
     <string name="report_debug_logs">Gefilterde diagnostische gegevens privé delen</string>
     <string name="report_debug_disclosure">Deze testmelding en alle bijgevoegde bestanden of logboeken worden privé naar de ontwikkelaars gestuurd.</string>
     <string name="report_in_review">Je melding is ontvangen en wacht op beoordeling.</string>
+    <string name="report_media_disclosure">Iedereen met de link op GitHub kan je afbeelding of video tot 7 dagen lang downloaden. Controleer ook de metadata op persoonlijke gegevens.</string>
+    <string name="report_bug_disclosure">Je bestand met het foutrapport blijft privé.</string>
 </resources>

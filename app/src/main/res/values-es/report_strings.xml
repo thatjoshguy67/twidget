@@ -30,7 +30,7 @@
     <string name="report_bug">Adjuntar informe de errores</string>
     <string name="report_remove">Quitar %1$s</string>
     <string name="report_limits">Imágenes (PNG, JPG, GIF, WebP) o vídeos (MP4, WebM) de hasta 10 MB. Informes de errores de hasta 5 MB.</string>
-    <string name="report_disclosure">Tu incidencia será pública en GitHub. Los archivos adjuntos seguirán siendo privados.</string>
+    <string name="report_disclosure">Tu incidencia puede hacerse pública en GitHub.</string>
     <string name="report_send">Enviar informe</string>
     <string name="report_sending">Enviando…</string>
     <string name="report_sent">Incidencia enviada</string>
@@ -47,10 +47,12 @@
     <string name="report_crash_logs">Publicar los registros y detalles del fallo sin datos sensibles en GitHub</string>
     <string name="report_sent_message">Tu incidencia se ha enviado a los desarrolladores.</string>
     <string name="report_track">Seguir la incidencia n.º %1$s en GitHub</string>
-    <string name="report_public_disclosure">Tu incidencia y los registros sin datos sensibles serán públicos en GitHub. Los archivos adjuntos seguirán siendo privados.</string>
+    <string name="report_public_disclosure">Tu incidencia y los registros depurados de la app pueden hacerse públicos en GitHub.</string>
     <string name="report_failed">No se pudo enviar</string>
     <string name="report_edit">Editar informe</string>
     <string name="report_debug_logs">Compartir diagnósticos filtrados en privado</string>
     <string name="report_debug_disclosure">Este informe de prueba y los archivos o registros adjuntos se enviarán a los desarrolladores en privado.</string>
     <string name="report_in_review">Hemos recibido tu informe y está pendiente de revisión.</string>
+    <string name="report_media_disclosure">Cualquier persona con el enlace de GitHub podrá descargar tu imagen o vídeo durante un máximo de 7 días. Revisa si hay datos personales, también en los metadatos.</string>
+    <string name="report_bug_disclosure">El archivo del informe de errores seguirá siendo privado.</string>
 </resources>

@@ -6,7 +6,7 @@ import express from "express";
 import { Ledger } from "../src/ledger.js";
 import { destination, issuePublisher } from "../src/github-app.js";
 import { reportPolicy } from "../src/report-authorization.js";
-import { mountProblemReports } from "../src/problem-reports.js";
+import { mountProblemReports, publish } from "../src/problem-reports.js";
 
 function form() {
   const data = new FormData();
@@ -18,61 +18,18 @@ function form() {
   return data;
 }
 
-async function setup(t, { environment = "production", releaseSigners = "b".repeat(64), realVerifier = false, dbFails = false, key = "testing", token = "github", teamId = "team", failUpload = false, wrongProject = false } = {}) {
+async function setup(t, { environment = "production", releaseSigners = "b".repeat(64), realVerifier = false, dbFails = false, token = "github", fail = false } = {}) {
   const app = express();
-  const issues = [], attachments = [], uploads = [], updates = [];
+  const issues = [];
   const db = new Ledger(":memory:", Buffer.alloc(32));
   t.after(() => db.db.close());
   if (dbFails) db.limit = () => { throw new Error("storage offline"); };
-  const repo = destination(environment);
-  let trackerCalls = 0;
   async function request(url, options) {
-    trackerCalls++;
-    if (options.method === "PUT") {
-      assert.equal(options.headers.get("Authorization"), null);
-      assert.equal(options.headers.get("x-signed"), "value");
-      uploads.push(options.body);
-      if (failUpload && uploads.length === 2) return new Response(null, { status: 500 });
-      return new Response();
-    }
-    if (url === "http://twidget-report-signer.railway.internal:8080/issues") {
-      assert.equal(options.headers.Authorization, "Bearer " + "c".repeat(64));
-      issues.push(JSON.parse(options.body));
-      return Response.json({ number: 987 }, { status: 201 });
-    }
-    assert.equal(url, "https://api.linear.app/graphql");
-    assert.equal(options.headers.Authorization, "testing");
-    const { query, variables } = JSON.parse(options.body);
-    let data;
-    if (query.includes("query ReportContext")) {
-      assert.match(query, /team\(id: \$teamId\)/);
-      assert.equal(variables.teamId, teamId);
-      data = {
-        viewer: { id: "owner" },
-        team: { id: "team", projects: { nodes: [{ id: "project" }] }, states: { nodes: [{ id: "todo" }] } },
-        issueLabels: { nodes: [{ id: "bug", name: "Bug" }, { id: "widgets", name: "Widgets" }] },
-      };
-    } else if (query.includes("query ReportMirror")) {
-      assert.equal(variables.url, "https://github.com/" + repo + "/issues/987");
-      data = { attachmentsForURL: { nodes: [{ issue: {
-        id: "mirror", identifier: "TJG-1", team: { id: "team" }, attachments: { nodes: attachments },
-        project: wrongProject ? { id: "other" } : updates.length ? { id: "project" } : null,
-      } }] } };
-    } else if (query.includes("mutation ReportTriage")) {
-      assert.equal(variables.id, "mirror");
-      updates.push(variables.input);
-      data = { issueUpdate: { success: true } };
-    } else if (query.includes("mutation ReportFile")) {
-      assert.match(query, /makePublic: false/);
-      data = { fileUpload: { success: true, uploadFile: {
-        uploadUrl: "https://storage.invalid", assetUrl: "https://private.invalid/" + variables.filename,
-        headers: [{ key: "x-signed", value: "value" }],
-      } } };
-    } else if (query.includes("mutation ReportAttachment")) {
-      attachments.push(variables.input);
-      data = { attachmentCreate: { success: true } };
-    }
-    return Response.json({ data });
+    assert.equal(url, "http://twidget-report-signer.railway.internal:8080/issues");
+    assert.equal(options.headers.Authorization, "Bearer " + "c".repeat(64));
+    issues.push(JSON.parse(options.body));
+    if (fail) return new Response(null, { status: 502 });
+    return Response.json({ number: 987 }, { status: 201 });
   }
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   // Keep real signature, request binding and nonce checks. Only the hardware
@@ -84,7 +41,7 @@ async function setup(t, { environment = "production", releaseSigners = "b".repea
   const installationPair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const installation = installationPair.publicKey.export({ type: "spki", format: "der" }).toString("base64");
   const alerts = [];
-  const config = { key, actorId: "owner", projectId: "project", createIssue: token && issuePublisher({ REPORT_SIGNER_KEY: "c".repeat(64), REPORT_PUBLISH_ENABLED: "true" }, request), teamId, db, request,
+  const config = { createIssue: token && issuePublisher({ REPORT_SIGNER_KEY: "c".repeat(64), REPORT_PUBLISH_ENABLED: "true" }, request), db,
     reportEnvironment: environment, attestation, releaseSigners, alert: code => alerts.push(code) };
   mountProblemReports(app, config);
   const server = app.listen(0, "127.0.0.1");
@@ -119,70 +76,99 @@ async function setup(t, { environment = "production", releaseSigners = "b".repea
     const { grant } = await response.json();
     return upload({ ...prepared, grant });
   }
-  return { issues, updates, uploads, attachments, post, prepare, authorize, upload, db, alerts, config, calls: () => trackerCalls };
+  return { issues, base, post, prepare, authorize, upload, db, alerts, config, calls: () => issues.length };
 }
 
-test("no configured credential leaves the reporting endpoint disabled", async t => {
-  const { post } = await setup(t, { key: "" });
-  assert.equal((await post(form())).status, 404);
-});
-
-test("team configuration must match before creating a public issue", async t => {
-  const missing = await setup(t, { teamId: "" });
-  assert.equal((await missing.post(form())).status, 404);
-  const mismatch = await setup(t, { teamId: "different" });
-  assert.equal((await mismatch.post(form())).status, 502);
-  assert.equal(mismatch.issues.length, 0);
-});
-
-test("public text is attributed to a user and isolated from markup and private attachments", async t => {
-  const { issues, post, attachments, updates } = await setup(t);
+test("private files stay encrypted in Railway and only the public fields reach the signer", async t => {
+  const { issues, post, db } = await setup(t);
   const data = form();
   data.append("bug", new Blob(["private diagnostics"]), "personal-name.txt");
-  const response = await post(data);
-  assert.equal(response.status, 201);
-  assert.deepEqual(await response.json(), { reference: "GH-987" });
-  assert.equal(updates[0].projectId, "project");
-  assert.equal(updates[0].stateId, "todo");
-  assert.deepEqual(updates[0].addedLabelIds, ["bug", "widgets"]);
-  assert.doesNotMatch(JSON.stringify(issues[0]), /private\.invalid|private diagnostics|personal-name|@someone|Linear|TJG-1|attachment/i);
-  assert.equal(issues[0].area, "Widgets");
-  assert.equal(issues[0].frequency, "Often");
-  assert.match(issues[0].body, /Tap refresh/);
-  assert.equal(attachments[0].title, "bug-report.txt");
-  assert.equal(attachments[0].issueId, "mirror");
-});
-
-test("partial failure and lost response retries reuse the issue and skip finished attachments", async t => {
-  const { post, uploads, attachments, issues } = await setup(t, { failUpload: true });
-  const data = form();
-  data.append("media", new Blob([new Uint8Array([255, 216, 255, 0])]), "photo.jpg");
-  data.append("bug", new Blob(["diagnostics"]), "report.txt");
-  assert.equal((await post(data)).status, 502);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await post(data);
-    assert.equal(result.status, 201);
-    assert.deepEqual(await result.json(), { reference: "GH-987" });
-  }
+  data.append("media", new Blob([Buffer.from([255,216,255,0])]), "private.jpg");
+  assert.deepEqual(await (await post(data)).json(), { reference: "GH-987" });
   assert.equal(issues.length, 1);
-  assert.equal(uploads.length, 3);
-  assert.deepEqual(attachments.map(a => a.title), ["media.jpg", "bug-report.txt"]);
-  assert.equal((await post(data)).status, 201);
+  assert.deepEqual(Object.keys(issues[0]).sort(), ["area", "body", "diagnostics", "frequency", "id", "title"]);
+  assert.doesNotMatch(JSON.stringify(issues[0]), /private diagnostics|personal-name/);
+  const row = db.db.prepare("SELECT * FROM review").get();
+  assert.equal(row.reason, "GH-987");
+  assert.equal(Buffer.from(row.payload).includes("private diagnostics"), false);
+  assert.deepEqual(db.read(row.id).files.map(f => f.filename), ["media.jpg", "bug-report.txt"]);
 });
 
-test("reject malformed, oversized and disguised files before contacting Linear", async t => {
-  const { post, issues, uploads } = await setup(t);
+test("media links work only after approval and publication, expire from intake and never expose bug files", async t => {
+  const { issues, base, post, db, config } = await setup(t);
+  const data = form();
+  const bytes = Buffer.from("0000ftypmp42video");
+  data.set("publicMedia", new Blob([bytes]), "alice.mp4");
+  data.set("bug", new Blob(["private diagnostics"]), "personal.txt");
+  data.set("publicDiagnostics", JSON.stringify(diagnostics()));
+  const receipt = await (await post(data)).json();
+  assert.match(receipt.reference, /^REVIEW-/);
+  assert.deepEqual(await (await post(data)).json(), receipt);
+  const row = db.db.prepare("SELECT * FROM review").get();
+  assert.equal(row.reason, "media_review");
+  const report = db.read(row.id);
+  const url = base + "/media/" + report.mediaToken;
+  assert.equal((await fetch(url)).status, 404);
+  assert.equal(issues.length, 0);
+  db.now = () => row.expires - 86400;
+  assert.equal(await publish(report, config), "GH-987");
+  assert.equal(issues[0].mediaToken, report.mediaToken);
+  assert.match(issues[0].diagnostics, /App diagnostics/);
+  assert.doesNotMatch(JSON.stringify(issues[0]), /alice|private diagnostics|personal.txt/);
+  const response = await fetch(url);
+  assert.equal(response.headers.get("content-disposition"), 'attachment; filename="media.mp4"');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  assert.equal((await fetch(url + "/1")).status, 404);
+  assert.equal((await fetch(base + "/media/" + "a".repeat(43))).status, 404);
+  db.set("paused", "manual", { EX: 100 });
+  assert.equal((await fetch(url)).status, 404);
+  db.now = () => row.expires;
+  assert.equal((await fetch(url)).status, 404);
+});
+
+test("failed or ambiguous publication never exposes media or repeats a GitHub write", async t => {
+  const app = await setup(t, { fail: true });
+  const data = form();
+  data.set("publicMedia", new Blob([Buffer.from([255,216,255,1])]));
+  await app.post(data);
+  const report = app.db.read(app.db.db.prepare("SELECT id FROM review").get().id);
+  await assert.rejects(publish(report, app.config));
+  await assert.rejects(publish(report, app.config));
+  assert.equal(app.issues.length, 1);
+  assert.equal((await fetch(app.base + "/media/" + report.mediaToken)).status, 404);
+});
+
+test("release media consent cannot be inferred from old fields or used on staging", async t => {
+  const data = form();
+  const image = new Blob([Buffer.from([255,216,255,0])]);
+  data.set("publicMedia", image);
+  const staging = await setup(t, { environment: "staging" });
+  assert.equal((await staging.post(data)).status, 400);
+  assert.equal((await fetch(staging.base + "/media/" + "a".repeat(43))).status, 404);
+  const app = await setup(t);
+  data.set("media", image);
+  assert.equal((await app.post(data)).status, 400);
+  data.delete("publicMedia");
+  assert.deepEqual(await (await app.post(data)).json(), { reference: "GH-987" });
+  assert.equal(app.issues[0].mediaToken, undefined);
+  data.delete("media");
+  data.set("publicMedia", image);
+  assert.match((await (await app.post(data)).json()).reference, /^REVIEW-/);
+});
+
+test("reject malformed, oversized and disguised files before publication", async t => {
+  const { post, issues } = await setup(t);
   for (const [name, value] of [["title", "  "], ["media", new Blob(["script"], { type: "image/png" })],
-    ["bug", new Blob([new Uint8Array(5 * 1024 * 1024 + 1)])]]) {
+    ["publicMedia", new Blob(["script"])], ["bug", new Blob([new Uint8Array(5 * 1024 * 1024 + 1)])]]) {
     const data = form();
     data.set(name, value);
     assert.equal((await post(data)).status, 400);
   }
-  assert.equal(issues.length + uploads.length, 0);
+  assert.equal(issues.length, 0);
 });
 
 test("legacy reports keep app logs private and separate from imported bug files", async t => {
-  const { post, issues, attachments } = await setup(t);
+  const { post, issues, db } = await setup(t);
   const data = form();
   data.set("area", "AI");
   data.delete("frequency");
@@ -194,22 +180,12 @@ test("legacy reports keep app logs private and separate from imported bug files"
   assert.equal(issues[0].area, "AI");
   assert.equal(issues[0].frequency, "Once");
   assert.doesNotMatch(issues[0].body, /AI_LOCAL_FAILURE|user attachment/);
-  assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt", "app-logs.txt"]);
+  assert.deepEqual(db.read(issues[0].id).files.map(f => f.filename), ["bug-report.txt", "app-logs.txt"]);
 });
 
 test("missing GitHub credentials never fall back to team-wide outbound sync", async t => {
   const { post } = await setup(t, { token: "" });
   assert.equal((await post(form())).status, 404);
-});
-
-test("an unexpected Linear project cannot receive files or triage changes", async t => {
-  const { post, issues, updates, uploads } = await setup(t, { wrongProject: true });
-  const data = form();
-  data.set("logs", new Blob(["private logs"]), "logs.txt");
-  assert.equal((await post(data)).status, 502);
-  assert.equal((await post(data)).status, 502);
-  assert.equal(issues.length, 1);
-  assert.equal(updates.length + uploads.length, 0);
 });
 
 function diagnostics() {
@@ -231,7 +207,7 @@ function diagnostics() {
 }
 
 test("public logs become bounded inline diagnostics, never a file, even when retrying", async t => {
-  const { post, issues, uploads, attachments } = await setup(t);
+  const { post, issues, db } = await setup(t);
   const data = form();
   data.set("publicDiagnostics", JSON.stringify(diagnostics()));
   data.set("bug", new Blob(["private contents"]), "secret.txt");
@@ -248,8 +224,7 @@ test("public logs become bounded inline diagnostics, never a file, even when ret
   assert.match(body, /OpenAI generation · TIMEOUT/);
   assert.match(body, /review failure · quota/);
   assert.doesNotMatch(body, /private|secret|personal-device|example.invalid|app-logs/i);
-  assert.equal(uploads.length, 1);
-  assert.deepEqual(attachments.map(a => a.title), ["bug-report.txt"]);
+  assert.deepEqual(db.read(issues[0].id).files.map(f => f.filename), ["bug-report.txt"]);
   data.delete("publicDiagnostics");
   data.set("body", "A separate issue without logs");
   assert.equal((await post(data)).status, 201);
@@ -362,7 +337,7 @@ test("staging only publishes to the sandbox, with no public issue link", async t
 });
 
 test("unprovisioned staging holds encrypted submissions with attachments and no external calls", async t => {
-  const app = await setup(t, { environment: "staging", token: "", key: "", teamId: "" });
+  const app = await setup(t, { environment: "staging", token: "" });
   const data = form();
   data.set("bug", new Blob(["private contents"]), "private.txt");
   const receipt = await (await app.post(data)).json();
@@ -412,7 +387,6 @@ test("a changed installation key or signature cannot obtain an authorization", a
 
 test("emergency pause holds new reports and cannot be bypassed by approval", async t => {
   const { pause } = await import("../src/moderation.js");
-  const { publish } = await import("../src/problem-reports.js");
   const app = await setup(t);
   pause(app.db, "manual_pause");
   const data = form();

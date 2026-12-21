@@ -3,6 +3,12 @@
     <string name="delete_history_detail">Das gespeicherte Profil und der Followerverlauf von @%1$s werden von diesem Gerät gelöscht. Andere Konten und Anmeldedaten bleiben erhalten. Dies lässt sich nicht rückgängig machen.</string>
     <string name="follow_main_account">Hauptkonto übernehmen</string>
     <string name="comparison_pending">Noch kein Vergleich</string>
+    <string name="refresh_profile">Profil</string>
+    <string name="refresh_rate_limit">%1$s · Zu viele Anfragen. Versuche es später erneut.</string>
+    <string name="refresh_timeout">%1$s · Zeitüberschreitung. Versuche es erneut.</string>
+    <string name="refresh_connection">%1$s · Prüfe deine Verbindung.</string>
+    <string name="refresh_service">%1$s · Dienst nicht verfügbar. Versuche es später erneut.</string>
+    <string name="refresh_failed">%1$s · Aktualisierung fehlgeschlagen. Versuche es erneut.</string>
     <string name="stats_failed">Synchronisierung fehlgeschlagen · Zum Wiederholen nach unten ziehen</string>
     <string name="stats_pending">Zum Synchronisieren nach unten ziehen</string>
     <string name="stats_empty">Keine Beitragsdaten verfügbar</string>

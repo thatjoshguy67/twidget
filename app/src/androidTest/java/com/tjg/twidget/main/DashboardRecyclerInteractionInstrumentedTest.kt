@@ -161,7 +161,7 @@ class DashboardRecyclerInteractionInstrumentedTest {
             before = TwidgetStore.currentStats(activity, activity.selectedAccount)
             controller = MainSyncController(activity) { account, source, force ->
                 calls += Triple(account, source, force)
-                if (source == DashboardDataSource.POSTS) throw java.io.IOException("fixture offline")
+                if (source == DashboardDataSource.POSTS) throw com.tjg.twidget.core.HttpTransport.HttpException(429, "private response")
                 source != DashboardDataSource.TOP_FOLLOWERS
             }
             activity.syncController = controller
@@ -177,6 +177,11 @@ class DashboardRecyclerInteractionInstrumentedTest {
             assertTrue(calls.filterNot { it.first.equals(activity.selectedAccount, true) }.none { it.third })
             assertFalse(controller.isSyncing)
             assertEquals(before, TwidgetStore.currentStats(activity, activity.selectedAccount))
+            val messages = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                .flatMap(::descendants).filterIsInstance<android.widget.TextView>().filter { it.isShown }.map { it.text.toString() }
+            assertTrue(activity.getString(R.string.refresh_rate_limit, activity.getString(R.string.posts)) in messages)
+            assertTrue(activity.getString(R.string.report_issue) in messages)
+            assertFalse(messages.any { "private response" in it })
         }
     }
 

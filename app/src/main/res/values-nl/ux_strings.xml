@@ -3,6 +3,12 @@
     <string name="delete_history_detail">Het profiel en de volgersgeschiedenis van @%1$s worden van dit apparaat verwijderd. Andere accounts en inloggegevens blijven behouden. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="follow_main_account">Hoofdaccount volgen</string>
     <string name="comparison_pending">Nog geen vergelijking</string>
+    <string name="refresh_profile">Profiel</string>
+    <string name="refresh_rate_limit">%1$s · Te veel verzoeken. Probeer het later opnieuw.</string>
+    <string name="refresh_timeout">%1$s · Time-out. Probeer het opnieuw.</string>
+    <string name="refresh_connection">%1$s · Controleer je verbinding.</string>
+    <string name="refresh_service">%1$s · Dienst niet beschikbaar. Probeer het later opnieuw.</string>
+    <string name="refresh_failed">%1$s · Vernieuwen mislukt. Probeer het opnieuw.</string>
     <string name="stats_failed">Synchronisatie mislukt · Trek omlaag om opnieuw te proberen</string>
     <string name="stats_pending">Trek omlaag om te synchroniseren</string>
     <string name="stats_empty">Geen berichtgegevens beschikbaar</string>

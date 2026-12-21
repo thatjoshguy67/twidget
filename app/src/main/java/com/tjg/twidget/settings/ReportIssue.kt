@@ -22,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.core.CrashReport
+import com.tjg.twidget.main.DashboardRefreshFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ internal enum class ReportArea(val wireName: String) {
     DATA("Data Sources"), SERVER("Bridge"), ACCOUNTS("Accounts"), OTHER("Other")
 }
 
-/** Only app-owned, unformatted string resources may seed the public fields. */
+/** Only app-owned strings and allowlisted dashboard labels may seed the public fields. */
 internal enum class ReportSite(private val area: ReportArea, @param:StringRes private val screen: Int? = null) {
     DASHBOARD(ReportArea.DASHBOARD),
     MILESTONE(ReportArea.DASHBOARD, R.string.milestone_edit_title),
@@ -52,13 +53,16 @@ internal enum class ReportSite(private val area: ReportArea, @param:StringRes pr
     UPDATE(ReportArea.OTHER, R.string.about_twidget),
     CRASH(ReportArea.OTHER, R.string.app_name);
 
-    fun open(context: Context, @StringRes reason: Int, crash: String? = null) {
+    fun open(context: Context, @StringRes reason: Int, crash: String? = null) =
+        openDraft(context, reason, context.getString(reason), crash)
+
+    private fun openDraft(context: Context, @StringRes reason: Int, message: String, crash: String? = null) {
         val location = screen?.let { context.getString(it) }
             ?: context.resources.getStringArray(R.array.report_areas)[area.ordinal]
         context.startActivity(Intent(context, ReportProblemActivity::class.java).apply {
             putExtra("category", area.ordinal)
             putExtra("title", context.getString(R.string.report_issue_at, location))
-            putExtra("body", context.getString(reason) + "\n\n")
+            putExtra("body", message + "\n\n")
             putExtra("origin", "$name / ${context.resources.getResourceEntryName(reason)}")
             if (crash != null) putExtra("crash", crash)
         })
@@ -71,12 +75,26 @@ internal enum class ReportSite(private val area: ReportArea, @param:StringRes pr
             setOnClickListener { open(context, reason) }
         }
 
-    fun show(activity: Activity, @StringRes reason: Int, display: CharSequence? = null) {
+    fun show(activity: Activity, failure: DashboardRefreshFailure) {
+        val message = failure.message(activity)
+        showMessage(activity, message, allowWrapping = true) { openDraft(activity, R.string.sync_failed, message) }
+    }
+
+    fun show(activity: Activity, @StringRes reason: Int, display: CharSequence? = null) =
+        showMessage(activity, display ?: activity.getString(reason)) { open(activity, reason) }
+
+    private fun showMessage(activity: Activity, display: CharSequence, allowWrapping: Boolean = false, report: () -> Unit) {
         if (activity.isDestroyed || activity.isFinishing) return
         val view = activity.findViewById<View>(android.R.id.content)
-        Snackbar.seslMake(view, display ?: activity.getString(reason), Snackbar.LENGTH_LONG,
+        Snackbar.seslMake(view, display, Snackbar.LENGTH_LONG,
             Snackbar.SESL_SNACKBAR_TYPE_SUGGESTION)
-            .setAction(R.string.report_issue) { open(activity, reason) }.show()
+            .apply {
+                if (allowWrapping) {
+                    setTextMaxLines(8)
+                    if ('\n' in display) duration = 8_000
+                }
+            }
+            .setAction(R.string.report_issue) { report() }.show()
     }
 }
 

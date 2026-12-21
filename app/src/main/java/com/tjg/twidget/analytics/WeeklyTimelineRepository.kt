@@ -9,7 +9,6 @@ import com.tjg.twidget.core.SharedRequestCache
 import com.tjg.twidget.data.SecureCredentialStore
 import com.tjg.twidget.providers.TwitterApisClient
 import com.tjg.twidget.providers.FxTwitterClient
-import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.util.Locale
@@ -29,7 +28,16 @@ internal object WeeklyTimelineRepository {
         cache.invalidateCompleted { it.endsWith(suffix) }
     }
 
-    fun fxTwitter(username: String, userId: String = ""): Timeline = cache.get("fx:${FxTwitterClient.identity(username, userId)}:${username.lowercase(Locale.US)}") {
+    // Keep the handle last so a manual refresh invalidates both feeds. Replies
+    // count toward the analytics sample but must not crowd out posting days.
+    fun fxTwitter(username: String, userId: String = "", withReplies: Boolean = true): Timeline =
+        cache.get("fx:$withReplies:${FxTwitterClient.identity(username, userId)}:${username.lowercase(Locale.US)}") {
+            readFxTimeline(username, userId, withReplies) { url ->
+                HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE, url), "FxTwitter timeline")
+            }
+        }
+
+    internal fun readFxTimeline(username: String, userId: String, withReplies: Boolean, read: (String) -> String): Timeline {
         val now = System.currentTimeMillis()
         val weekAgo = now - WEEK_MS
         val statuses = mutableListOf<JSONObject>()
@@ -37,56 +45,44 @@ internal object WeeklyTimelineRepository {
         val seenCursors = mutableSetOf<String>()
         var cursor = ""
         var pages = 0
-        var reachedWindowBoundary = false
         while (pages < MAX_ANALYTICS_PAGES && statuses.size < MAX_ANALYTICS_STATUSES) {
             // The provider's `since` filter can return 404. Bound and filter
             // the retrieved pages locally, just like the bridge.
-            val url = FxTwitterClient.timelineUrl(username, userId, ANALYTICS_PAGE_SIZE, cursor, withReplies = true)
+            val url = FxTwitterClient.timelineUrl(username, userId, ANALYTICS_PAGE_SIZE, cursor, withReplies)
             val body = try {
-                HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE, url), "FxTwitter timeline")
+                read(url)
             } catch (error: HttpTransport.HttpException) {
                 // A reply timeline may advertise a continuation cursor which the
                 // upstream rejects. Keep the observed first page as sampled data.
                 if (error.code == 404 && cursor.isNotBlank() && statuses.isNotEmpty()) break
                 throw error
             }
-            if (body.isBlank()) {
-                reachedWindowBoundary = true
-                break
-            }
+            // A blank response or a missing results array cannot prove inactivity.
             val root = JSONObject(body)
             if (root.optInt("code", 200) >= 400) {
-                throw IllegalStateException(root.optStringOrEmpty("message").ifBlank { "FxTwitter analytics failed" })
+                throw HttpTransport.HttpException(root.getInt("code"), "FxTwitter timeline failed")
             }
             pages++
-            val results = root.optJSONArray("results") ?: JSONArray()
-            val page = List(results.length()) { index -> results.optJSONObject(index) }.filterNotNull()
-            page.forEach { status ->
+            val results = root.getJSONArray("results")
+            val page = List(results.length()) { index -> results.getJSONObject(index) }
+            for (status in page) {
                 val id = status.optStringOrEmpty("id")
-                if (statuses.size < MAX_ANALYTICS_STATUSES && (id.isBlank() || seenIds.add(id))) {
-                    statuses += status
-                }
+                if (id.isNotBlank() && !seenIds.add(id)) continue
+                // Do not claim coverage from the tail of a page we discarded.
+                if (statuses.size == MAX_ANALYTICS_STATUSES) return Timeline(statuses, weekAgo, now, incomplete = true)
+                statuses += status
             }
             // The first row may be an old pinned post, so use the final dated
             // row as the page boundary instead of stopping on any old item.
-            reachedWindowBoundary = AnalyticsPaging.reachedWindowBoundary(
-                page.map(AnalyticsClient::fxTimestamp),
-                weekAgo,
-            )
             val nextCursor = root.optJSONObject("cursor")?.optStringOrEmpty("bottom").orEmpty()
-            if (reachedWindowBoundary || nextCursor.isBlank()) {
-                cursor = ""
-                break
+            if (nextCursor.isBlank() || (page.isNotEmpty() && statuses.size > 1 &&
+                    AnalyticsPaging.reachedWindowBoundary(page.map(AnalyticsClient::fxTimestamp), weekAgo))) {
+                return Timeline(statuses, weekAgo, now, incomplete = false)
             }
-            if (!seenCursors.add(nextCursor)) {
-                // A repeated cursor is an incomplete/cyclic upstream walk,
-                // so leave it non-empty and surface the result as sampled.
-                cursor = nextCursor
-                break
-            }
+            if (page.isEmpty() || !seenCursors.add(nextCursor)) break
             cursor = nextCursor
         }
-        Timeline(statuses, weekAgo, now, cursor.isNotBlank() && !reachedWindowBoundary)
+        return Timeline(statuses, weekAgo, now, incomplete = true)
     }
 
     fun twitterApis(context: Context, username: String): Timeline {

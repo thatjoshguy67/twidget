@@ -3,6 +3,12 @@
     <string name="delete_history_detail">Hồ sơ và lịch sử người theo dõi của @%1$s sẽ bị xoá khỏi thiết bị này. Các tài khoản khác và thông tin đăng nhập sẽ được giữ lại. Bạn không thể hoàn tác thao tác này.</string>
     <string name="follow_main_account">Dùng tài khoản chính</string>
     <string name="comparison_pending">Chưa có dữ liệu so sánh</string>
+    <string name="refresh_profile">Hồ sơ</string>
+    <string name="refresh_rate_limit">%1$s · Quá nhiều yêu cầu. Hãy thử lại sau.</string>
+    <string name="refresh_timeout">%1$s · Đã hết thời gian chờ. Hãy thử lại.</string>
+    <string name="refresh_connection">%1$s · Hãy kiểm tra kết nối.</string>
+    <string name="refresh_service">%1$s · Dịch vụ không khả dụng. Hãy thử lại sau.</string>
+    <string name="refresh_failed">%1$s · Không thể làm mới. Hãy thử lại.</string>
     <string name="stats_failed">Đồng bộ thất bại · Kéo xuống để thử lại</string>
     <string name="stats_pending">Kéo xuống để đồng bộ bài đăng</string>
     <string name="stats_empty">Không có dữ liệu bài đăng</string>

@@ -3,6 +3,12 @@
     <string name="delete_history_detail">Se eliminarán el perfil y el historial de seguidores de @%1$s de este dispositivo. Se conservarán las demás cuentas y los datos de inicio de sesión. No se puede deshacer.</string>
     <string name="follow_main_account">Usar la cuenta principal</string>
     <string name="comparison_pending">Sin comparación aún</string>
+    <string name="refresh_profile">Perfil</string>
+    <string name="refresh_rate_limit">%1$s · Demasiadas solicitudes. Inténtalo más tarde.</string>
+    <string name="refresh_timeout">%1$s · Se agotó el tiempo. Vuelve a intentarlo.</string>
+    <string name="refresh_connection">%1$s · Comprueba tu conexión.</string>
+    <string name="refresh_service">%1$s · Servicio no disponible. Inténtalo más tarde.</string>
+    <string name="refresh_failed">%1$s · No se pudo actualizar. Vuelve a intentarlo.</string>
     <string name="stats_failed">Error al sincronizar · Desliza hacia abajo para reintentar</string>
     <string name="stats_pending">Desliza hacia abajo para sincronizar</string>
     <string name="stats_empty">Sin datos de publicaciones</string>

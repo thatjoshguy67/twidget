@@ -129,7 +129,9 @@ object ActivityClient {
     }
 
     private fun fetchFxTwitterActivity(context: Context, username: String, now: Long): OriginalActivity {
-        val timeline = WeeklyTimelineRepository.fxTwitter(username, TwidgetStore.currentStats(context, username).userId)
+        val timeline = WeeklyTimelineRepository.fxTwitter(
+            username, TwidgetStore.currentStats(context, username).userId, withReplies = false,
+        )
         val requested = username.lowercase(Locale.US)
         val timestamps = timeline.statuses.mapNotNull {
             fxActivityTimestamp(it, requested, timeline.windowStartAt, timeline.checkedAt)

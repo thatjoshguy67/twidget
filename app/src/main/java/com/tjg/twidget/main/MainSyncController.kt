@@ -77,19 +77,19 @@ internal class MainSyncController(
         if (!fromPullGesture) TwidgetHaptics.refresh(refreshView)
         refreshView.isRefreshing = showProgress
         com.tjg.twidget.analytics.WeeklyTimelineRepository.invalidateCompleted(account)
-        val tasks = DashboardDataSource.entries.map { request(account, it, force = true) }
-        refreshOtherProfilesAfter(account, tasks, refreshAllProfiles = false)
+        val tasks = DashboardDataSource.entries.associateWith { request(account, it, force = true) }
+        refreshOtherProfilesAfter(account, tasks.values, refreshAllProfiles = false)
         activity.lifecycleScope.launch {
-            val outcomes = tasks.map { it.await() }
-            ReportLog.record(if (outcomes.any { it.isFailure }) ReportLog.Event.REFRESH_FAILED else ReportLog.Event.REFRESH_SUCCESS)
+            val failure = DashboardRefreshFailure.from(tasks.mapValues { it.value.await() })
+            ReportLog.record(if (failure != null) ReportLog.Event.REFRESH_FAILED else ReportLog.Event.REFRESH_SUCCESS)
             explicitAccounts.remove(key)
             isSyncing = explicitAccounts.isNotEmpty()
             if (!activity.selectedAccount.equals(account, true)) return@launch
             refreshView.isRefreshing = false
             activity.render(refreshRemote = false)
-            if (outcomes.any { it.isFailure }) ReportSite.DASHBOARD.show(activity, R.string.sync_failed)
+            if (failure != null) ReportSite.DASHBOARD.show(activity, failure)
             if (userInitiated && activity.hasWindowFocus()) {
-                if (outcomes.any { it.isFailure }) TwidgetHaptics.reject(refreshView)
+                if (failure != null) TwidgetHaptics.reject(refreshView)
                 else TwidgetHaptics.confirm(refreshView)
             }
         }
@@ -123,7 +123,7 @@ internal class MainSyncController(
         }
     }
 
-    private fun refreshOtherProfilesAfter(priority: String, first: List<kotlinx.coroutines.Deferred<Result<Boolean>>>, refreshAllProfiles: Boolean) {
+    private fun refreshOtherProfilesAfter(priority: String, first: Collection<kotlinx.coroutines.Deferred<Result<Boolean>>>, refreshAllProfiles: Boolean) {
         backgroundSweep?.cancel()
         backgroundSweep = activity.lifecycleScope.launch {
             first.forEach { it.await() }
@@ -172,7 +172,7 @@ internal class MainSyncController(
             val outcome = task.await()
             if (!force && source == DashboardDataSource.POSTS && outcome.isFailure && activity.analytics == null &&
                 activity.selectedAccount.equals(account, true) && accountKey(account) !in explicitAccounts) {
-                ReportSite.DASHBOARD.show(activity, R.string.stats_failed)
+                DashboardRefreshFailure.from(mapOf(source to outcome))?.let { ReportSite.DASHBOARD.show(activity, it) }
             }
             if (activity.selectedAccount.equals(account, true) && !activity.editModeController.editMode) scheduleDashboardBind()
         }

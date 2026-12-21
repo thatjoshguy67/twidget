@@ -12,7 +12,7 @@ Beta 2 makes your stats easier to read, introduces a brand-new font, and sprinkl
 
 Say hello to the new main font for Twidget. **One UI Sans Flex** is a more adaptive, more dynamic font that still feels familiar.
 
-The new font is disabled by default for now, but you can try it out in **Settings → Appearance → App font**. Other existing font options remain.
+New installs use One UI Sans Flex by default. Updating keeps your current font. Follow the orange dots to **Settings → Appearance → App font** to try One UI Sans Flex.
 
 One UI Sans Flex will continue to improve as time goes on, so please do report any issues you find with the new font.
 
@@ -25,6 +25,7 @@ One UI Sans Flex will continue to improve as time goes on, so please do report a
 - You can now resize **Following**, **Posts** and **Profile likes** in Edit Mode. They stay wide until you shrink them, and Twidget remembers your choice for each account.
 - New labels distinguish replies you sent from replies you received. The likes per post card also shows how many posts went into the average.
 - Fixed cards jumping when you switched layouts mid-animation and the card drawer getting in the way of editing.
+- Posting streaks now count original posts separately from replies. If part of the dashboard fails to refresh, Twidget tells you which section needs another try.
 
 ### Haptics and widgets
 
@@ -33,10 +34,11 @@ One UI Sans Flex will continue to improve as time goes on, so please do report a
 - **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it, for example.
 - Widget settings show only the selected account. Tap it to choose **Follow main account** or pin the widget to a specific profile, including your current main one.
 - Widget previews better match the rounded corners on your home screen. Widgets also size themselves more reliably when first added.
+- Fixed Material follower widgets showing a translucent background on Android 12 and later.
 
 ### Your Brief and Tweet Reviews
 
-- Cleaned up animations.
+- Cleaned up animations and restored natural spacing in Tweet Review excerpts.
 - AI settings explain when Your Brief runs on your device. Saved Tweet Reviews show which cloud provider wrote them, even after you switch providers.
 - Reviews distinguish missing counts from zero. If the quote count is missing, you’ll still see likes, replies and reposts without a misleading total.
 - Fixed an issue that could save a review to the wrong account when you switched profiles during a refresh.
@@ -48,6 +50,10 @@ One UI Sans Flex will continue to improve as time goes on, so please do report a
 - Before deleting saved stats, you’ll see which account you’re clearing and what stays on your device.
 - Fixed cases where removed accounts reappeared after a refresh or removing an old username cleared the renamed account.
 - X Analytics imports show the account, date range and whether your data will stay on your device or be shared. Twidget checks the account again before saving and preserves days with zero follows or unfollows.
+
+### Report a problem
+
+You can now report a problem from Settings or directly from an error message. Review your report, attach a screenshot or video, and choose whether to include app logs before sending. After a crash, you can review the details the next time you open Twidget.
 
 ### Languages and other improvements
 

@@ -587,7 +587,16 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(object : SettingsListPreference(context) {
             override fun onBindViewHolder(holder: PreferenceViewHolder) {
                 super.onBindViewHolder(holder)
+                (holder.findViewById(android.R.id.title) as? android.widget.TextView)?.showUpdateDot(badgeIndex() >= 0)
                 holder.findViewById(R.id.settings_font_tip_button)?.setOnClickListener(::showFontTip)
+            }
+
+            override fun badgeIndex() = if (AppAppearance.showFontBadge(context))
+                findIndexOfValue(AppAppearance.Font.ONE_UI_SANS_FLEX.value) else -1
+
+            override fun onBadgeSeen() {
+                AppAppearance.markFontSeen(context)
+                notifyChanged()
             }
         }.apply {
             key = "settings_app_font"
@@ -597,7 +606,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             isPersistent = false
             setTitle(R.string.settings_app_font)
             setDialogTitle(R.string.settings_app_font)
-            entries = arrayOf(getString(R.string.settings_app_font_default), getString(R.string.widget_font_one_ui_flex),
+            entries = arrayOf(getString(R.string.widget_font_one_ui), getString(R.string.widget_font_one_ui_flex),
                 getString(R.string.widget_font_google), getString(R.string.widget_font_system))
             entryValues = AppAppearance.Font.entries.map { it.value }.toTypedArray()
             value = AppAppearance.font(context).value

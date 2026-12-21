@@ -46,7 +46,8 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             openCategory(SettingsPage.ACCOUNTS)
         })
         screen.addPreference(InsetPreferenceCategory(context))
-        screen.addPreference(destination("appearance", R.string.widget_appearance_section, R.drawable.settings_icon_appearance) {
+        screen.addPreference(destination("appearance", R.string.widget_appearance_section, R.drawable.settings_icon_appearance,
+            badge = com.tjg.twidget.ui.AppAppearance.showFontBadge(context)) {
             openCategory(SettingsPage.APPEARANCE)
         })
         screen.addPreference(destination("widgets", R.string.settings_widgets, R.drawable.settings_icon_widgets) {

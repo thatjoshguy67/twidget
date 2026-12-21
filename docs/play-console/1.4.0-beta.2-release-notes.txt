@@ -1,6 +1,6 @@
 <en-GB>
 Twidget 1.4 Beta 2
-• Likes are purple in Engagement Mix. Even a single repost gets a visible segment.
+• New installs use One UI Sans Flex. Updates keep your current font.
 • Adjust haptic feedback when moving cards. Pin a widget to one profile or let it follow your main account.
 • Your Brief keeps your place as it refreshes.
 • Tweet Reviews show which AI provider wrote them and distinguish missing counts from zero.
@@ -10,7 +10,7 @@ Twidget 1.4 Beta 2
 
 <de-DE>
 Twidget 1.4 Beta 2
-• Likes sind im Interaktionsmix lila. Auch ein einzelner Repost ist sichtbar.
+• Neuinstallationen nutzen One UI Sans Flex. Bei Updates bleibt deine Schrift.
 • Passe die Haptik beim Verschieben von Karten an. Widgets können ein festes Profil anzeigen oder deinem Hauptkonto folgen.
 • Beim Aktualisieren behältst du deine Leseposition im Briefing.
 • Tweet-Reviews nennen den KI-Anbieter und unterscheiden fehlende Werte von null.
@@ -20,7 +20,7 @@ Twidget 1.4 Beta 2
 
 <fr-FR>
 Twidget 1.4 bêta 2
-• Les J’aime passent au violet. Même un seul repost a sa place sur le graphique.
+• One UI Sans Flex par défaut à l’installation. La mise à jour garde votre police.
 • Règle les vibrations quand tu déplaces les cartes. Un widget peut afficher un profil fixe ou suivre ton compte principal.
 • Ton Brief garde ta position à chaque actualisation.
 • L’analyse du tweet indique le fournisseur d’IA et distingue les données manquantes des zéros.
@@ -30,7 +30,7 @@ Twidget 1.4 bêta 2
 
 <es-ES>
 Twidget 1.4 beta 2
-• Los Me gusta son morados. Hasta un solo repost se ve en el gráfico.
+• Las instalaciones nuevas usan One UI Sans Flex. Al actualizar conservas tu fuente.
 • Ajusta la vibración al mover tarjetas. Elige un perfil fijo para el widget o haz que siga tu cuenta principal.
 • Tu Resumen conserva tu posición al actualizarse.
 • El análisis del tuit indica qué proveedor de IA lo generó y distingue los datos ausentes de los ceros.
@@ -40,7 +40,7 @@ Twidget 1.4 beta 2
 
 <ca>
 Twidget 1.4 beta 2
-• Els M’agrada són liles. Fins i tot un sol repost es veu al gràfic.
+• One UI Sans Flex per a noves instal·lacions. Si actualitzes, mantens la lletra.
 • Ajusta la vibració en moure les targetes. Tria un perfil fix per al giny o fes que segueixi el compte principal.
 • El teu resum manté la posició de lectura quan s’actualitza.
 • L’anàlisi del tuit indica el proveïdor d’IA i distingeix les dades absents dels zeros.
@@ -50,7 +50,7 @@ Twidget 1.4 beta 2
 
 <nl-NL>
 Twidget 1.4 bèta 2
-• Likes zijn paars. Zelfs één repost is zichtbaar in de grafiek.
+• One UI Sans Flex bij nieuwe installaties. Updates behouden je lettertype.
 • Pas de trillingen aan bij het verplaatsen van kaarten. Kies een vast profiel voor je widget of laat de widget je hoofdaccount volgen.
 • Jouw Overzicht onthoudt bij het verversen waar je was.
 • Tweetanalyses tonen de AI-aanbieder en onderscheiden ontbrekende cijfers van nul.
@@ -60,7 +60,7 @@ Twidget 1.4 bèta 2
 
 <vi>
 Twidget 1.4 Beta 2
-• Lượt thích có màu tím. Chỉ một lượt đăng lại cũng có phần riêng trên biểu đồ.
+• Bản cài mới dùng One UI Sans Flex. Khi cập nhật, phông chữ hiện tại được giữ nguyên.
 • Điều chỉnh độ rung khi di chuyển thẻ. Chọn một hồ sơ cố định cho tiện ích hoặc để tiện ích theo tài khoản chính.
 • Tóm tắt của bạn giữ vị trí đọc khi làm mới.
 • Đánh giá tweet cho biết nhà cung cấp AI và phân biệt số liệu bị thiếu với giá trị 0.

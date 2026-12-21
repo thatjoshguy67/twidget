@@ -13,8 +13,20 @@ import androidx.preference.ListPreference
 import androidx.preference.PreferenceViewHolder
 import com.tjg.twidget.R
 
+internal fun TextView.showUpdateDot(visible: Boolean) {
+    val size = (7 * resources.displayMetrics.density).toInt()
+    val dot = if (visible) android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.OVAL
+        setColor(context.getColor(R.color.notice_badge_orange))
+        setBounds(0, 0, size, size)
+    } else null
+    compoundDrawablePadding = size
+    setCompoundDrawablesRelative(null, null, dot, null)
+}
+
 /** Compact selectors and action menus share the widget editor's dropdown style. */
-internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIndex: Int = -1, onSelected: (Int) -> Unit): ListPopupWindow? {
+internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIndex: Int = -1,
+    badgeIndex: Int = -1, onDismissed: () -> Unit = {}, onSelected: (Int) -> Unit): ListPopupWindow? {
     if (!anchor.isAttachedToWindow || labels.isEmpty()) return null
     val context = anchor.context
     val density = context.resources.displayMetrics.density
@@ -26,6 +38,7 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
             super.getView(position, convertView, parent).apply {
                 val selected = position == selectedIndex
                 findViewById<TextView>(R.id.dropdown_label).apply {
+                    showUpdateDot(position == badgeIndex)
                     setTextColor(if (selected) accent else normal)
                     typeface = Typeface.create("sec", if (selected) Typeface.BOLD else Typeface.NORMAL)
                 }
@@ -42,7 +55,7 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
     val popup = ListPopupWindow(context).apply {
         setAdapter(adapter)
         anchorView = anchor
-        width = maxOf(dp(220), labels.maxOf { paint.measureText(it).toInt() } + dp(72))
+        width = maxOf(dp(220), labels.maxOf { paint.measureText(it).toInt() } + dp(if (badgeIndex >= 0) 86 else 72))
             .coerceAtMost((anchor.rootView.width - dp(32)).coerceAtLeast(dp(120)))
         height = ListPopupWindow.WRAP_CONTENT
         isModal = true
@@ -54,7 +67,7 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
         override fun onViewDetachedFromWindow(view: View) { popup.dismiss() }
     }
     anchor.addOnAttachStateChangeListener(detachListener)
-    popup.setOnDismissListener { anchor.removeOnAttachStateChangeListener(detachListener) }
+    popup.setOnDismissListener { anchor.removeOnAttachStateChangeListener(detachListener); onDismissed() }
     popup.setOnItemClickListener { _, _, position, _ ->
         popup.dismiss()
         onSelected(position)
@@ -66,6 +79,9 @@ internal fun showSettingsDropdown(anchor: View, labels: List<String>, selectedIn
 }
 
 internal open class SettingsListPreference(context: Context) : ListPreference(context) {
+    protected open fun badgeIndex(): Int = -1
+    protected open fun onBadgeSeen() = Unit
+
     private var anchor: View? = null
     private var popup: ListPopupWindow? = null
 
@@ -82,7 +98,10 @@ internal open class SettingsListPreference(context: Context) : ListPreference(co
         val values = entryValues ?: return
         if (labels.size != values.size) return
         popup?.dismiss()
-        popup = showSettingsDropdown(row, labels, findIndexOfValue(value)) { index ->
+        val badge = badgeIndex()
+        popup = showSettingsDropdown(row, labels, findIndexOfValue(value), badge, {
+            if (badge >= 0) onBadgeSeen()
+        }) { index ->
             val next = values[index].toString()
             if (callChangeListener(next)) value = next
         }

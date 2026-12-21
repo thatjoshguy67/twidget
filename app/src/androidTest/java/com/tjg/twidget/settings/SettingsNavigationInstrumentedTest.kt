@@ -616,6 +616,57 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test fun flexRolloutPreservesImplicitAndExplicitFontsAndDismissal() {
+        assertEquals(AppAppearance.Font.ONE_UI_SANS_FLEX, AppAppearance.initialFont(null, false))
+        preferences.edit().remove("one_ui_sans_flex_new").remove("app_font_family").commit()
+        onMain { AppAppearance.apply(context) }
+        assertEquals(AppAppearance.Font.DEFAULT, AppAppearance.font(context))
+        assertTrue(AppAppearance.showFontBadge(context))
+        for (font in AppAppearance.Font.entries) {
+            AppAppearance.setFont(context, font)
+            preferences.edit().remove("one_ui_sans_flex_new").commit()
+            onMain { AppAppearance.apply(context) }
+            assertEquals(font, AppAppearance.font(context))
+            assertTrue(AppAppearance.showFontBadge(context))
+            AppAppearance.markFontSeen(context)
+            onMain { AppAppearance.apply(context) }
+            assertFalse(AppAppearance.showFontBadge(context))
+        }
+    }
+
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    @Test fun fontPickerShowsFlexDotOnceWithoutRequiringAChange() {
+        preferences.edit().putBoolean("one_ui_sans_flex_new", true).commit()
+        AppAppearance.setFont(context, AppAppearance.Font.SYSTEM)
+        val activity = launch(SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE))
+        val screen = fragment(activity)
+        onMain { screen.scrollToPreference("settings_app_font") }
+        instrumentation.waitForIdleSync()
+        fun title() = screen.listView.findViewHolderForAdapterPosition(5)!!.itemView
+            .findViewById<android.widget.TextView>(android.R.id.title)
+        onMain {
+            assertNotNull(title().compoundDrawablesRelative[2])
+            screen.findPreference<ListPreference>("settings_app_font")!!.performClick()
+        }
+        instrumentation.waitForIdleSync()
+        onMain {
+            val list = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                .firstNotNullOf { it.findViewById<android.widget.ListView>(android.R.id.list) ?:
+                    it.findViewById<android.view.View>(R.id.dropdown_label)?.parent?.parent as? android.widget.ListView }
+            assertEquals(4, list.childCount)
+            for (index in 0 until list.childCount) {
+                val label = list.getChildAt(index).findViewById<android.widget.TextView>(R.id.dropdown_label)
+                assertEquals(label.text.toString() == context.getString(R.string.widget_font_one_ui_flex),
+                    label.compoundDrawablesRelative[2] != null)
+            }
+            list.performItemClick(list.getChildAt(3), 3, 3L)
+        }
+        instrumentation.waitForIdleSync()
+        onMain { assertNull(title().compoundDrawablesRelative[2]) }
+        assertFalse(AppAppearance.showFontBadge(context))
+        assertEquals(AppAppearance.Font.SYSTEM, AppAppearance.font(context))
+    }
+
     @Test fun appFontSelectionPersistsAndKeepsWidgetFontsIndependent() {
         val widgets = TwidgetStore.widgetSettings(context)
         AppAppearance.setFont(context, AppAppearance.Font.DEFAULT)
@@ -626,7 +677,7 @@ class SettingsNavigationInstrumentedTest {
                 AppAppearance.Font.DEFAULT).forEach { font ->
                 scenario.onActivity { activity ->
                     val preference = fragment(activity).findPreference<ListPreference>("settings_app_font")!!
-                    assertEquals(listOf(context.getString(R.string.settings_app_font_default),
+                    assertEquals(listOf(context.getString(R.string.widget_font_one_ui),
                         context.getString(R.string.widget_font_one_ui_flex),
                         context.getString(R.string.widget_font_google), context.getString(R.string.widget_font_system)),
                         preference.entries.map { it.toString() })

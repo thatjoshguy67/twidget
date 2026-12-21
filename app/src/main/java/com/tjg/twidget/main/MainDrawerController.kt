@@ -58,6 +58,7 @@ internal class MainDrawerController(
     private val drawerAccountItemIds = mutableMapOf<Int, String>()
     private val drawerAvatarItemIds = mutableSetOf<Int>()
     private val downloadingDrawerAvatarUrls = mutableSetOf<String>()
+    private var settingsButton: ImageView? = null
     private var showingEditNavigation = false
     private var lastHeader: List<Any?>? = null
     private var lastRenderedTitle: String? = null
@@ -168,7 +169,7 @@ internal class MainDrawerController(
         hamburger.visibility = View.VISIBLE
         hamburger.contentDescription = activity.getString(OneUiDesignR.string.oui_des_navigation_drawer)
         hamburger.setOnClickListener { setDrawerOpen(!isDrawerOpen) }
-        panel.findViewById<ImageView>(OneUiDesignR.id.oui_des_drawer_header_button).apply {
+        settingsButton = panel.findViewById<ImageView>(OneUiDesignR.id.oui_des_drawer_header_button).apply {
             setImageResource(OneUiIconR.drawable.ic_oui_settings_outline)
             contentDescription = activity.getString(R.string.settings)
             setOnClickListener {
@@ -301,7 +302,14 @@ internal class MainDrawerController(
 
     private fun applyNavigationBadge(layout: ToolbarLayout, drawerClosed: Boolean) {
         lastDrawerClosedState = drawerClosed
-        layout.setNavigationButtonBadge(if (TwidgetStore.updateAvailable(activity)) Badge.DOT else Badge.NONE)
+        val fontNew = com.tjg.twidget.ui.AppAppearance.showFontBadge(activity)
+        layout.setNavigationButtonBadge(if (fontNew || TwidgetStore.updateAvailable(activity)) Badge.DOT else Badge.NONE)
+        settingsButton?.let { button ->
+            val icon = AppCompatResources.getDrawable(activity, OneUiIconR.drawable.ic_oui_settings_outline) ?: return@let
+            button.setImageDrawable(if (fontNew) com.tjg.twidget.notices.NoticeBadgeDrawable(
+                icon, activity.getColor(R.color.notice_badge_orange), activity.resources.displayMetrics.density,
+            ) else icon)
+        }
         layout.post { applyDrawerButtonAppearance(layout) }
     }
 

@@ -79,8 +79,30 @@ object AppAppearance {
         AppCompatDelegate.setDefaultNightMode(mode)
     }
 
+    private const val FLEX_NEW = "one_ui_sans_flex_new"
+
+    fun showFontBadge(context: Context) =
+        context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).getBoolean(FLEX_NEW, false)
+
+    fun markFontSeen(context: Context) {
+        context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(FLEX_NEW, false).apply()
+    }
+
+    internal fun initialFont(saved: String?, existingInstall: Boolean): Font =
+        Font.entries.firstOrNull { it.value == saved }
+            ?: if (existingInstall || saved != null) Font.DEFAULT else Font.ONE_UI_SANS_FLEX
+
     fun apply(context: Context) {
-        if (!context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).contains(LOGO_KEY))
+        val prefs = context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains(FLEX_NEW)) {
+            // Earlier versions always initialized the logo, even without an explicit font.
+            val existing = prefs.contains(LOGO_KEY) || prefs.contains(FONT_KEY) ||
+                context.packageManager.getPackageInfo(context.packageName, 0).run { firstInstallTime < lastUpdateTime }
+            val initial = initialFont(prefs.getString(FONT_KEY, null), existing)
+            prefs.edit().putString(FONT_KEY, initial.value).putBoolean(FLEX_NEW, existing).apply()
+        }
+        if (!prefs.contains(LOGO_KEY))
             setLogo(context, logo(context))
         AppCompatDelegate.setDefaultNightMode(mode(context))
     }

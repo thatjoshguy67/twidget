@@ -90,6 +90,16 @@ class TopFollowersBridgeCacheTest {
         assertNull(newHighRankingFollower(previous, atFiftyOne))
     }
 
+    @Test fun missingIdsAndRenamesDoNotRepeatLeaderAlerts() {
+        val leader = follower("leader", 500).copy(id = "123")
+        val legacy = leader.copy(id = "", username = "@Leader")
+        val others = listOf(follower("other", 100))
+        assertNull(newHighRankingFollower(others + legacy, listOf(leader)))
+        assertNull(newHighRankingFollower(others + leader, listOf(legacy)))
+        assertNull(newHighRankingFollower(others + leader, listOf(leader.copy(username = "renamed"))))
+        assertEquals(1, newHighRankingFollower(others + leader, listOf(leader.copy(id = "456")))?.rank)
+    }
+
     private fun follower(username: String, followers: Long) = TopFollower(
         id = username,
         username = username,

@@ -82,8 +82,7 @@ internal object TopFollowersBridgeSync {
         forceArchiveRefresh: Boolean = false,
     ): TopFollowersState? {
         val previousState = TopFollowersStore.read(context, username)
-        val previousFollowers = TopFollowersArchiveStore.readAll(context, username)
-            .ifEmpty { previousState.top }
+        val previousFollowers = previousState.top + TopFollowersArchiveStore.readAll(context, username)
         val latest = TopFollowersBridgeCache.fetch(
             context,
             username,
@@ -144,12 +143,23 @@ internal fun newHighRankingFollower(
     maxRank: Int = 50,
 ): NewHighRankingFollower? {
     if (previous.isEmpty() || current.isEmpty() || maxRank <= 0) return null
-    val previousIdentities = previous.map(::topFollowerIdentity).toSet()
+    // Legacy snapshots can lack IDs. Only fall back to handles if either side lacks an ID.
+    val ids = mutableSetOf<String>()
+    val handles = mutableSetOf<String>()
+    val handlesWithoutId = mutableSetOf<String>()
+    for (user in previous) {
+        val handle = user.normalizedHandle()
+        handles.add(handle)
+        if (user.id.isBlank()) handlesWithoutId.add(handle) else ids.add(user.id)
+    }
     return TopFollowersBrowserPolicy.apply(current)
         .take(maxRank)
-        .firstOrNull { topFollowerIdentity(it.follower) !in previousIdentities }
+        .firstOrNull { (_, user) ->
+            val handle = user.normalizedHandle()
+            if (user.id.isBlank()) handle !in handles
+            else user.id !in ids && handle !in handlesWithoutId
+        }
         ?.let { NewHighRankingFollower(it.follower, it.rank) }
 }
 
-private fun topFollowerIdentity(follower: TopFollower): String =
-    follower.id.ifBlank { follower.username.trim().trimStart('@') }.lowercase(Locale.US)
+private fun TopFollower.normalizedHandle(): String = username.trim().trimStart('@').lowercase(Locale.US)

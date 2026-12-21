@@ -202,12 +202,15 @@ class WidgetThemeRemoteViewsInstrumentedTest {
 
     @Test fun briefStripWrapsLongHeadlineBesideIcon() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val headline = "Momentum is building"
-        val snapshot = com.tjg.twidget.brief.BriefSnapshot("test", 0, 0, 0, 0, 7782, 0, 0, 0, 0,
-            listOf(com.tjg.twidget.brief.BriefCard("fixture", com.tjg.twidget.brief.BriefCardType.STREAK, headline, "Keep it up", 0)),
+        val headline = "More followers than last month"
+        val snapshot = com.tjg.twidget.brief.BriefSnapshot("test", 1, 0, 0, 0, 7782, 0, 0, 0, 0,
+            listOf(com.tjg.twidget.brief.BriefCard("fixture", com.tjg.twidget.brief.BriefCardType.STREAK, headline, "Keep it up", 0, narrativeGenerated = true)),
             headline = headline, subheading = "Keep it up", shortDescription = "Keep it up",
+            providerUsed = com.tjg.twidget.brief.BriefProviderUsed.LOCAL, summaryGenerated = true,
             language = com.tjg.twidget.brief.BriefStrings.from(context).languageTag, topFollowerRanks = emptyMap())
-        for (font in listOf(TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_SYSTEM)) {
+        assertEquals(headline, com.tjg.twidget.brief.BriefStore.presentation(context, "test", snapshot)?.title)
+        for (font in listOf(TwidgetStore.FONT_GOOGLE_SANS_FLEX, TwidgetStore.FONT_ONE_UI_SANS_FLEX,
+            TwidgetStore.FONT_ONE_UI_SANS, TwidgetStore.FONT_SYSTEM)) {
             val density = context.resources.displayMetrics.density
             val widthDp = if (font == TwidgetStore.FONT_GOOGLE_SANS_FLEX) 352 else 280
             val bitmap = BriefWidgetArtworkRenderer.render(context, (widthDp * density).toInt(), (76 * density).toInt(),

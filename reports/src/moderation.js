@@ -23,7 +23,9 @@ export function pause(db, reason) {
 
 // Keep admission and publication budgets independent. A delayed approval or
 // retry cannot cause an unlimited burst of new issues after an outage.
-export function admit(db, report, installation, ip, hasPublisher) {
+export function admit(db, report, installation, ip, hasPublisher, reportEnvironment) {
+  // Only the server's private staging environment gets extra room for repeated tests.
+  const installationLimit = reportEnvironment === "staging" ? 10 : 3;
   const reason = classify(report);
   const bytes = report.files.reduce((n, f) => n + f.bytes.length, 0);
   const key = hash([report.area, report.title, report.body].join("\n").normalize("NFKC").toLowerCase().replace(/\s+/g, " "));
@@ -34,7 +36,7 @@ export function admit(db, report, installation, ip, hasPublisher) {
     const duplicate = !reason && !bytes && db.get(duplicateKey(report));
     if (duplicate) return { reference: duplicate };
     if (db.get("admitted:" + report.id)) return { retry: true };
-    if (db.used("install:" + installation, day) >= 3 || db.used("ip:" + ip, hour) >= 5)
+    if (db.used("install:" + installation, day) >= installationLimit || db.used("ip:" + ip, hour) >= 5)
       return { error: 429 };
     if (db.used("intake", hour) >= 10 || db.used("intake", day) >= 50 ||
         db.used("files", day) + bytes > dailyBytes)

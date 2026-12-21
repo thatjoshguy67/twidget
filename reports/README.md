@@ -146,8 +146,9 @@ and current revocations. Review pinned roots on rotation. Single-use upload
 grants expire in two minutes. The installation key resets on reinstall. The
 shared debug signer cannot prove who built an APK.
 
-Rolling limits apply to new reports. Each installation gets three per day,
-each IPv4 address or IPv6 /64 gets five per hour, and the service allows ten
+Rolling limits apply to new reports. Each installation gets three per 24 hours
+in production and ten in private staging. In both environments each IPv4
+address or IPv6 /64 gets five per hour, and the service allows ten
 per hour and fifty per day. Attachments share 80 MiB per day. Five new reports
 in a minute pause publishing until an operator resumes it. Challenge, proof and
 upload attempts each have a separate twelve-per-hour network limit.

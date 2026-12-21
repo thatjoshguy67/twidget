@@ -137,7 +137,7 @@ export function mountProblemReports(app, config) {
     let report;
     try { report = await parseReport(req, installation, reportEnvironment); }
     catch { return res.status(400).json({ error: "invalid_report" }); }
-    const decision = admit(db, report, installation, network(req), Boolean(createIssue));
+    const decision = admit(db, report, installation, network(req), Boolean(createIssue), reportEnvironment);
     if (decision.alert) alert(decision.alert);
     if (decision.error) return res.sendStatus(decision.error);
     if (decision.reference) return res.status(201).json({ reference: decision.reference });

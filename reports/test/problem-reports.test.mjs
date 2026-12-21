@@ -377,6 +377,32 @@ test("a new nonce does not duplicate an identical submission or consume the inst
   assert.equal(app.issues.length, 3);
 });
 
+test("staging allows ten reports per installation in a rolling day and still limits the network to five per hour", async t => {
+  const app = await setup(t, { environment: "staging" });
+  let now = app.db.now();
+  const start = now;
+  app.db.now = () => now;
+  async function submit(body, expected) {
+    const data = form();
+    data.set("body", body);
+    assert.equal((await app.post(data)).status, expected);
+  }
+  for (let i = 0; i < 10; i++) {
+    if (i === 5) {
+      await submit("network limit", 429);
+      now = start + 3600;
+    }
+    await submit("test " + i, 201);
+    now += 61;
+  }
+  now = start + 86400 - 1;
+  await submit("daily limit", 429);
+  now++;
+  await submit("slot reopened", 201);
+  await submit("only one slot reopened", 429);
+  assert.equal(app.issues.length, 11);
+});
+
 test("a changed installation key or signature cannot obtain an authorization", async t => {
   const app = await setup(t);
   const { proof } = await app.prepare(form());

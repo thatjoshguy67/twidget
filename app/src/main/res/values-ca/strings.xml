@@ -409,6 +409,8 @@
     <string name="debug_menu_already_unlocked">El menú de depuració ja està desbloquejat</string>
     <string name="debug_menu_countdown">%1$d tocs més per desbloquejar el menú de depuració</string>
     <string name="hide_debug_menu">Ocultar menú de depuració</string>
+    <string name="debug_force_badges">Mostra sempre les insígnies</string>
+    <string name="debug_force_badges_summary">Mantén visibles els punts de notificació per a proves i captures de pantalla</string>
     <string name="debug_palette_category">Paleta de l\'app</string>
     <string name="debug_palette_mode">Font de la paleta</string>
     <string name="debug_palette_system">Paleta del sistema</string>

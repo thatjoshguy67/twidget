@@ -79,6 +79,12 @@ class SettingsDebugPreferenceFragment : InsetPreferenceFragment() {
                 true
             }
         })
+        screen.addPreference(SwitchPreferenceCompat(context).apply {
+            key = TwidgetStore.KEY_FORCE_BADGES
+            setTitle(R.string.debug_force_badges)
+            setSummary(R.string.debug_force_badges_summary)
+            isChecked = TwidgetStore.forceShowBadges(context)
+        })
         screen.addPreference(Preference(context).apply {
             key = "debug_bridge_log"
             title = getString(R.string.bridge_log)

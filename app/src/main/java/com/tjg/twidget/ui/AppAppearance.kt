@@ -82,9 +82,11 @@ object AppAppearance {
     private const val FLEX_NEW = "one_ui_sans_flex_new"
 
     fun showFontBadge(context: Context) =
-        context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).getBoolean(FLEX_NEW, false)
+        TwidgetStore.forceShowBadges(context) ||
+            context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).getBoolean(FLEX_NEW, false)
 
     fun markFontSeen(context: Context) {
+        if (TwidgetStore.forceShowBadges(context)) return
         context.getSharedPreferences(TwidgetStore.PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(FLEX_NEW, false).apply()
     }

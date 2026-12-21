@@ -63,6 +63,7 @@ object ReleaseNoticesStore {
     }
 
     fun markCurrentAsSeen(context: Context) {
+        if (com.tjg.twidget.data.TwidgetStore.forceShowBadges(context)) return
         val latestTag = cached(context).notices.firstOrNull()?.tag ?: return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_LAST_SEEN_TAG, latestTag)

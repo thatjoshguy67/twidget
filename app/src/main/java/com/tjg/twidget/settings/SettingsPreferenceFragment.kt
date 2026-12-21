@@ -73,7 +73,7 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             open(ReportCategoriesActivity::class.java)
         })
         screen.addPreference(destination("about_twidget", R.string.about_twidget, R.drawable.settings_icon_about,
-            badge = TwidgetStore.updateAvailable(context)) {
+            badge = TwidgetStore.forceShowBadges(context) || TwidgetStore.updateAvailable(context)) {
             open(AboutActivity::class.java)
         })
         if (TwidgetStore.debugMenuUnlocked(context)) {

@@ -123,7 +123,7 @@ class BriefContentSettingsPreferenceFragment : InsetPreferenceFragment() {
         setOnPreferenceClickListener {
             if (category == BriefContentCategory.TWEET_REVIEWS) {
                 BriefSettingsStore.markReviewsSettingsSeen(requireContext())
-                title = getString(titleRes)
+                if (!TwidgetStore.forceShowBadges(requireContext())) title = getString(titleRes)
             }
             onOpen()
             true
@@ -152,7 +152,8 @@ class BriefContentSettingsPreferenceFragment : InsetPreferenceFragment() {
         preference.layoutResource = androidx.preference.R.layout.sesl_preference_switch_screen
         preference.key = "brief_content_${category.storageId}"
         preference.title = getString(titleRes)
-        if (category == BriefContentCategory.TWEET_REVIEWS && !BriefSettingsStore.reviewsSettingsSeen(context)) {
+        if (category == BriefContentCategory.TWEET_REVIEWS &&
+            (TwidgetStore.forceShowBadges(context) || !BriefSettingsStore.reviewsSettingsSeen(context))) {
             preference.title = SpannableString("${getString(titleRes)} •").apply {
                 val start = length - 1
                 setSpan(ForegroundColorSpan(context.getColor(R.color.notice_badge_orange)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -167,7 +168,7 @@ class BriefContentSettingsPreferenceFragment : InsetPreferenceFragment() {
         preference.setOnPreferenceChangeListener { _, newValue ->
             if (category == BriefContentCategory.TWEET_REVIEWS) {
                 BriefSettingsStore.markReviewsSettingsSeen(context)
-                preference.title = getString(titleRes)
+                if (!TwidgetStore.forceShowBadges(context)) preference.title = getString(titleRes)
             }
             BriefSettingsStore.setContentEnabled(context, category, newValue as Boolean)
             true

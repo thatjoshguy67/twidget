@@ -3,6 +3,7 @@ package com.tjg.twidget.brief
 import android.content.Context
 import com.tjg.twidget.R
 import com.tjg.twidget.data.SecureCredentialStore
+import com.tjg.twidget.data.TwidgetStore
 
 object BriefSettingsStore {
     private const val PREFS = "twidget_brief_settings"
@@ -16,7 +17,9 @@ object BriefSettingsStore {
     private const val KEY_REFRESH_ON_HOME = "refresh_on_home"
 
     fun reviewsSettingsSeen(context: Context): Boolean = prefs(context).getBoolean(KEY_REVIEWS_SETTINGS_SEEN, false)
-    fun markReviewsSettingsSeen(context: Context) { prefs(context).edit().putBoolean(KEY_REVIEWS_SETTINGS_SEEN, true).apply() }
+    fun markReviewsSettingsSeen(context: Context) {
+        if (!TwidgetStore.forceShowBadges(context)) prefs(context).edit().putBoolean(KEY_REVIEWS_SETTINGS_SEEN, true).apply()
+    }
 
     fun enabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
@@ -42,11 +45,12 @@ object BriefSettingsStore {
         prefs(context).getBoolean(KEY_SETTINGS_VIEWED, false)
 
     fun markSettingsViewed(context: Context) {
+        if (TwidgetStore.forceShowBadges(context)) return
         prefs(context).edit().putBoolean(KEY_SETTINGS_VIEWED, true).apply()
     }
 
     fun showSettingsBadge(context: Context): Boolean =
-        !onboardingComplete(context) || !settingsViewed(context)
+        TwidgetStore.forceShowBadges(context) || !onboardingComplete(context) || !settingsViewed(context)
 
     fun provider(context: Context): BriefProviderMode =
         BriefProviderMode.fromStorageId(prefs(context).getString(KEY_PROVIDER, null))

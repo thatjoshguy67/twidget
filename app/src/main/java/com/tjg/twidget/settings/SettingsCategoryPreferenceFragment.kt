@@ -587,7 +587,15 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(object : SettingsListPreference(context) {
             override fun onBindViewHolder(holder: PreferenceViewHolder) {
                 super.onBindViewHolder(holder)
-                holder.findViewById(R.id.settings_font_tip_button)?.setOnClickListener(::showFontTip)
+                holder.findViewById(R.id.settings_font_tip_button)?.let { button ->
+                    // The 48 dp button already includes its own inset around the icon.
+                    val end = resources.getDimensionPixelSize(R.dimen.settings_content_inset) - button.paddingEnd
+                    holder.itemView.apply { setPaddingRelative(paddingStart, paddingTop, end.coerceAtLeast(0), paddingBottom) }
+                    holder.findViewById(android.R.id.widget_frame)?.apply {
+                        setPaddingRelative(paddingStart, paddingTop, 0, paddingBottom)
+                    }
+                    button.setOnClickListener(::showFontTip)
+                }
             }
 
             override fun badgeIndex() = if (AppAppearance.showFontBadge(context))
@@ -595,7 +603,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
 
             override fun onBadgeSeen() {
                 AppAppearance.markFontSeen(context)
-                setDotVisibility(false)
+                setDotVisibility(AppAppearance.showFontBadge(context))
             }
         }.apply {
             key = "settings_app_font"

@@ -179,6 +179,7 @@ object TwidgetStore {
     private const val KEY_HISTORY_MIGRATION_VERSION = "history_migration_version"
     private const val KEY_DEBUG_MENU = "debug_menu_unlocked"
     private const val KEY_USE_STAGING_BRIDGE = "debug_use_staging_bridge"
+    const val KEY_FORCE_BADGES = "debug_force_badges"
     private const val KEY_FAKE_UPDATE = "debug_fake_update"
     private const val KEY_SPOOFED_APP_VERSION = "debug_spoofed_app_version"
     private const val KEY_SPOOFED_APP_VERSION_ENABLED = "debug_spoofed_app_version_enabled"
@@ -331,6 +332,9 @@ object TwidgetStore {
             (url.scheme.equals("http", true) && url.host.lowercase(Locale.US) in setOf("localhost", "127.0.0.1"))
     }
 
+    fun forceShowBadges(context: Context): Boolean =
+        debugMenuUnlocked(context) && prefs(context).getBoolean(KEY_FORCE_BADGES, false)
+
     fun debugMenuUnlocked(context: Context): Boolean =
         prefs(context).getBoolean(KEY_DEBUG_MENU, false)
 
@@ -342,6 +346,7 @@ object TwidgetStore {
             // A faked update must not leave a phantom badge behind once the
             // debug menu (its only off switch) is hidden.
             if (!unlocked) {
+                remove(KEY_FORCE_BADGES)
                 remove(KEY_FAKE_UPDATE)
                 remove(KEY_SPOOFED_APP_VERSION)
                 remove(KEY_SPOOFED_APP_VERSION_ENABLED)

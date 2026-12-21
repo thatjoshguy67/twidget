@@ -408,6 +408,8 @@
     <string name="debug_menu_already_unlocked">El menú de depuración ya está desbloqueado</string>
     <string name="debug_menu_countdown">%1$d toques más para desbloquear el menú de depuración</string>
     <string name="hide_debug_menu">Ocultar menú de depuración</string>
+    <string name="debug_force_badges">Mostrar siempre las insignias</string>
+    <string name="debug_force_badges_summary">Mantén visibles los puntos de notificación para pruebas y capturas de pantalla</string>
     <string name="debug_palette_category">Paleta de la app</string>
     <string name="debug_palette_mode">Fuente de la paleta</string>
     <string name="debug_palette_system">Paleta del sistema</string>

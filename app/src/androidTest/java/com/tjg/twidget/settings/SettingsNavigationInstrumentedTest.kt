@@ -616,6 +616,68 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test fun forceBadgesIsReversibleAndIndependentOfUpdateEligibility() {
+        TwidgetStore.setDebugMenuUnlocked(context, true)
+        preferences.edit().remove(TwidgetStore.KEY_FORCE_BADGES).putBoolean("one_ui_sans_flex_new", false).commit()
+        val update = TwidgetStore.updateAvailable(context)
+        val activity = launch(Intent(context, SettingsDebugActivity::class.java))
+        onMain {
+            val toggle = fragment(activity).findPreference<androidx.preference.SwitchPreferenceCompat>(
+                TwidgetStore.KEY_FORCE_BADGES)!!
+            assertFalse(toggle.isChecked)
+            toggle.performClick()
+            assertTrue(TwidgetStore.forceShowBadges(context))
+            assertTrue(AppAppearance.showFontBadge(context))
+            assertTrue(BriefSettingsStore.showSettingsBadge(context))
+            assertEquals(update, TwidgetStore.updateAvailable(context))
+            AppAppearance.markFontSeen(context)
+            assertTrue(AppAppearance.showFontBadge(context))
+            toggle.performClick()
+            assertFalse(AppAppearance.showFontBadge(context))
+            preferences.edit().putBoolean("one_ui_sans_flex_new", true).apply()
+            toggle.performClick()
+            AppAppearance.markFontSeen(context)
+            TwidgetStore.setDebugMenuUnlocked(context, false)
+            assertFalse(TwidgetStore.forceShowBadges(context))
+            assertTrue(AppAppearance.showFontBadge(context))
+            assertFalse(preferences.contains(TwidgetStore.KEY_FORCE_BADGES))
+        }
+    }
+
+    @android.annotation.SuppressLint("RestrictedApi")
+    @Test fun samFontsHintAlignsWithLogoInBothDirections() {
+        val activity = launch(SettingsCategoryActivity.intent(context, SettingsPage.APPEARANCE))
+        onMain {
+            val screen = fragment(activity)
+            val font = screen.findPreference<ListPreference>("settings_app_font")!!
+            // Exercise the Samsung-only widget on stock Android too.
+            font.widgetLayoutResource = R.layout.preference_font_tip
+            val adapter = screen.listView.adapter as androidx.preference.PreferenceGroupAdapter
+            val position = adapter.getPreferenceAdapterPosition(font)
+            val holder = adapter.onCreateViewHolder(screen.listView, adapter.getItemViewType(position))
+            font.onBindViewHolder(holder)
+            val button = holder.itemView.findViewById<android.view.View>(R.id.settings_font_tip_button)
+            val logo = screen.findPreference<LayoutPreference>("settings_app_logo")!!.getView() as dev.oneuiproject.oneui.widget.CardItemView
+            val density = activity.resources.displayMetrics.density
+            fun center(row: android.view.View, icon: android.view.View, direction: Int): Int {
+                row.layoutDirection = direction
+                row.measure(android.view.View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), android.view.View.MeasureSpec.EXACTLY), 0)
+                row.layout(0, 0, row.measuredWidth, row.measuredHeight)
+                val rect = android.graphics.Rect()
+                icon.getDrawingRect(rect)
+                (row as android.view.ViewGroup).offsetDescendantRectToMyCoords(icon, rect)
+                return rect.centerX()
+            }
+            for (direction in listOf(android.view.View.LAYOUT_DIRECTION_LTR, android.view.View.LAYOUT_DIRECTION_RTL)) {
+                val target = center(logo, logo.getEndImageView(), direction)
+                val actual = center(holder.itemView, button, direction)
+                assertEquals("hint center in direction $direction", target.toDouble(), actual.toDouble(), density * 1.5)
+                assertTrue(button.width >= 48 * density - 1 && button.height >= 48 * density - 1)
+                assertTrue(button.hasOnClickListeners())
+            }
+        }
+    }
+
     @Test fun flexRolloutPreservesImplicitAndExplicitFontsAndDismissal() {
         assertEquals(AppAppearance.Font.ONE_UI_SANS_FLEX, AppAppearance.initialFont(null, false))
         preferences.edit().remove("one_ui_sans_flex_new").remove("app_font_family").commit()

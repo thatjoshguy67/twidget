@@ -493,6 +493,8 @@
     <string name="debug_menu_already_unlocked">Menu gỡ lỗi đã được mở khóa rồi</string>
     <string name="debug_menu_countdown">Nhấn thêm %1$d lần nữa để mở khóa menu gỡ lỗi</string>
     <string name="hide_debug_menu">Ẩn menu gỡ lỗi</string>
+    <string name="debug_force_badges">Luôn hiển thị huy hiệu</string>
+    <string name="debug_force_badges_summary">Giữ các chấm thông báo hiển thị để kiểm thử và chụp ảnh màn hình</string>
     <string name="debug_palette_category">Bảng màu ứng dụng</string>
     <string name="debug_palette_mode">Nguồn bảng màu</string>
     <string name="debug_palette_system">Bảng màu hệ thống</string>

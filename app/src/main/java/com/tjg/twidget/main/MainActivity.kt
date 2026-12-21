@@ -402,7 +402,7 @@ class MainActivity : EdgeToEdgeActivity() {
 
     private fun updateNoticesMenuIcon(menu: Menu) {
         val item = menu.findItem(R.id.menu_notices) ?: return
-        val unseen = ReleaseNoticesStore.hasUnseen(this)
+        val unseen = TwidgetStore.forceShowBadges(this) || ReleaseNoticesStore.hasUnseen(this)
         if (item === preparedNoticesItem && unseen == preparedNoticesUnseen && item.icon != null) return
         val base = AppCompatResources.getDrawable(this, OneUiIconR.drawable.ic_oui_notice_outline) ?: return
         item.icon = if (unseen) {

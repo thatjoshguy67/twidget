@@ -414,6 +414,8 @@
     <string name="debug_menu_already_unlocked">Debugmenu is al ontgrendeld</string>
     <string name="debug_menu_countdown">Nog %1$d keer tikken om het debugmenu te ontgrendelen</string>
     <string name="hide_debug_menu">Debugmenu verbergen</string>
+    <string name="debug_force_badges">Badges altijd tonen</string>
+    <string name="debug_force_badges_summary">Houd meldingsstippen zichtbaar voor tests en schermafbeeldingen</string>
     <string name="debug_palette_category">App-palet</string>
     <string name="debug_palette_mode">Paletbron</string>
     <string name="debug_palette_system">Systeempalet</string>

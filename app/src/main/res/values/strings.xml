@@ -444,6 +444,8 @@
     <string name="debug_menu_already_unlocked">Debug menu is already unlocked</string>
     <string name="debug_menu_countdown">%1$d more taps to unlock the debug menu</string>
     <string name="hide_debug_menu">Hide debug menu</string>
+    <string name="debug_force_badges">Force show badges</string>
+    <string name="debug_force_badges_summary">Keep notification dots visible for testing and screenshots</string>
     <string name="debug_palette_category">App palette</string>
     <string name="debug_palette_mode">Palette source</string>
     <string name="debug_palette_system">System palette</string>

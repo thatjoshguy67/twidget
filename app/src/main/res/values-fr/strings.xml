@@ -413,6 +413,8 @@
     <string name="debug_menu_already_unlocked">Le menu de débogage est déjà déverrouillé</string>
     <string name="debug_menu_countdown">Encore %1$d appui(s) pour déverrouiller le menu de débogage</string>
     <string name="hide_debug_menu">Masquer le menu de débogage</string>
+    <string name="debug_force_badges">Toujours afficher les badges</string>
+    <string name="debug_force_badges_summary">Garder les points de notification visibles pour les tests et les captures d’écran</string>
     <string name="debug_palette_category">Palette de l\'application</string>
     <string name="debug_palette_mode">Source de la palette</string>
     <string name="debug_palette_system">Palette système</string>

@@ -82,7 +82,7 @@ internal object TopFollowersBridgeSync {
         forceArchiveRefresh: Boolean = false,
     ): TopFollowersState? {
         val previousState = TopFollowersStore.read(context, username)
-        val previousFollowers = previousState.top + TopFollowersArchiveStore.readAll(context, username)
+        val previousArchive = if (notifyChanges && previousState.complete) TopFollowersArchiveStore.readAll(context, username) else emptyList()
         val latest = TopFollowersBridgeCache.fetch(
             context,
             username,
@@ -109,16 +109,7 @@ internal object TopFollowersBridgeSync {
                 .putExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME, username),
         )
 
-        if (notifyChanges && previousState.complete && !TwidgetAppVisibility.isVisible()) {
-            newHighRankingFollower(previousFollowers, completed.top)?.let { ranked ->
-                TopFollowersNotificationHelper.showNewHighRankingFollower(
-                    context,
-                    username,
-                    ranked.follower,
-                    ranked.rank,
-                )
-            }
-        }
+        if (notifyChanges) notifyNewFollower(context, username, previousState, previousArchive, completed)
         if (BriefSettingsStore.enabled(context) && username.equals(
                 TwidgetStore.settings(context).username,
                 ignoreCase = true,
@@ -129,6 +120,20 @@ internal object TopFollowersBridgeSync {
         }
         TwidgetWidget.updateAll(context)
         return completed
+    }
+
+    internal fun notifyNewFollower(
+        context: Context,
+        username: String,
+        previous: TopFollowersState,
+        previousArchive: List<TopFollower>,
+        completed: TopFollowersState,
+    ): Boolean {
+        if (!previous.complete || !completed.complete || completed.completedAt <= previous.completedAt ||
+            TwidgetAppVisibility.isVisible()) return false
+        // A partial archive must not make an already ranked follower look new.
+        val ranked = newHighRankingFollower(previous.top + previousArchive, completed.top) ?: return false
+        return TopFollowersNotificationHelper.showNewHighRankingFollower(context, username, ranked.follower, ranked.rank)
     }
 }
 

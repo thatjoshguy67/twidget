@@ -29,6 +29,42 @@ class TopFollowersBridgeOnlyInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
+    @Test fun backgroundScansOnlyNotifyForANewLeader() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        assumeTrue(manager.areNotificationsEnabled())
+        val username = "rank_test_" + System.nanoTime()
+        val title = context.getString(R.string.top_followers_new_high_ranking_title, username)
+        fun notification() = manager.activeNotifications.firstOrNull {
+            it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() == title
+        }
+        val leader = TopFollower("1", "leader", "Leader", 2000, false, "")
+        val other = TopFollower("2", "other", "Other", 500, false, "")
+        val newcomer = TopFollower("3", "new_leader", "New leader", 5000, false, "")
+        val previous = TopFollowersState(top = listOf(leader, other), complete = true, completedAt = 1L)
+        val same = previous.copy(completedAt = 2L, top = listOf(leader.copy(id = ""), other))
+        val changed = previous.copy(completedAt = 3L, top = listOf(newcomer, leader, other))
+        fun notify(old: TopFollowersState, next: TopFollowersState) =
+            TopFollowersBridgeSync.notifyNewFollower(context, username, old, listOf(other), next)
+        try {
+            assertFalse(notify(previous, previous.copy(completedAt = 2L)))
+            assertFalse(notify(previous, same))
+            assertFalse(notify(previous, changed.copy(completedAt = 1L)))
+            assertNull(notification())
+            assertTrue(notify(same, changed))
+            val deadline = android.os.SystemClock.elapsedRealtime() + 3000
+            while (notification() == null && android.os.SystemClock.elapsedRealtime() < deadline) {
+                android.os.SystemClock.sleep(50)
+            }
+            val posted = requireNotNull(notification())
+            assertEquals(context.getString(R.string.top_followers_new_high_ranking_detail, newcomer.username, 1),
+                posted.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString())
+            assertFalse(notify(changed, changed.copy(completedAt = 4L)))
+            assertEquals(posted.postTime, notification()?.postTime)
+        } finally {
+            notification()?.let { manager.cancel(it.id) }
+        }
+    }
+
     @Test fun manifestHasNoForegroundService() {
         val info = context.packageManager.getPackageInfo(context.packageName,
             PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES)

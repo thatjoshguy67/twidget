@@ -6,30 +6,32 @@ All notable changes to Twidget are documented here.
 
 ## [1.4.0-beta.2]
 
-Beta 2 makes your stats easier to read, introduces a brand-new font, and sprinkles improvements across the app.
+Beta 2 brings One UI Sans Flex to Twidget, adds interactive charts and makes it easier to report a problem right from the app.
 
 ### One UI Sans Flex
 
-Say hello to the new main font for Twidget. **One UI Sans Flex** is a more adaptive, more dynamic font that still feels familiar.
+Say hello to **One UI Sans Flex**. It adjusts the width of letters and numbers to fit your cards, so even big counts stay readable.
 
 New installs use One UI Sans Flex by default. Updating keeps your current font. Follow the orange dots to **Settings → Appearance → App font** to try One UI Sans Flex.
 
-One UI Sans Flex will continue to improve as time goes on, so please do report any issues you find with the new font.
+We’re still fine-tuning the font. If you spot any awkward spacing or clipped text, please send us a screenshot.
 
 ### Dashboard and charts
 
-- Tweaked stat colours to make more sense.
+- Likes are now purple in **Engagement mix**, and even a single repost gets a visible segment.
 - The **Followers** card now shows the past week as a blue line with a soft gradient underneath. Tap or slide across the chart to see your follower count for each day.
 - Add the new **Unfollows** card in Edit Mode to see daily losses. Tap or slide across the bars to check the figures. Estimates show the dates they cover, and striped gaps mark days with no data.
 - Expanded stat cards now show a small trend line beside the main figure. Tap or slide along the line to check individual values.
 - You can now resize **Following**, **Posts** and **Profile likes** in Edit Mode. They stay wide until you shrink them, and Twidget remembers your choice for each account.
 - New labels distinguish replies you sent from replies you received. The likes per post card also shows how many posts went into the average.
 - Fixed cards jumping when you switched layouts mid-animation and the card drawer getting in the way of editing.
-- Posting streaks now count original posts separately from replies. If part of the dashboard fails to refresh, Twidget tells you which section needs another try.
+- Posting streaks now count original posts separately from replies. The expanded **Posting streak** card and Your Brief both show your personal best and the past seven days. A green tick means you posted, a grey cross means you didn’t, and an empty ring means activity data is unavailable.
+- If part of the dashboard fails to refresh, Twidget tells you which section needs another try.
+- Fixed repeated **Top followers** alerts when the same person stayed at #1 across scans.
 
 ### Haptics and widgets
 
-- Beta 2 lays a new foundation for haptics in Twidget. Keep your eyes peeled, as this will improve in the future. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics).
+- Twidget now uses different haptic feedback as you pick up, move and drop dashboard cards. Thanks to @evowizz for his [research into MSDL haptics on Android](https://evowizz.dev/blog/android-haptics).
 - The new **Haptics intensity** slider in **Settings → Appearance** has four levels. **System** is the default. Slide down to **Minimal** or **Off**, or up to **Expressive**.
 - **Expressive** adds longer, more playful haptics. You’ll feel taps speed up as you hold a dashboard card and a little bounce when you drop it, for example.
 - Widget settings show only the selected account. Tap it to choose **Follow main account** or pin the widget to a specific profile, including your current main one.
@@ -38,6 +40,7 @@ One UI Sans Flex will continue to improve as time goes on, so please do report a
 
 ### Your Brief and Tweet Reviews
 
+- Updated the backgrounds in Your Brief and let more of the colour show through the cards. Your Brief also keeps your place when it refreshes.
 - Cleaned up animations and restored natural spacing in Tweet Review excerpts.
 - AI settings explain when Your Brief runs on your device. Saved Tweet Reviews show which cloud provider wrote them, even after you switch providers.
 - Reviews distinguish missing counts from zero. If the quote count is missing, you’ll still see likes, replies and reposts without a misleading total.
@@ -53,7 +56,9 @@ One UI Sans Flex will continue to improve as time goes on, so please do report a
 
 ### Report a problem
 
-You can now report a problem from Settings or directly from an error message. Review your report, attach a screenshot or video, and choose whether to include app logs before sending. After a crash, you can review the details the next time you open Twidget.
+Open **Settings → Report a problem** or start a report directly from an error message. After a crash, you can review the details the next time you open Twidget.
+
+You can attach a screenshot or video and choose whether to include app logs. Reports may appear on public GitHub issues, so check for personal information before sending. [Learn how reports are handled](https://tjg.gg/blog/twidget-privacy-policy#reporting-a-problem).
 
 ### Languages and other improvements
 

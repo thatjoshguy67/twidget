@@ -55,7 +55,7 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
         if (android.os.Build.VERSION.SDK_INT >= 33) runCatching {
             SamsungNowNudgeRenderer(resources,
                 resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
-                cornerRadius = 28f * resources.displayMetrics.density, bottomWeighted = true, raisedSplash = true)
+                dots = true, cornerRadius = 28f * resources.displayMetrics.density, bottomWeighted = true, raisedSplash = true)
         }.getOrNull() else null
     }
 
@@ -183,6 +183,7 @@ class BriefDashboardCardLayout @JvmOverloads constructor(context: Context, attrs
             val effect = materialRenderer
             if (android.os.Build.VERSION.SDK_INT >= 33 && effect != null && canvas.isHardwareAccelerated) {
                 effect.draw(canvas, width, height, 255, null)
+                if (isShown && windowVisibility == View.VISIBLE) postInvalidateDelayed(33L)
             } else {
                 val pair = getDitheredGlowBitmaps(context,
                     resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)

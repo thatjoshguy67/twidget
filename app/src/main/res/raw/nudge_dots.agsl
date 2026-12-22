@@ -1,0 +1,67 @@
+uniform float2 size;
+uniform float density, time, cornerRadius;
+uniform half4 tint;
+// Google EnergyEffects ValueGradient, specialized for HoneyBoard's Google Nudge chip.
+// A scalar lattice hash drives both radius and the analytical displacement gradient.
+float lattice(float2 p) {
+    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+half3 valueGradient(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 u = f*f*(3. - 2.*f);
+    float2 du = 6.*f*(1. - f);
+    float a = lattice(i);
+    float b = lattice(i + float2(1,0));
+    float c = lattice(i + float2(0,1));
+    float d = lattice(i + 1.);
+    float crossTerm = a - b - c + d;
+    return half3(a + (b-a)*u.x + (c-a)*u.y + crossTerm*u.x*u.y,
+                 du * (float2(b-a,c-a) + crossTerm*u.yx));
+}
+
+float2x2 rotateDots(float angle) {
+    float c = cos(angle), s = sin(angle);
+    return float2x2(c,-s,s,c);
+}
+
+half4 main(float2 pixel) {
+    // Follow the actual card radius, including pills, at a constant inset in dp.
+    float2 center = pixel - .5*size;
+    float2 edge = abs(center) - (.5*size - cornerRadius);
+    float sdf = length(max(edge,0.)) + min(max(edge.x,edge.y),0.) - cornerRadius;
+    if (sdf <= -20.*density) return half4(0.);
+    float x = (pixel.x + time * 10.) * .02;
+    float wave = sin(2.*x) + .12*sin((x+.2)*12.) + .28*sin((x+13.)*2.555);
+    float area = smoothstep(-(15. + 3.*wave)*density, 0., sdf);
+    if (area <= 0.) return half4(0.);
+
+    float pitch = 3.5*density;
+    half2 cell = .70710678118 * half2(center.x-center.y,center.x+center.y) / pitch;
+    half2 offsets[5];
+    offsets[0] = half2(0,0);
+    offsets[1] = half2(1,0);
+    offsets[2] = half2(-1,0);
+    offsets[3] = half2(0,1);
+    offsets[4] = half2(0,-1);
+    half coverage = 0.;
+    for (int j=0; j<5; ++j) {
+        half2 id = floor(cell) + offsets[j];
+        half2 origin = (float2(id) + .5) * pitch;
+        float2 noisePos = rotateDots(3.14159265359*sin(time*.1)) *
+                          (float2(origin) * (.00277*density)) + time*float2(.6,.9);
+        half3 noise = valueGradient(noisePos);
+        half angle = 6.28318530718 * (noise.x + time*.2) * -1.79;
+        half2 shift = rotateDots(angle) * (noise.yz * 2.);
+        shift /= 1. + (abs(shift.x) + abs(shift.y)) / .35;
+        half2 delta = fract(cell) - (.5 + (offsets[j] + shift * 2.));
+        // Keep a visible core even at noise minima on small, low-density chips.
+        float radius = max(.09, mix(-.07*density, .12*density, noise.x));
+        float2 q = abs(delta) - radius;
+        float distanceToBox = length(max(q,0.)) + min(max(q.x,q.y),0.);
+        float blur = max(.1 * density * noise.x, .06);
+        coverage = max(coverage, 1. - smoothstep(-blur,blur,distanceToBox));
+    }
+    return tint * (coverage * area);
+}

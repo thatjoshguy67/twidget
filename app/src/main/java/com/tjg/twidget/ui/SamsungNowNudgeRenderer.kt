@@ -7,6 +7,7 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.RuntimeShader
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import com.tjg.twidget.R
 import kotlin.math.cos
@@ -22,7 +23,7 @@ import kotlin.math.sin
  * Buttons retain the original resting frame of BORDER_TRAVEL (progress = 0).
  */
 @RequiresApi(33)
-internal class SamsungNowNudgeRenderer(resources: Resources, night: Boolean, private val palette: IntArray? = null, private val cornerRadius: Float? = null, bottomWeighted: Boolean = false, private val raisedSplash: Boolean = false) {
+internal class SamsungNowNudgeRenderer(resources: Resources, private val night: Boolean, dots: Boolean = false, private val palette: IntArray? = null, private val cornerRadius: Float? = null, bottomWeighted: Boolean = false, private val raisedSplash: Boolean = false) {
     private val shader = RuntimeShader(resources.openRawResource(R.raw.samsung_now_nudge_presence)
         .bufferedReader().use { it.readText() })
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = this@SamsungNowNudgeRenderer.shader }
@@ -34,7 +35,22 @@ internal class SamsungNowNudgeRenderer(resources: Resources, night: Boolean, pri
     private var height = 0
     private val density = resources.displayMetrics.density
 
+    private val dotShader = if (dots) RuntimeShader(resources.openRawResource(R.raw.nudge_dots)
+        .bufferedReader().use { it.readText() }) else null
+    private val dotPaint = dotShader?.let { Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = it } }
+    private val startTime = SystemClock.uptimeMillis()
+
+    private fun setDotTint(colour: Int) {
+        val tint = if (night) Color.WHITE else colour
+        val alpha = if (night) .2f else .5f
+        val scale = alpha / 255f
+        dotShader?.setFloatUniform("tint", Color.red(tint) * scale, Color.green(tint) * scale,
+            Color.blue(tint) * scale, alpha)
+    }
+
     init {
+        dotShader?.setFloatUniform("density", density)
+        setDotTint(palette?.get(1) ?: resources.getColor(R.color.brief_insight_normal_center, null))
         shader.setFloatUniform("uCornerSplash", 0f)
         shader.setFloatUniform("uSplashHeight", if (raisedSplash) .64f else .78f)
         shader.setFloatUniform("uBottomWeight", if (bottomWeighted) 1f else 0f)
@@ -103,6 +119,7 @@ internal class SamsungNowNudgeRenderer(resources: Resources, night: Boolean, pri
     }
 
     fun setPalette(palette: IntArray) {
+        setDotTint(palette[1])
         val colours = FloatArray(80)
         NUDGE_BRUSHES.forEachIndexed { index, brush ->
             val baseColour = palette[when (brush.colour) {
@@ -129,14 +146,16 @@ internal class SamsungNowNudgeRenderer(resources: Resources, night: Boolean, pri
     }
 
     fun draw(canvas: Canvas, width: Int, height: Int, alpha: Int, filter: ColorFilter?) {
+        val radius = (cornerRadius ?: (minOf(width, height) / 2f)).coerceAtMost(minOf(width, height) / 2f)
         if (width != this.width || height != this.height) {
             this.width = width
             this.height = height
             bounds.set(0f, 0f, width.toFloat(), height.toFloat())
             shader.setFloatUniform("uResolution", DESIGN_WIDTH * density / width, DESIGN_HEIGHT * density / height)
             shader.setFloatUniform("uOriginalResolution", width.toFloat(), height.toFloat())
+            dotShader?.setFloatUniform("size", width.toFloat(), height.toFloat())
+            dotShader?.setFloatUniform("cornerRadius", radius)
         }
-        val radius = (cornerRadius ?: (minOf(width, height) / 2f)).coerceAtMost(minOf(width, height) / 2f)
         val layer = canvas.saveLayerAlpha(bounds, alpha)
         background.colorFilter = filter
         // Keyboard's two sibling views both carry suggested_replies_button_bg.
@@ -145,6 +164,11 @@ internal class SamsungNowNudgeRenderer(resources: Resources, night: Boolean, pri
             canvas.drawRoundRect(bounds, radius, radius, background)
             fill.colorFilter = filter
             canvas.drawRoundRect(bounds, radius, radius, fill)
+            if (dotShader != null && dotPaint != null) {
+                dotShader.setFloatUniform("time", (SystemClock.uptimeMillis() - startTime) / 1000f)
+                dotPaint.colorFilter = filter
+                canvas.drawRoundRect(bounds, radius, radius, dotPaint)
+            }
         }
         canvas.restoreToCount(layer)
     }

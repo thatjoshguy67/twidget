@@ -20,9 +20,11 @@ internal class StreakMaterialDrawable(context: Context, colour: Int, private val
         val primary = Color.HSVToColor(hsv)
         hsv[0] = (hsv[0] + if (isRed) 354f else 18f) % 360f
         val secondary = Color.HSVToColor(hsv)
-        SamsungNowNudgeRenderer(context.resources, night,
-            intArrayOf(primary, ColorUtils.blendARGB(primary, secondary, .5f), secondary), radius, bottomWeighted = true)
+        SamsungNowNudgeRenderer(context.resources, night, dots = true, palette =
+            intArrayOf(primary, ColorUtils.blendARGB(primary, secondary, .5f), secondary), cornerRadius = radius, bottomWeighted = true)
     }.getOrNull() else null
+
+    private val nextFrame = Runnable { invalidateSelf() }
 
     override fun draw(canvas: Canvas) {
         if (bounds.isEmpty) return
@@ -31,6 +33,10 @@ internal class StreakMaterialDrawable(context: Context, colour: Int, private val
         val effect = renderer
         if (Build.VERSION.SDK_INT >= 33 && effect != null && canvas.isHardwareAccelerated) {
             effect.draw(canvas, bounds.width(), bounds.height(), paint.alpha, paint.colorFilter)
+            if (isVisible) {
+                unscheduleSelf(nextFrame)
+                scheduleSelf(nextFrame, android.os.SystemClock.uptimeMillis() + 33L)
+            }
         } else {
             canvas.drawRoundRect(RectF(0f, 0f, bounds.width().toFloat(), bounds.height().toFloat()), radius, radius, paint)
         }

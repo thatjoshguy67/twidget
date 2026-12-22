@@ -17,7 +17,7 @@ import org.xmlpull.v1.XmlPullParser
 
 /** Drawable adapter for Samsung's filled Now Nudge effect, shared by both button sizes. */
 @androidx.annotation.Keep
-class DashboardReviewInfillDrawable : Drawable() {
+open class DashboardReviewInfillDrawable(private val dots: Boolean = false) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private var renderer: SamsungNowNudgeRenderer? = null
 
@@ -26,10 +26,12 @@ class DashboardReviewInfillDrawable : Drawable() {
         paint.color = resources.getColor(R.color.oneui_card_bg, theme)
         if (Build.VERSION.SDK_INT >= 33) {
             val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            renderer = runCatching { SamsungNowNudgeRenderer(resources, night) }
+            renderer = runCatching { SamsungNowNudgeRenderer(resources, night, dots = dots) }
                 .onFailure { Log.e("SamsungNowNudge", "Could not initialise Samsung's button renderer", it) }.getOrNull()
         }
     }
+
+    private val nextFrame = Runnable { invalidateSelf() }
 
     override fun draw(canvas: Canvas) {
         if (bounds.isEmpty) return
@@ -38,6 +40,10 @@ class DashboardReviewInfillDrawable : Drawable() {
             val save = canvas.save()
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             effect.draw(canvas, bounds.width(), bounds.height(), paint.alpha, paint.colorFilter)
+            if (dots && canvas.isHardwareAccelerated && isVisible) {
+                unscheduleSelf(nextFrame)
+                scheduleSelf(nextFrame, android.os.SystemClock.uptimeMillis() + 33L)
+            }
             canvas.restoreToCount(save)
         } else {
             // RuntimeShader is unavailable before Android 13: use the ordinary pill, not a fake effect.
@@ -57,3 +63,6 @@ class DashboardReviewInfillDrawable : Drawable() {
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
+
+@androidx.annotation.Keep
+class DottedReviewInfillDrawable : DashboardReviewInfillDrawable(dots = true)

@@ -18,6 +18,7 @@ internal object OnboardingProfileLookup {
         savedId: String,
         fetch: (String, String) -> ProfileStats = FxTwitterClient::fetchProfile,
         readProfile: (String) -> String = ::publicProfile,
+        sharedProfile: ((String) -> ProfileStats?)? = null,
     ): ProfileStats {
         val username = OnboardingHandleInput.normalize(handle)
         require(OnboardingHandleInput.isValid(username))
@@ -26,7 +27,27 @@ internal object OnboardingProfileLookup {
         } catch (error: HttpTransport.HttpException) {
             // FxTwitter sometimes returns 404 even for active accounts, including lookups by ID.
             if (error.code != 404) throw error
-            checkNotNull(parseProfile(readProfile(username), username)) { "X account could not be verified." }
+            val html = readProfile(username)
+            parseProfile(html, username) ?: run {
+                // A successful X response may be just the JavaScript shell. Never
+                // retry past a conflicting owner or an incomplete owner record.
+                check(!profileHandle.containsMatchIn(html) && !html.contains(profileRecord)) {
+                    "X account could not be verified."
+                }
+                // Retry once by handle, even if the initial request used a saved ID.
+                // The final identity check still pins the result to that ID.
+                val recovered = try {
+                    fetch(username, "")
+                } catch (retry: HttpTransport.HttpException) {
+                    if (retry.code != 404) throw retry
+                    checkNotNull(sharedProfile?.invoke(username)) { "X account could not be verified." }
+                }
+                check(numericId.matches(recovered.userId) &&
+                    recovered.followersKnown && recovered.followingKnown && recovered.postsKnown &&
+                    recovered.followersCount >= 0 && recovered.followingsCount >= 0 && recovered.statusesCount >= 0
+                ) { "Incomplete profile." }
+                recovered
+            }
         }
         check(OnboardingHandleInput.sameAccount(profile.userName, username) &&
             (savedId.isEmpty() || savedId == profile.userId)) { "X account identity changed." }

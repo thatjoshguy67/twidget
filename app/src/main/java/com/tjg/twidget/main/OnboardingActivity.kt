@@ -43,6 +43,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.providers.RettiwtClient
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.followers.TopFollowersBridgeCache
 import com.tjg.twidget.followers.TopFollowersStore
@@ -652,7 +653,11 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             }
         }) {
             val result = runCatching {
-                OnboardingProfileLookup.resolve(username, TwidgetStore.currentStats(this, username).userId)
+                OnboardingProfileLookup.resolve(
+                    username,
+                    TwidgetStore.currentStats(this, username).userId,
+                    sharedProfile = { handle -> RettiwtClient.onboardingProfile(TwidgetStore.settings(this), handle) },
+                )
             }
             postUiIfCurrent(generation) {
                 isStarting = false

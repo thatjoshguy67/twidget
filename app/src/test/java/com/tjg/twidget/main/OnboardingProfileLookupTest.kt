@@ -2,6 +2,9 @@ package com.tjg.twidget.main
 
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.data.ProfileStats
+import com.tjg.twidget.data.TwidgetSettings
+import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.providers.RettiwtClient
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -84,5 +87,69 @@ class OnboardingProfileLookupTest {
         }
         assertSame(failure, result.exceptionOrNull())
         assertFalse(onboardingAccountIsMissing(result.exceptionOrNull()))
+    }
+
+    private val shell = "<html><title>X</title><noscript>JavaScript is not available.</noscript></html>"
+
+    @Test fun emptyXPageRetriesOnceByHandleAndKeepsTheSavedIdCheck() {
+        for (id in listOf("", "123", "456")) {
+            val ids = mutableListOf<String>()
+            val result = runCatching {
+                OnboardingProfileLookup.resolve("Example", id, { name, requested ->
+                    assertEquals("example", name)
+                    ids.add(requested)
+                    if (ids.size == 1) throw missing
+                    live
+                }, { shell }, { error("Unexpected bridge request") })
+            }
+            assertEquals(listOf(id, ""), ids)
+            if (id == "456") assertTrue(result.isFailure) else assertSame(live, result.getOrThrow())
+        }
+    }
+
+    @Test fun repeatedFalseNotFoundAcceptsOnlyMatchingCompleteBridgeProfiles() {
+        for (candidate in listOf(live, live.copy(userId = ""), live.copy(userName = "other"),
+            live.copy(userId = "999"), live.copy(postsKnown = false), null)) {
+            var requests = 0
+            val result = runCatching {
+                OnboardingProfileLookup.resolve("example", "123", { _, _ -> requests++; throw missing },
+                    { shell }, { candidate })
+            }
+            assertEquals(2, requests)
+            if (candidate === live) assertSame(live, result.getOrThrow())
+            else assertTrue(result.exceptionOrNull() is IllegalStateException)
+        }
+    }
+
+    @Test fun optOutAndOtherSourcesDoNotCallTheSharedBridge() {
+        val direct = TwidgetSettings("", "", "", "", "", "", false, 15, "",
+            TwidgetStore.DATA_SOURCE_FXTWITTER, false)
+        assertNull(RettiwtClient.onboardingProfile(direct, "example"))
+        assertNull(RettiwtClient.onboardingProfile(direct.copy(shareHistory = true,
+            dataSource = TwidgetStore.DATA_SOURCE_SELF_HOSTED), "example"))
+    }
+
+    @Test fun rejectsStaleBridgeDataAndDropsUnconfirmedHistory() {
+        val body = """{"userId":"123","userName":"example","profileMetadata":{"stale":false},
+            "historyUserId":"123","history":[{"ts":123,"followers":12}]}"""
+        assertNull(RettiwtClient.parseOnboardingProfile(body.replace("false", "true")))
+        val result = requireNotNull(RettiwtClient.parseOnboardingProfile(body))
+        assertEquals("123", result.userId)
+        assertEquals("", result.historyUserId)
+        assertTrue(result.history.isEmpty())
+    }
+
+    @Test fun conflictingWebOwnerAndRateLimitNeverFallThroughToBridge() {
+        for (html in listOf(page.replace("EXAMPLE", "OTHER"), shell)) {
+            var calls = 0
+            val failure = runCatching {
+                OnboardingProfileLookup.resolve("example", "", { _, _ ->
+                    if (++calls == 1) throw missing
+                    throw HttpTransport.HttpException(429, "limited")
+                }, { html }, { live })
+            }.exceptionOrNull()
+            assertTrue(failure is IllegalStateException)
+            assertEquals(if (html == shell) 2 else 1, calls)
+        }
     }
 }

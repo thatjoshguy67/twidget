@@ -200,6 +200,22 @@ object RettiwtClient {
         return official.copy(likeCount = likes.value, likesKnown = likes.known)
     }
 
+    // Only request the public profile. A pending account must not enroll in
+    // shared history, import existing samples or appear in the saved bridge log.
+    internal fun onboardingProfile(settings: TwidgetSettings, username: String): ProfileStats? {
+        if (!settings.shareHistory || settings.dataSource != TwidgetStore.DATA_SOURCE_FXTWITTER) return null
+        val endpoint = TwidgetStore.bridgeEndpoint(settings)
+        val encoded = URLEncoder.encode(username, StandardCharsets.UTF_8.name())
+        val body = read(null, "${endpoint.url}/user/$encoded", endpoint.token)
+        return parseOnboardingProfile(body)
+    }
+
+    internal fun parseOnboardingProfile(body: String): ProfileStats? {
+        val metadata = org.json.JSONObject(body).optJSONObject("profileMetadata") ?: return null
+        if (metadata.optBoolean("stale", true)) return null
+        return parseUser(body).copy(history = emptyList(), historyUserId = "", followerContext = null)
+    }
+
     private fun read(context: Context?, url: String, apiKey: String): String {
         val startedAt = System.currentTimeMillis()
         val headers = buildMap {

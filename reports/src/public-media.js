@@ -1,6 +1,6 @@
 import { day, hash, rateLimit } from "./ledger.js";
 
-// A mapping exists only after an approved production issue has a valid receipt.
+// A mapping exists only after a production issue has a valid receipt.
 // Neither a report ID nor a file index can be used to retrieve a private file.
 export function mountPublicMedia(app, db) {
   app.get("/problem-reports/media/:token", rateLimit(db, "download", 30), (req, res) => {

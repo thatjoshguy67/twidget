@@ -1,7 +1,7 @@
 # Twidget Privacy Policy
 
 **Effective date:** 26 July 2026
-**Last updated:** 21 December 2026
+**Last updated:** 22 December 2026
 
 This Privacy Policy explains how **Twidget** (`com.tjg.twidget`) accesses,
 uses, stores, transmits, and deletes information. Twidget is developed and
@@ -239,8 +239,8 @@ Crash details and the events before the crash are public only if you submit
 the crash report with **Send app logs** checked.
 
 When the confirmation says your **image or video** can be shared publicly,
-the developers review the report before publication. The public GitHub issue
-can include a download link. Anyone with the link can download the original
+Twidget may immediately file a public GitHub issue with a download link
+to your image or video without manual review. Anyone with the link can download the original
 file for up to seven days from submission. Check the screen, audio and file
 metadata for personal information before sending. Log redaction does not apply
 to images, videos or other files.

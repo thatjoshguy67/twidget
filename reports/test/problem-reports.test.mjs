@@ -94,24 +94,21 @@ test("private files stay encrypted in Railway and only the public fields reach t
   assert.deepEqual(db.read(row.id).files.map(f => f.filename), ["media.jpg", "bug-report.txt"]);
 });
 
-test("media links work only after approval and publication, expire from intake and never expose bug files", async t => {
-  const { issues, base, post, db, config } = await setup(t);
+test("opted-in media links work immediately after automatic filing, expire from intake and never expose bug files", async t => {
+  const { issues, base, post, db } = await setup(t);
   const data = form();
   const bytes = Buffer.from("0000ftypmp42video");
   data.set("publicMedia", new Blob([bytes]), "alice.mp4");
   data.set("bug", new Blob(["private diagnostics"]), "personal.txt");
   data.set("publicDiagnostics", JSON.stringify(diagnostics()));
   const receipt = await (await post(data)).json();
-  assert.match(receipt.reference, /^REVIEW-/);
+  assert.equal(receipt.reference, "GH-987");
   assert.deepEqual(await (await post(data)).json(), receipt);
   const row = db.db.prepare("SELECT * FROM review").get();
-  assert.equal(row.reason, "media_review");
+  assert.equal(row.reason, "GH-987");
   const report = db.read(row.id);
   const url = base + "/media/" + report.mediaToken;
-  assert.equal((await fetch(url)).status, 404);
-  assert.equal(issues.length, 0);
-  db.now = () => row.expires - 86400;
-  assert.equal(await publish(report, config), "GH-987");
+  assert.equal(issues.length, 1);
   assert.equal(issues[0].mediaToken, report.mediaToken);
   assert.match(issues[0].diagnostics, /App diagnostics/);
   assert.doesNotMatch(JSON.stringify(issues[0]), /alice|private diagnostics|personal.txt/);
@@ -124,6 +121,30 @@ test("media links work only after approval and publication, expire from intake a
   assert.equal((await fetch(url)).status, 404);
   db.now = () => row.expires;
   assert.equal((await fetch(url)).status, 404);
+});
+
+test("media retries use the original stored token after a definite failure", async t => {
+  const app = await setup(t);
+  const data = form();
+  data.set("publicMedia", new Blob([Buffer.from([255,216,255,1])]));
+  const create = app.config.createIssue;
+  app.config.createIssue = async () => new Response(null, { status: 429 });
+  assert.equal((await app.post(data)).status, 502);
+  app.config.createIssue = create;
+  assert.deepEqual(await (await app.post(data)).json(), { reference: "GH-987" });
+  assert.equal((await fetch(app.base + "/media/" + app.issues[0].mediaToken)).status, 200);
+});
+
+test("media consent does not override text moderation", async t => {
+  const app = await setup(t);
+  const data = form();
+  data.set("body", "contact someone@example.com");
+  data.set("publicMedia", new Blob([Buffer.from([255,216,255,1])]));
+  assert.match((await (await app.post(data)).json()).reference, /^REVIEW-/);
+  const row = app.db.db.prepare("SELECT id,reason FROM review").get();
+  assert.equal(row.reason, "sensitive");
+  assert.equal(app.calls(), 0);
+  assert.equal((await fetch(app.base + "/media/" + app.db.read(row.id).mediaToken)).status, 404);
 });
 
 test("failed or ambiguous publication never exposes media or repeats a GitHub write", async t => {

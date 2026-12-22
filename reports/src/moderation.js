@@ -48,8 +48,7 @@ export function admit(db, report, installation, ip, hasPublisher, reportEnvironm
     if (db.used("intake", 60) >= 5 && !db.get("paused")) pause(db, "volume_spike");
     const paused = db.get("paused");
     const repeated = db.get("similar:" + key);
-    const hold = reason || paused || (!hasPublisher && "private_intake") ||
-      (report.mediaToken && "media_review") || (repeated && "similar");
+    const hold = reason || paused || (!hasPublisher && "private_intake") || (repeated && "similar");
     db.set("similar:" + key, "1", { EX: day });
     if (hold) {
       db.hold(report, hold);

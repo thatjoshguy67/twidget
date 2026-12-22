@@ -168,9 +168,10 @@ section. Debug reports, legacy uploads and manually attached bug reports have
 no public file route.
 
 A release user confirms public sharing by sending the signed `publicMedia`
-part. These reports always enter review. Inspect the text and media privately,
-including audio, visible notifications and metadata. Reject unsafe content.
-Approval creates the GitHub issue with a fixed production bridge download link.
+part. The service files these reports immediately with a production bridge
+download link unless another moderation rule holds them. Existing holds stay
+private until reviewed. Inspect held media, including audio, notifications
+and metadata, before approval. Reject unsafe content.
 The signer receives a random identifier, never file bytes or a caller-supplied
 URL. The bridge streams the original media as a download only after a successful
 issue receipt. The link expires seven days after submission, even for delayed

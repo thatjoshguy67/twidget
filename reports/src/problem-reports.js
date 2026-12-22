@@ -142,6 +142,8 @@ export function mountProblemReports(app, config) {
     if (decision.error) return res.sendStatus(decision.error);
     if (decision.reference) return res.status(201).json({ reference: decision.reference });
     try {
+      // Retries parse a fresh random token. Publish the one stored with the original file.
+      if (decision.retry && report.mediaToken) report = db.read(report.id);
       const reference = await publish(report, config);
       res.status(201).json({ reference });
     } catch {

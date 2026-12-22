@@ -27,7 +27,7 @@ abstract class FoldablePopOverActivity : EdgeToEdgeActivity() {
         isChangingPresentation = true
         window.decorView.post {
             if (isFinishing || isDestroyed) return@post
-            val restartIntent = Intent(intent)
+            val restartIntent = presentationRestartIntent()
             if (popoverSide() == PopOverSide.RIGHT) {
                 startRightSidePopOverActivity(restartIntent)
             } else {
@@ -40,6 +40,8 @@ abstract class FoldablePopOverActivity : EdgeToEdgeActivity() {
     private fun popoverSide(): PopOverSide = runCatching {
         PopOverSide.valueOf(intent.getStringExtra(EXTRA_POPOVER_SIDE) ?: PopOverSide.LEFT.name)
     }.getOrDefault(PopOverSide.LEFT)
+
+    internal open fun presentationRestartIntent(): Intent = Intent(intent)
 
     protected open fun allowsPopOverPresentation(): Boolean = true
 

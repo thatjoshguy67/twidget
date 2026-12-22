@@ -1103,7 +1103,9 @@ internal class MainDashboardBinder(
                     setMargins(-inset, -inset, -inset, -inset)
                 })
             addView(removeCardButton(card), FrameLayout.LayoutParams(activity.dp(28), activity.dp(28), Gravity.TOP or Gravity.END).apply {
-                topMargin = -activity.dp(6); marginEnd = -activity.dp(6)
+                // Keep the entire button inside the card even when the grid clips its edges.
+                topMargin = activity.dp(2)
+                marginEnd = activity.dp(2)
             })
         }
         if (!enabled && hadControls) {

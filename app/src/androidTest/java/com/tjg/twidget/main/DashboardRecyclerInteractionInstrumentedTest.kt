@@ -932,6 +932,26 @@ class DashboardRecyclerInteractionInstrumentedTest {
             assertSettledGrid(activity)
         }
     }
+    @Test fun removeButtonsStayInsideCompactAndWideCards() {
+        for (columns in listOf(2, 4)) withDashboard(columns) { scenario ->
+            scenario.onActivity { activity ->
+                val grid = grid(activity)
+                var checked = 0
+                for (index in 0 until grid.childCount) {
+                    val card = grid.getChildAt(index) as? ViewGroup ?: continue
+                    if (card.tag as? String !in fixture) continue
+                    val button = (0 until card.childCount).map(card::getChildAt)
+                        .filterIsInstance<android.widget.ImageButton>().single()
+                    assertTrue("Remove button clipped on ${card.tag} in $columns columns",
+                        button.width > 0 && button.height > 0 && button.left >= 0 && button.top >= 0 &&
+                            button.right <= card.width && button.bottom <= card.height)
+                    checked++
+                }
+                assertTrue("Expected visible dashboard cards", checked > 0)
+            }
+        }
+    }
+
     @Test fun removeButtonTakesPriorityOverTheResizeGutter() = withDashboard(4) { scenario ->
         scenario.onActivity { activity ->
             val view = grid(activity)

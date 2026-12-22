@@ -23,6 +23,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
+import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -81,7 +82,14 @@ class AboutActivity : FoldablePopOverActivity() {
         setupCreditAvatars()
         setupRefresh()
         setupUpdates()
-        findViewById<AnimatedTitleView>(R.id.about_header_title).apply {
+        val position = savedInstanceState?.getBundle(ABOUT_POSITION) ?: intent.getBundleExtra(ABOUT_POSITION)
+        val title = findViewById<AnimatedTitleView>(R.id.about_header_title)
+        if (position != null) {
+            title.finish()
+            val scroll = findViewById<View>(R.id.about_scroll)
+            findViewById<AppBarLayout>(R.id.about_app_bar).setExpanded(!position.getBoolean(CREDITS_VISIBLE), false)
+            OneShotPreDrawListener.add(scroll) { scroll.scrollTo(0, position.getInt(CREDITS_Y)) }
+        } else title.apply {
             prepare()
             post {
                 if (!isFinishing && !isDestroyed &&
@@ -125,6 +133,25 @@ class AboutActivity : FoldablePopOverActivity() {
         findViewById<View>(R.id.about_legal_disclaimer).setOnClickListener {
             showLegalNotice()
         }
+    }
+
+    // A fold can replace this activity with a fresh launch instead of a recreation.
+    // The collapsing header and the nested credits have independent offsets.
+    private fun aboutPosition(): Bundle {
+        val bar = findViewById<AppBarLayout>(R.id.about_app_bar)
+        val y = findViewById<View>(R.id.about_scroll).scrollY
+        return Bundle().apply {
+            putBoolean(CREDITS_VISIBLE, y > 0 || -bar.top > bar.totalScrollRange / 2)
+            putInt(CREDITS_Y, y)
+        }
+    }
+
+    override fun presentationRestartIntent(): Intent =
+        super.presentationRestartIntent().putExtra(ABOUT_POSITION, aboutPosition())
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle(ABOUT_POSITION, aboutPosition())
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStop() {
@@ -745,6 +772,9 @@ class AboutActivity : FoldablePopOverActivity() {
     }
 
     companion object {
+        private const val ABOUT_POSITION = "about_position"
+        private const val CREDITS_VISIBLE = "credits_visible"
+        private const val CREDITS_Y = "credits_y"
         private const val ABOUT_PREFS = "AboutActivity"
         private const val EXTRA_INSTALL_VERSION = "install_update_version"
 

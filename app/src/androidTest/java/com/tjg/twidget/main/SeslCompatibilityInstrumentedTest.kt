@@ -120,6 +120,35 @@ class SeslCompatibilityInstrumentedTest {
         }
     }
 
+    @Test fun aboutCreditsSurvivePresentationRestartAndRecreation() {
+        lateinit var restart: Intent
+        var offset = 0
+        ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
+            settle()
+            scenario.onActivity {
+                it.findViewById<AppBarLayout>(R.id.about_app_bar).setExpanded(false, false)
+            }
+            settle()
+            scenario.onActivity {
+                val scroll = it.findViewById<NestedScrollView>(R.id.about_scroll)
+                scroll.scrollTo(0, 120)
+                offset = scroll.scrollY
+                restart = it.presentationRestartIntent()
+            }
+        }
+        ActivityScenario.launch<AboutActivity>(restart).use { scenario ->
+            repeat(2) { pass ->
+                if (pass == 1) scenario.recreate()
+                settle()
+                scenario.onActivity {
+                    assertEquals(0f, it.findViewById<View>(R.id.about_header_content).alpha, 0.01f)
+                    assertEquals(1f, it.findViewById<View>(R.id.about_content).alpha, 0.01f)
+                    assertEquals(offset, it.findViewById<View>(R.id.about_scroll).scrollY)
+                }
+            }
+        }
+    }
+
     @Test fun aboutSlowPartialDragDoesNotSnapOnRelease() {
         ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
             // Exercise both direct app-bar dragging and the nested-scroll path

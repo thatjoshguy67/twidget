@@ -78,7 +78,7 @@ internal object BriefReviewViews {
             if (primary && label == R.string.review_view) {
                 backgroundTintList = null
                 androidx.core.view.ViewCompat.setBackgroundTintList(this, null)
-                setBackgroundResource(R.drawable.dotted_report_chip)
+                setBackgroundResource(R.drawable.dashboard_report_chip)
                 reviewIcon(this, dp(context, 18))
                 compoundDrawablePadding = dp(context, 6)
                 setTextColor(context.getColor(R.color.oneui_text_primary))

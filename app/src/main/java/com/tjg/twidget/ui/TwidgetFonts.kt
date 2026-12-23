@@ -61,6 +61,17 @@ object TwidgetFonts {
     private val flexTypefaces = mutableMapOf<FlexAxes, Typeface>()
     private val oneUiAxes = java.util.IdentityHashMap<Typeface, FlexAxes>()
 
+    internal fun prewarmFontBuffer(context: Context) {
+        if (Build.VERSION.SDK_INT < 29) return
+        val resId = R.font.one_ui_sans_flex
+        val alreadyLoaded = synchronized(fontBuffers) { fontBuffers.containsKey(resId) }
+        if (alreadyLoaded) return
+        val loaded = runCatching {
+            android.graphics.fonts.Font.Builder(context.resources, resId).build().buffer
+        }.getOrNull() ?: return
+        synchronized(fontBuffers) { fontBuffers.putIfAbsent(resId, loaded) }
+    }
+
     @android.annotation.SuppressLint("ResourceType") // Raw font stream on API 26–28.
     @Synchronized
     private fun flexTypeface(context: Context, family: String, weight: Int, italic: Boolean, width: Int = 100,
@@ -74,8 +85,10 @@ object TwidgetFonts {
                 val slant = if (italic) android.graphics.fonts.FontStyle.FONT_SLANT_ITALIC
                     else android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT
                 // Share one decompressed font across all the widths tried during card fitting.
-                val buffer = fontBuffers.getOrPut(axes.resource) {
-                    android.graphics.fonts.Font.Builder(context.resources, axes.resource).build().buffer
+                val buffer = synchronized(fontBuffers) {
+                    fontBuffers.getOrPut(axes.resource) {
+                        android.graphics.fonts.Font.Builder(context.resources, axes.resource).build().buffer
+                    }
                 }
                 val face = android.graphics.fonts.Font.Builder(buffer.duplicate())
                     .setFontVariationSettings(variations).setWeight(axes.weight).setSlant(slant).build()

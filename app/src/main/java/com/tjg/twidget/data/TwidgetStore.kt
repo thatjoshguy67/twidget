@@ -1299,14 +1299,31 @@ object TwidgetStore {
             likesKnown = stats.likesKnown,
         )
 
+    private data class CachedSavedHistory(val encoded: String, val dayStart: Long, val samples: List<HistorySample>)
+    private val savedHistoryCache = HashMap<String, CachedSavedHistory>()
+
     private fun savedHistory(context: Context, username: String): List<HistorySample> {
-        val parsed = historyJson(context, username)?.let { encoded ->
-            runCatching {
-                val array = JSONArray(encoded)
-                List(array.length()) { index -> historyFromJson(array.getJSONObject(index)) }
-            }.getOrNull()
-        }.orEmpty()
-        return flattenLegacySeededRamp(mergeByDay(assignTimestamps(parsed.filter { it.dayLabel.isNotBlank() })))
+        val cacheKey = username.trim().trimStart('@').lowercase(Locale.US)
+        val encoded = historyJson(context, username) ?: run {
+            synchronized(savedHistoryCache) { savedHistoryCache.remove(cacheKey) }
+            return emptyList()
+        }
+        val dayStart = startOfDay(System.currentTimeMillis())
+        synchronized(savedHistoryCache) {
+            savedHistoryCache[cacheKey]?.takeIf { it.encoded == encoded && it.dayStart == dayStart }?.samples?.let {
+                return it
+            }
+        }
+        val parsed = runCatching {
+            val array = JSONArray(encoded)
+            List(array.length()) { index -> historyFromJson(array.getJSONObject(index)) }
+        }.getOrNull().orEmpty()
+        val result = flattenLegacySeededRamp(mergeByDay(assignTimestamps(parsed.filter { it.dayLabel.isNotBlank() })))
+        synchronized(savedHistoryCache) {
+            if (savedHistoryCache.size >= 8) savedHistoryCache.clear()
+            savedHistoryCache[cacheKey] = CachedSavedHistory(encoded, dayStart, result)
+        }
+        return result
     }
 
     // One sample per calendar day (the newest wins), oldest first. Daily

@@ -189,12 +189,7 @@ class MainActivity : EdgeToEdgeActivity() {
                             this@MainActivity, 28f * density, blurDp = 8f, offsetDp = 2f,
                             shadowColor = getColor(R.color.dashboard_edit_shadow),
                         )
-                        for (w in intArrayOf(400, 500, 600, 700)) {
-                            com.tjg.twidget.ui.TwidgetFonts.forApp(applicationContext, w)
-                        }
-                        for (width in intArrayOf(100, 110, 116, 124)) {
-                            com.tjg.twidget.ui.TwidgetFonts.cardValueTypeface(applicationContext, width)
-                        }
+                        com.tjg.twidget.ui.TwidgetFonts.prewarmFontBuffer(applicationContext)
                         TwidgetStore.migrateStoredHistories(applicationContext)
                         RefreshWorker.schedule(applicationContext)
                         UpdateCheckWorker.schedule(applicationContext)

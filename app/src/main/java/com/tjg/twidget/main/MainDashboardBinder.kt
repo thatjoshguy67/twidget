@@ -379,7 +379,7 @@ internal class MainDashboardBinder(
             renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }, span, reusableContent)
         card == DashboardCardType.TOP_FOLLOWERS -> createTopFollowersCard(account)
         card in POST_CARD_TYPES -> activity.postAnalyticsBinder.createGridCard(card, account)
-        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory)
+        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory, span)
         card == DashboardCardType.MILESTONE -> createBriefCard(stats, account)
         card == DashboardCardType.DAILY_STREAK -> createStreakCard(stats)
         card == DashboardCardType.FOLLOWER_RATIO || card == DashboardCardType.AUDIENCE_BALANCE ->
@@ -855,57 +855,70 @@ internal class MainDashboardBinder(
         account: String,
         stats: ProfileStats,
         chartHistory: List<HistorySample>,
+        span: Int,
     ): View {
-        val (layoutRes, valueId, deltaId, chartId, value, known, selector) = when (card) {
-            DashboardCardType.FOLLOWING -> ChartBinding(
-                R.layout.metric_card_following,
-                R.id.following_value,
-                R.id.following_delta,
-                R.id.following_chart,
+        val (value, known, selector) = when (card) {
+            DashboardCardType.FOLLOWING -> Triple(
                 if (stats.followingKnown) fullCount(stats.followingsCount) else "—",
-                { it.followingKnown },
-            ) { it.following }
-            DashboardCardType.POSTS -> ChartBinding(
-                R.layout.metric_card_posts,
-                R.id.posts_value,
-                R.id.posts_delta,
-                R.id.posts_chart,
+                { s: HistorySample -> s.followingKnown },
+                { s: HistorySample -> s.following },
+            )
+            DashboardCardType.POSTS -> Triple(
                 if (stats.postsKnown) fullCount(stats.statusesCount) else "—",
-                { it.postsKnown },
-            ) { it.posts }
-            DashboardCardType.LIKES -> ChartBinding(
-                R.layout.metric_card_likes,
-                R.id.likes_value,
-                R.id.likes_delta,
-                R.id.likes_chart,
+                { s: HistorySample -> s.postsKnown },
+                { s: HistorySample -> s.posts },
+            )
+            DashboardCardType.LIKES -> Triple(
                 if (stats.likesKnown) fullCount(stats.likeCount) else "—",
-                { it.likesKnown },
-            ) { it.likes }
+                { s: HistorySample -> s.likesKnown },
+                { s: HistorySample -> s.likes },
+            )
             else -> error("Compact cards do not have chart layouts.")
         }
-        return inflateCard(layoutRes).also { root ->
-            root.findViewById<TextView>(R.id.metric_label).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-            root.findViewById<TextView>(R.id.dashboard_graph_heading).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-            bindMetric(
-                root,
-                card,
-                valueId,
-                deltaId,
-                chartId,
-                value,
-                renderSnapshot?.todayDeltaOrNull(known, selector),
-                chartHistory,
-                known,
-                selector,
-            )
+        val delta = renderSnapshot?.todayDeltaOrNull(known, selector)
+        return inflateCard(R.layout.metric_card_small_stat).apply {
+            setTag(R.id.dashboard_stat_detail_compact, null)
+            setTag(R.id.dashboard_stat_detail_expanded, null)
+            setTag(R.id.dashboard_stat_expanded, span == 2)
+            val labelView = findViewById<TextView>(R.id.metric_label).apply { setText(card.labelRes) }
+            findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_value).apply {
+                text = value
+                configure(56f, 100, minimumWidth = 85)
+                com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.DASHBOARD_VALUE)
+            }
+            findViewById<TextView>(R.id.stat_detail).apply {
+                text = if (value == "—" || delta == null) "—" else TwidgetStore.signedNumber(delta)
+                setTextColor(activity.getColor(when {
+                    delta == null || delta == 0L -> R.color.oneui_text_secondary
+                    delta < 0 -> R.color.metric_red
+                    else -> R.color.dashboard_count_delta
+                }))
+                visibility = View.VISIBLE
+            }
+            val chart = MetricChartView(activity).apply {
+                compactCardInsets = true
+                seriesColor = activity.getColor(card.trendColor)
+                setData(chartHistory, selector, known)
+                showSideTrend()
+            }
+            findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context).apply {
+                removeAllViews()
+                addView(chart, android.widget.LinearLayout.LayoutParams(-1, -1))
+            }
+            contentDescription = listOfNotNull(
+                labelView.text,
+                if (value == "—") activity.getString(R.string.milestone_unavailable) else value,
+                if (value == "—") null else delta?.let { TwidgetStore.signedNumber(it) }
+                    ?: activity.getString(R.string.comparison_pending),
+            ).joinToString(". ")
             if (METRIC_HISTORY_DRILL_DOWN_ENABLED) {
                 val openHistory = {
                     if (!editModeController.editMode) {
                         activity.startActivity(MetricChartActivity.intent(activity, account, card.id))
                     }
                 }
-                root.setOnClickListener { openHistory() }
-                root.findViewById<MetricChartView>(chartId)?.onChartTapListener = openHistory
+                setOnClickListener { openHistory() }
+                chart.onChartTapListener = openHistory
             }
         }
     }

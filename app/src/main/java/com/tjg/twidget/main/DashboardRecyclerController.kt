@@ -36,58 +36,6 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
     private var footerAdapter: ChromeAdapter? = null
     private val cards = CardAdapter()
     private var contentGeneration = 0
-    private var prewarmScheduled = false
-    private var prewarmIndex = 0
-    private var prewarmGeneration = -1
-    private val prewarmIdle = android.os.MessageQueue.IdleHandler {
-        val view = recycler
-        if (view == null || !view.isAttachedToWindow || isDragging || prewarmGeneration != contentGeneration) {
-            prewarmScheduled = false
-            return@IdleHandler false
-        }
-        while (prewarmIndex < items.size) {
-            val card = items[prewarmIndex++]
-            val type = card.ordinal
-            val alreadyAttached = (0 until view.childCount).any { idx -> view.getChildAt(idx).tag == card.id }
-            if (!alreadyAttached && view.recycledViewPool.getRecycledViewCount(type) == 0) {
-                val holder = cards.createViewHolder(view, type)
-                val spanCount = (view.layoutManager as? GridLayoutManager)?.spanCount ?: 2
-                val availableWidth = (view.width - view.paddingLeft - view.paddingRight).coerceAtLeast(0)
-                val cardSpan = span(card).coerceAtMost(spanCount)
-                val itemWidth = (availableWidth * cardSpan / spanCount - activity.dp(14)).coerceAtLeast(0)
-                val itemHeight = activity.dp(card.preferredHeightDp(activity))
-                if (itemWidth > 0 && itemHeight > 0) {
-                    holder.itemView.measure(
-                        View.MeasureSpec.makeMeasureSpec(itemWidth, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(itemHeight, View.MeasureSpec.EXACTLY),
-                    )
-                    holder.itemView.layout(0, 0, itemWidth, itemHeight)
-                }
-                view.recycledViewPool.putRecycledView(holder)
-                break
-            }
-        }
-        val more = prewarmIndex < items.size
-        if (!more) prewarmScheduled = false
-        more
-    }
-    private fun cancelPrewarm() {
-        if (!prewarmScheduled) return
-        prewarmScheduled = false
-        android.os.Looper.myQueue().removeIdleHandler(prewarmIdle)
-    }
-    private fun schedulePrewarm() {
-        val view = recycler ?: return
-        cancelPrewarm()
-        if (items.isEmpty()) return
-        prewarmIndex = 0
-        prewarmGeneration = contentGeneration
-        view.post {
-            if (recycler !== view || !view.isAttachedToWindow || prewarmScheduled || prewarmGeneration != contentGeneration) return@post
-            prewarmScheduled = true
-            android.os.Looper.myQueue().addIdleHandler(prewarmIdle)
-        }
-    }
     private val landingPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val seslReorderHaptic = hasSeslReorderHaptic()
 
@@ -253,7 +201,6 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
 
     fun attach(view: DashboardRecyclerView, header: View, footer: View) {
         if (recycler === view) return
-        cancelPrewarm()
         recycler?.apply {
             touch.attachToRecyclerView(null)
             adapter = null
@@ -314,7 +261,6 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         if (items.isNotEmpty()) cards.notifyItemRangeChanged(0, items.size, if (profileChanged) PROFILE else if (modeOnly) MODE else DATA)
         headerAdapter?.notifyItemChanged(0)
         footerAdapter?.notifyItemChanged(0)
-        if (!modeOnly) schedulePrewarm()
     }
 
     private fun replace(next: List<DashboardCardType>) {

@@ -25,6 +25,8 @@ internal object DashboardCardDesign {
 
     fun apply(root: View, heightPx: Int, widthPx: Int = root.width) {
         if (heightPx <= 0) return
+        val sizeKey = (heightPx.toLong() shl 32) or (widthPx.toLong() and 0xffffffffL)
+        if (root.getTag(R.id.dashboard_design_applied_size) == sizeKey) return
         val density = root.resources.displayMetrics.density
         val nativeTrend = root.id == R.id.follower_trend_card
         val scale = if (nativeTrend) 1f else heightPx / (214f * density)
@@ -165,5 +167,6 @@ internal object DashboardCardDesign {
             }
         }
         DashboardCardDensity.apply(root, widthPx)
+        root.setTag(R.id.dashboard_design_applied_size, sizeKey)
     }
 }

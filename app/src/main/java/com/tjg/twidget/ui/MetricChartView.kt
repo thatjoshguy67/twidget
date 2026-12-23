@@ -151,6 +151,7 @@ class MetricChartView @JvmOverloads constructor(
         repeat(size) { barHitBounds += RectF() }
         removeCallbacks(hideTooltipRunnable)
         activeIndex = -1
+        updateTooltipLayer(false)
         invalidate()
     }
 
@@ -182,11 +183,15 @@ class MetricChartView @JvmOverloads constructor(
         set(value) { if (field != value) { field = value; invalidate() } }
 
     init {
-        // Paint shadows on custom shapes require software rendering. The view
-        // is small, and this keeps the tooltip visibly elevated in both themes.
-        setLayerType(LAYER_TYPE_SOFTWARE, null)
         isClickable = true
         isFocusable = true
+    }
+
+    private fun updateTooltipLayer(showTooltip: Boolean) {
+        // Paint shadows on custom shapes require software rendering. Keep charts
+        // hardware-accelerated while idle so scrolling does not upload bitmaps.
+        val desired = if (showTooltip) LAYER_TYPE_SOFTWARE else LAYER_TYPE_NONE
+        if (layerType != desired) setLayerType(desired, null)
     }
 
     fun setData(samples: List<HistorySample>, selector: (HistorySample) -> Long, isKnown: (HistorySample) -> Boolean = { true }) {
@@ -563,6 +568,7 @@ class MetricChartView @JvmOverloads constructor(
     private fun selectBar(nextIndex: Int, fromTouch: Boolean = false) {
         if (nextIndex != activeIndex) {
             activeIndex = nextIndex
+            updateTooltipLayer(activeIndex in labels.indices)
             onDaySelected?.invoke(activeIndex)
             if (fromTouch && nextIndex >= 0) TwidgetHaptics.selection(this)
             invalidate()

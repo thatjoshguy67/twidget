@@ -922,6 +922,7 @@ internal class MainDashboardBinder(
                 com.tjg.twidget.ui.SeslSurfaceHighlight.remove(next)
                 wrapper.addView(next, contentIndex, FrameLayout.LayoutParams(-1, -1))
             }
+            next.setTag(R.id.dashboard_design_applied_size, null)
         }
         if (card == DashboardCardType.MILESTONE && refreshContent) settleBriefHeight(wrapper)
         updateCardEditing(wrapper, card)

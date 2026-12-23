@@ -51,6 +51,18 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             val alreadyAttached = (0 until view.childCount).any { idx -> view.getChildAt(idx).tag == card.id }
             if (!alreadyAttached && view.recycledViewPool.getRecycledViewCount(type) == 0) {
                 val holder = cards.createViewHolder(view, type)
+                val spanCount = (view.layoutManager as? GridLayoutManager)?.spanCount ?: 2
+                val availableWidth = (view.width - view.paddingLeft - view.paddingRight).coerceAtLeast(0)
+                val cardSpan = span(card).coerceAtMost(spanCount)
+                val itemWidth = (availableWidth * cardSpan / spanCount - activity.dp(14)).coerceAtLeast(0)
+                val itemHeight = activity.dp(card.preferredHeightDp(activity))
+                if (itemWidth > 0 && itemHeight > 0) {
+                    holder.itemView.measure(
+                        View.MeasureSpec.makeMeasureSpec(itemWidth, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(itemHeight, View.MeasureSpec.EXACTLY),
+                    )
+                    holder.itemView.layout(0, 0, itemWidth, itemHeight)
+                }
                 view.recycledViewPool.putRecycledView(holder)
                 break
             }

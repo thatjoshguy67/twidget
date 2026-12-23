@@ -16,8 +16,16 @@ class CardValueTextView @JvmOverloads constructor(
     private var minimumWidthAxis = 25
     private var designScale = 1f
     private val probe = android.graphics.Paint()
-    var fittedWidth: Int = preferredWidth
-        private set
+    private var fittedWidth: Int = preferredWidth
+    private var lastFitWidth = -1
+    private var lastFitHeight = -1
+    private var lastFitText: String? = null
+    private var lastFitSizeSp = Float.NaN
+    private var lastFitPrefWidth = -1
+    private var lastFitMinWidth = -1
+    private var lastFitScale = Float.NaN
+    private var lastFitFont: AppAppearance.Font? = null
+    private var lastAppliedTextSize = Float.NaN
 
     init {
         TextViewCompat.setAutoSizeTextTypeWithDefaults(this, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
@@ -59,39 +67,56 @@ class CardValueTextView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        fit(measuredWidth - compoundPaddingLeft - compoundPaddingRight,
-            measuredHeight - compoundPaddingTop - compoundPaddingBottom)
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (fit(measuredWidth - compoundPaddingLeft - compoundPaddingRight,
+                measuredHeight - compoundPaddingTop - compoundPaddingBottom)) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
     }
 
-    private fun fit(availableWidth: Int, availableHeight: Int) {
-        if (availableWidth <= 0 || availableHeight <= 0) return
+    private fun fit(availableWidth: Int, availableHeight: Int): Boolean {
+        if (availableWidth <= 0 || availableHeight <= 0) return false
+        val value = text.toString()
+        val font = AppAppearance.font(context)
+        if (lastFitWidth == availableWidth && lastFitHeight == availableHeight &&
+            lastFitText == value && lastFitSizeSp == preferredSizeSp &&
+            lastFitPrefWidth == preferredWidth && lastFitMinWidth == minimumWidthAxis &&
+            lastFitScale == designScale && lastFitFont == font) {
+            return false
+        }
         textScaleX = 1f
         // Probe candidate axes off-view so each measurement only installs the final face and size.
         probe.set(paint)
         probe.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, preferredSizeSp * designScale, resources.displayMetrics)
-        val value = text.toString()
         // Preserve the normal width unless the value crowds the card's edges.
         val widthLimit = availableWidth * 0.95f
         // Width axes are discrete to share cached typefaces and avoid per-frame font allocations.
-        val font = AppAppearance.font(context)
         val style = flexStyle(font)
         fun face(width: Int) = style?.face(context, width) ?: TwidgetFonts.cardValueTypeface(context, width, font)
         var low = if (font == AppAppearance.Font.ONE_UI_SANS_FLEX)
             minimumWidthAxis.coerceAtLeast(TwidgetFonts.oneUiFlexWidths.first) else minimumWidthAxis
-        var high = style?.width ?: preferredWidth
-        var best = low
-        while (low <= high) {
-            val middle = (low + high) / 2
-            probe.typeface = face(middle)
-            if (probe.measureText(value) <= widthLimit) {
-                best = middle
-                low = middle + 1
-            } else high = middle - 1
+        val high = style?.width ?: preferredWidth
+        // Fast path: most values fit at the preferred width without probing intermediate axes.
+        probe.typeface = face(high)
+        val best = if (probe.measureText(value) <= widthLimit) {
+            high
+        } else {
+            var currentLow = low
+            var currentHigh = (high - 1).coerceAtLeast(low)
+            var currentBest = low
+            while (currentLow <= currentHigh) {
+                val middle = (currentLow + currentHigh) / 2
+                probe.typeface = face(middle)
+                if (probe.measureText(value) <= widthLimit) {
+                    currentBest = middle
+                    currentLow = middle + 1
+                } else currentHigh = middle - 1
+            }
+            probe.typeface = face(currentBest)
+            currentBest
         }
         fittedWidth = best
-        probe.typeface = face(best)
-        if (typeface !== probe.typeface) typeface = probe.typeface
+        val faceChanged = typeface !== probe.typeface
+        if (faceChanged) typeface = probe.typeface
         // Extreme values and large accessibility text may exhaust the width axis.
         // Only then reduce height; retain the complete value even for unusually long numbers.
         val bounds = probe.fontMetrics
@@ -99,6 +124,20 @@ class CardValueTextView @JvmOverloads constructor(
         val width = probe.measureText(value)
         val scale = minOf(1f, widthLimit / width.coerceAtLeast(1f),
             availableHeight / height.coerceAtLeast(1f))
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, probe.textSize * scale)
+        val targetSize = probe.textSize * scale
+        val sizeChanged = kotlin.math.abs(targetSize - lastAppliedTextSize) > 0.1f || kotlin.math.abs(textSize - targetSize) > 0.1f
+        if (sizeChanged) {
+            lastAppliedTextSize = targetSize
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, targetSize)
+        }
+        lastFitWidth = availableWidth
+        lastFitHeight = availableHeight
+        lastFitText = value
+        lastFitSizeSp = preferredSizeSp
+        lastFitPrefWidth = preferredWidth
+        lastFitMinWidth = minimumWidthAxis
+        lastFitScale = designScale
+        lastFitFont = font
+        return faceChanged || sizeChanged
     }
 }

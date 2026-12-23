@@ -496,6 +496,20 @@ object TwidgetFonts {
             baseline.measuredByParent = available != null
             if (oneUiFlex && available != null) fitText(view, baseline, available)
         }
+        if (view is androidx.recyclerview.widget.RecyclerView) {
+            if (view.getTag(R.id.app_font_observer) == null) {
+                view.setTag(R.id.app_font_observer, true)
+                view.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {
+                    override fun onChildViewAttachedToWindow(child: View) {
+                        applyTo(child)
+                        SeslSurfaceHighlight.applyAttachedChild(child)
+                    }
+                    override fun onChildViewDetachedFromWindow(child: View) = Unit
+                })
+                for (index in 0 until view.childCount) applyTo(view.getChildAt(index), font)
+            }
+            return
+        }
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) applyTo(view.getChildAt(index), font)
         }

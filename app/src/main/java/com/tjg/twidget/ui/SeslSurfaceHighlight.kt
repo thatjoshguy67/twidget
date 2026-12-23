@@ -75,13 +75,19 @@ internal object SeslSurfaceHighlight {
         windows[root] = Unit
         val themed = !AppAppearance.outlineEffects(root.context) || !Settings.System.getString(root.context.contentResolver,
             "current_sec_active_themepackage").isNullOrEmpty()
-        visit(root, themed)
+        visit(root, themed, skipManagedRecyclers = true)
+    }
+
+    internal fun applyAttachedChild(child: View) {
+        val themed = !AppAppearance.outlineEffects(child.context) || !Settings.System.getString(child.context.contentResolver,
+            "current_sec_active_themepackage").isNullOrEmpty()
+        visit(child, themed, skipManagedRecyclers = false)
     }
 
     // SESL9 has no public popup surface hook. This pinned AppCompat view type
     // identifies menu windows without styling spinner dropdowns or ordinary lists.
     @android.annotation.SuppressLint("RestrictedApi")
-    private fun visit(view: View, themed: Boolean) {
+    private fun visit(view: View, themed: Boolean, skipManagedRecyclers: Boolean = true) {
         // These IDs identify layout hosts in the older design wrapper, not
         // independent rounded surfaces. Their native children own the chrome.
         val layoutHost = view.id == R.id.notice_detail_back ||
@@ -136,8 +142,11 @@ internal object SeslSurfaceHighlight {
                 if (themed) remove(overlay) else attach(overlay, 26f * view.resources.displayMetrics.density)
             }
             applyIndexTip(view, themed)
+            if (skipManagedRecyclers && view.getTag(R.id.app_font_observer) != null) return
         }
-        if (view is ViewGroup) view.children.forEach { visit(it, themed) }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) visit(view.getChildAt(index), themed, skipManagedRecyclers)
+        }
     }
 
     // Index tips live in ViewGroupOverlay and cannot be found by walking children.

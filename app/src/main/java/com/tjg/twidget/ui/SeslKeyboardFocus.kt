@@ -44,15 +44,39 @@ internal object SeslKeyboardFocus {
 
     /** One observer per window also covers recycled preference rows and lazy dialogs. */
     fun observeWindow(root: View) {
-        fun visit(view: View) {
+        fun visit(view: View, skipManagedRecyclers: Boolean = true) {
             if (view.isFocusable && (view.isClickable || view is android.widget.EditText)) {
                 install(view, if (view is androidx.appcompat.widget.SearchView) 28f else 12f)
             }
-            if (view is ViewGroup) for (i in 0 until view.childCount) visit(view.getChildAt(i))
+            if (view is androidx.recyclerview.widget.RecyclerView) {
+                if (view.getTag(R.id.floating_keyboard_observer) == null) {
+                    view.setTag(R.id.floating_keyboard_observer, true)
+                    view.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {
+                        override fun onChildViewAttachedToWindow(child: View) {
+                            visit(child, skipManagedRecyclers = false)
+                        }
+                        override fun onChildViewDetachedFromWindow(child: View) = Unit
+                    })
+                    for (i in 0 until view.childCount) visit(view.getChildAt(i), skipManagedRecyclers = false)
+                }
+                if (skipManagedRecyclers) return
+            }
+            if (view is ViewGroup) for (i in 0 until view.childCount) visit(view.getChildAt(i), skipManagedRecyclers)
         }
         visit(root)
         if (root.getTag(R.id.floating_keyboard_observer) != null) return
-        val listener = ViewTreeObserver.OnGlobalLayoutListener { visit(root) }
+        var scheduled = false
+        val listener = ViewTreeObserver.OnGlobalLayoutListener {
+            if (!scheduled) {
+                scheduled = true
+                root.postOnAnimation {
+                    scheduled = false
+                    if (root.isAttachedToWindow && root.getTag(R.id.floating_keyboard_observer) != null) {
+                        visit(root)
+                    }
+                }
+            }
+        }
         root.setTag(R.id.floating_keyboard_observer, listener)
         root.viewTreeObserver.addOnGlobalLayoutListener(listener)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {

@@ -35,7 +35,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
     private var headerAdapter: ChromeAdapter? = null
     private var footerAdapter: ChromeAdapter? = null
     private val cards = CardAdapter()
-    private var contentGeneration = 0
+    private var cardSignatures: Map<DashboardCardType, Int> = emptyMap()
     private val landingPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val seslReorderHaptic = hasSeslReorderHaptic()
 
@@ -245,7 +245,12 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
 
     }
 
-    fun submit(profile: String, next: List<DashboardCardType>, editing: Boolean) {
+    fun submit(
+        profile: String,
+        next: List<DashboardCardType>,
+        editing: Boolean,
+        signatures: Map<DashboardCardType, Int> = emptyMap(),
+    ) {
         val view = recycler ?: return
         val profileChanged = account != profile
         if (profileChanged) {
@@ -254,11 +259,23 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             overrides.clear()
         }
         val modeOnly = account == profile && items == next && this.editing != editing
+        val previousSignatures = cardSignatures
         account = profile
         this.editing = editing
-        if (!modeOnly) contentGeneration++
+        cardSignatures = signatures
         replace(next)
-        if (items.isNotEmpty()) cards.notifyItemRangeChanged(0, items.size, if (profileChanged) PROFILE else if (modeOnly) MODE else DATA)
+        if (items.isNotEmpty()) {
+            when {
+                profileChanged -> cards.notifyItemRangeChanged(0, items.size, PROFILE)
+                modeOnly -> cards.notifyItemRangeChanged(0, items.size, MODE)
+                else -> items.forEachIndexed { index, card ->
+                    val sig = signatures[card]
+                    if (sig == null || previousSignatures[card] != sig) {
+                        cards.notifyItemChanged(index, DATA)
+                    }
+                }
+            }
+        }
         headerAdapter?.notifyItemChanged(0)
         footerAdapter?.notifyItemChanged(0)
     }
@@ -385,7 +402,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         if (index >= 0) (recycler?.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(index + 1, offset)
     }
 
-    private inner class CardHolder(val wrapper: FrameLayout, val cardId: String, var boundGeneration: Int) : RecyclerView.ViewHolder(wrapper) {
+    private inner class CardHolder(val wrapper: FrameLayout, val cardId: String, var boundSignature: Int?) : RecyclerView.ViewHolder(wrapper) {
         var fresh = true
     }
     private inner class CardAdapter : RecyclerView.Adapter<CardHolder>() {
@@ -397,7 +414,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             val card = DashboardCardType.entries[type]
             val wrapper = binder.createRecyclerCard(card)
             wrapper.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(card.preferredHeightDp(activity)))
-            return CardHolder(wrapper, card.id, contentGeneration)
+            return CardHolder(wrapper, card.id, cardSignatures[card])
         }
         override fun onBindViewHolder(holder: CardHolder, position: Int) = onBindViewHolder(holder, position, mutableListOf(DATA))
         override fun onBindViewHolder(holder: CardHolder, position: Int, payloads: MutableList<Any>) {
@@ -405,9 +422,11 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             holder.wrapper.setTag(R.id.dashboard_card_span, span(card))
             holder.wrapper.setTag(R.id.dashboard_preferred_height, card.preferredHeightDp(activity))
             holder.wrapper.layoutParams.height = activity.dp(card.preferredHeightDp(activity))
-            val refreshContent = (holder.boundGeneration != contentGeneration) ||
+            val currentSig = cardSignatures[card]
+            val signatureChanged = currentSig == null || holder.boundSignature != currentSig
+            val refreshContent = signatureChanged ||
                 (!holder.fresh && (DATA in payloads || RESIZE in payloads || PROFILE in payloads))
-            if (refreshContent) holder.boundGeneration = contentGeneration
+            if (refreshContent) holder.boundSignature = currentSig
             binder.bindRecyclerCard(holder.wrapper, card, refreshContent = refreshContent,
                 reuseContent = PROFILE !in payloads)
             holder.fresh = false

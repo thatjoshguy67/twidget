@@ -35,6 +35,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
     private var headerAdapter: ChromeAdapter? = null
     private var footerAdapter: ChromeAdapter? = null
     private val cards = CardAdapter()
+    private var contentGeneration = 0
     private val landingPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val seslReorderHaptic = hasSeslReorderHaptic()
 
@@ -218,6 +219,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         }
         view.layoutManager = manager
         view.itemAnimator = DashboardItemAnimator { id -> DashboardCardType.fromId(id)?.let(::span) }
+        view.setItemViewCacheSize(DashboardCardType.entries.size)
         view.clipChildren = false
         view.clipToPadding = false
         view.addItemDecoration(object : RecyclerView.ItemDecoration() {
@@ -254,6 +256,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         val modeOnly = account == profile && items == next && this.editing != editing
         account = profile
         this.editing = editing
+        if (!modeOnly) contentGeneration++
         replace(next)
         if (items.isNotEmpty()) cards.notifyItemRangeChanged(0, items.size, if (profileChanged) PROFILE else if (modeOnly) MODE else DATA)
         headerAdapter?.notifyItemChanged(0)
@@ -382,7 +385,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
         if (index >= 0) (recycler?.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(index + 1, offset)
     }
 
-    private inner class CardHolder(val wrapper: FrameLayout, val cardId: String) : RecyclerView.ViewHolder(wrapper) {
+    private inner class CardHolder(val wrapper: FrameLayout, val cardId: String, var boundGeneration: Int) : RecyclerView.ViewHolder(wrapper) {
         var fresh = true
     }
     private inner class CardAdapter : RecyclerView.Adapter<CardHolder>() {
@@ -394,7 +397,7 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             val card = DashboardCardType.entries[type]
             val wrapper = binder.createRecyclerCard(card)
             wrapper.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(card.preferredHeightDp(activity)))
-            return CardHolder(wrapper, card.id)
+            return CardHolder(wrapper, card.id, contentGeneration)
         }
         override fun onBindViewHolder(holder: CardHolder, position: Int) = onBindViewHolder(holder, position, mutableListOf(DATA))
         override fun onBindViewHolder(holder: CardHolder, position: Int, payloads: MutableList<Any>) {
@@ -402,7 +405,12 @@ internal class DashboardRecyclerController(private val activity: MainActivity, p
             holder.wrapper.setTag(R.id.dashboard_card_span, span(card))
             holder.wrapper.setTag(R.id.dashboard_preferred_height, card.preferredHeightDp(activity))
             holder.wrapper.layoutParams.height = activity.dp(card.preferredHeightDp(activity))
-            binder.bindRecyclerCard(holder.wrapper, card, refreshContent = !holder.fresh && (payloads.isEmpty() || DATA in payloads || RESIZE in payloads || PROFILE in payloads),
+            val refreshContent = !holder.fresh && (
+                DATA in payloads || RESIZE in payloads || PROFILE in payloads ||
+                    (payloads.isEmpty() && holder.boundGeneration != contentGeneration)
+                )
+            if (refreshContent) holder.boundGeneration = contentGeneration
+            binder.bindRecyclerCard(holder.wrapper, card, refreshContent = refreshContent,
                 reuseContent = PROFILE !in payloads)
             holder.fresh = false
         }

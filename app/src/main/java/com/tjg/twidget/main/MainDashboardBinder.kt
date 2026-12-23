@@ -455,7 +455,7 @@ internal class MainDashboardBinder(
 
     private fun createBriefCard(stats: ProfileStats, account: String): View {
         val root = inflateCard(R.layout.brief_dashboard_card)
-        updateBriefCardData(root, account)
+        updateBriefCardData(root, account, rebuildAsync = true)
         bindBriefGeneration(root, BriefHomeRefresh.showsAnimation(activity))
         root.setOnClickListener {
             if (!editModeController.editMode && isDefaultAccount(account)) {
@@ -492,8 +492,22 @@ internal class MainDashboardBinder(
         return null
     }
 
-    private fun updateBriefCardData(root: View, account: String) {
-        val snapshot = BriefEngine.rebuild(activity, account)
+    private fun updateBriefCardData(root: View, account: String, rebuildAsync: Boolean = false) {
+        val cached = BriefStore.read(activity, account)
+        val snapshot = cached ?: BriefEngine.rebuild(activity, account)
+        if (cached != null && rebuildAsync) {
+            com.tjg.twidget.core.AppExecutors.execute {
+                val updated = BriefEngine.rebuild(activity.applicationContext, account)
+                if (updated.generatedAt != cached.generatedAt ||
+                    updated.headline != cached.headline ||
+                    updated.subheading != cached.subheading ||
+                    updated.providerUsed != cached.providerUsed) {
+                    activity.runOnUiThread {
+                        if (!activity.isFinishing && !activity.isDestroyed) onBriefPresentationUpdated()
+                    }
+                }
+            }
+        }
         val presentation = BriefStore.presentation(activity, account, snapshot)
         val summary = presentation?.summary() ?: BriefHomeCardCopy.empty(activity)
         val heroType = presentation?.heroType ?: BriefCardType.SUMMARY

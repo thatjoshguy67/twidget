@@ -180,6 +180,21 @@ class MainActivity : EdgeToEdgeActivity() {
                     if (isFinishing || isDestroyed) return@post
                     setupLaunchChrome()
                     AppExecutors.execute {
+                        val density = resources.displayMetrics.density
+                        com.tjg.twidget.ui.CardShadow.renderer(
+                            this@MainActivity, 8f * density, blurDp = 16.6f, offsetDp = 4f,
+                            shadowColor = android.graphics.Color.argb(64, 0, 0, 0),
+                        )
+                        com.tjg.twidget.ui.CardShadow.renderer(
+                            this@MainActivity, 28f * density, blurDp = 8f, offsetDp = 2f,
+                            shadowColor = getColor(R.color.dashboard_edit_shadow),
+                        )
+                        for (w in intArrayOf(400, 500, 600, 700)) {
+                            com.tjg.twidget.ui.TwidgetFonts.forApp(applicationContext, w)
+                        }
+                        for (width in intArrayOf(100, 110, 116, 124)) {
+                            com.tjg.twidget.ui.TwidgetFonts.cardValueTypeface(applicationContext, width)
+                        }
                         TwidgetStore.migrateStoredHistories(applicationContext)
                         RefreshWorker.schedule(applicationContext)
                         UpdateCheckWorker.schedule(applicationContext)

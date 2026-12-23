@@ -312,7 +312,7 @@ internal class MainDashboardBinder(
             .mapNotNull(DashboardCardType::fromId)
             .filter { !it.requiresAnalyticsImport() || editModeController.hasAnalyticsImport() }
             .filter { it != DashboardCardType.MILESTONE || isDefaultAccount(account) }
-        nativeCards.submit(account, cards, editModeController.editMode)
+        nativeCards.submit(account, cards, editModeController.editMode, cardSignatures(account, snapshot, fullHistory, cards))
 
         activity.syncController.updateRefreshIndicator()
         if (refreshRemote) {
@@ -1410,6 +1410,75 @@ internal class MainDashboardBinder(
 
     private fun decimal(value: Double, suffix: String): String =
         String.format(AppLocales.applicationLocale(), "%.1f%s", value, suffix)
+
+    private fun cardSignatures(
+        account: String,
+        snapshot: TwidgetStore.AccountSnapshot,
+        fullHistory: List<HistorySample>,
+        cards: List<DashboardCardType>,
+    ): Map<DashboardCardType, Int> {
+        val stats = snapshot.stats
+        val statsSig = java.util.Objects.hash(
+            stats.syncedAt, stats.followersCount, stats.followersKnown,
+            stats.followingsCount, stats.followingKnown, stats.statusesCount, stats.postsKnown,
+            stats.likeCount, stats.likesKnown, stats.isPrivate, stats.isVerified,
+        )
+        val historySig = java.util.Objects.hash(
+            fullHistory.size,
+            fullHistory.firstOrNull()?.timestamp,
+            fullHistory.lastOrNull()?.timestamp,
+            fullHistory.lastOrNull()?.followers,
+            fullHistory.lastOrNull()?.following,
+            fullHistory.lastOrNull()?.posts,
+            fullHistory.lastOrNull()?.likes,
+        )
+        val analytics = activity.analytics
+        val analyticsSig = java.util.Objects.hash(
+            analytics?.cachedAt, analytics?.postsAnalyzed, analytics?.bangerComplete,
+            analytics?.banger?.url, analytics?.best?.url, analytics?.worst?.url,
+            activity.syncController.postsFailed,
+        )
+        val imported = activity.importedAnalytics
+        val importedSig = java.util.Objects.hash(imported.size, imported.lastOrNull()?.date)
+        val streakSig by lazy {
+            val s = ActivityClient.snapshot(activity, account)
+            val days = com.tjg.twidget.data.DailyStreakStore.activeDays(activity, account).size
+            java.util.Objects.hash(s.streak, s.activeToday, s.lastActiveDay, s.longestStreak, days)
+        }
+        val topFollowersSig by lazy {
+            val tf = com.tjg.twidget.followers.TopFollowersStore.read(activity, account)
+            java.util.Objects.hash(tf.completedAt, tf.complete, tf.scanned, tf.top.size)
+        }
+        val briefSig by lazy {
+            val b = BriefStore.read(activity, account)
+            java.util.Objects.hash(
+                b?.generatedAt, b?.headline, b?.subheading, b?.providerUsed,
+                BriefHomeRefresh.showsAnimation(activity),
+            )
+        }
+        val interactionSig by lazy {
+            val inter = com.tjg.twidget.analytics.InteractionStore.all(activity, account)
+            java.util.Objects.hash(inter.daily.size, inter.daily.lastOrNull()?.date)
+        }
+        return cards.associateWith { card ->
+            val span = editModeController.cardSpan(card)
+            when {
+                card in INTERACTION_CARDS -> java.util.Objects.hash(span, interactionSig, importedSig)
+                card == DashboardCardType.TOP_FOLLOWERS -> java.util.Objects.hash(span, topFollowersSig)
+                card in POST_CARD_TYPES -> java.util.Objects.hash(span, analyticsSig)
+                card == DashboardCardType.MILESTONE -> java.util.Objects.hash(span, briefSig, statsSig, streakSig)
+                card == DashboardCardType.DAILY_STREAK -> java.util.Objects.hash(span, streakSig)
+                card == DashboardCardType.ENGAGEMENT_RATE ||
+                    card == DashboardCardType.AVG_VIEWS ||
+                    card == DashboardCardType.TOTAL_VIEWS ||
+                    card == DashboardCardType.AVG_ENGAGEMENTS ||
+                    card == DashboardCardType.MEDIAN_ENGAGEMENTS ||
+                    card == DashboardCardType.LIKES_PER_POST -> java.util.Objects.hash(span, analyticsSig, importedSig)
+                card.requiresAnalyticsImport() -> java.util.Objects.hash(span, importedSig)
+                else -> java.util.Objects.hash(span, statsSig, historySig)
+            }
+        }
+    }
 
     private companion object {
         private const val EDIT_BORDER_TAG = "dashboard_edit_border"

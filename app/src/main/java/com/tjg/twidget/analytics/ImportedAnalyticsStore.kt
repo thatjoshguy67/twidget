@@ -11,6 +11,8 @@ import org.json.JSONObject
 object ImportedAnalyticsStore {
     private const val PREFS = "twidget_imported_analytics"
     private const val MAX_DAYS = 366
+    private data class CachedMovements(val raw: String, val items: List<XAnalyticsMovement>)
+    private val cache = HashMap<String, CachedMovements>()
 
     fun validate(context: Context, username: String, incoming: List<XAnalyticsMovement>) {
         val existing = all(context, username).associateBy { it.date }
@@ -41,13 +43,22 @@ object ImportedAnalyticsStore {
     }
 
     fun all(context: Context, username: String): List<XAnalyticsMovement> {
+        val cacheKey = key(username)
         val encoded = com.tjg.twidget.data.AccountPreferences.open(context, PREFS)
-            .getString(key(username), null) ?: return emptyList()
+            .getString(cacheKey, null) ?: run {
+            synchronized(cache) { cache.remove(cacheKey) }
+            return emptyList()
+        }
+        synchronized(cache) {
+            cache[cacheKey]?.takeIf { it.raw == encoded }?.items?.let { return it }
+        }
         return runCatching {
             val array = JSONArray(encoded)
             List(array.length()) { index -> fromJson(array.getJSONObject(index)) }
                 .sortedBy { it.date }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).also { parsed ->
+            synchronized(cache) { cache[cacheKey] = CachedMovements(encoded, parsed) }
+        }
     }
 
     fun clear(context: Context, username: String) {

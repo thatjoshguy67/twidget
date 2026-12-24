@@ -1,28 +1,26 @@
 package com.tjg.twidget.island
 
 import android.app.Activity
-import androidx.picker.app.SeslTimePickerDialog
 import android.content.Context
-import android.os.Bundle
-import android.widget.Toast
+import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.os.Bundle
 import android.view.Gravity
-import android.widget.FrameLayout
-import androidx.preference.PreferenceCategory
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import android.content.SharedPreferences
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.SeslPreferenceCaption
-import dev.oneuiproject.oneui.preference.LayoutPreference
-import java.time.ZonedDateTime
-import kotlinx.coroutines.*
-import com.sameerasw.island.sdk.IslandPayload
-import androidx.appcompat.app.AlertDialog
+import androidx.picker.app.SeslTimePickerDialog
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
+import androidx.preference.SeslPreferenceCaption
 import androidx.preference.SwitchPreferenceCompat
 import com.sameerasw.island.sdk.*
 import com.tjg.twidget.R
@@ -31,8 +29,14 @@ import com.tjg.twidget.brief.TwidgetBriefActivity
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.main.dashboardIntent
 import com.tjg.twidget.ui.InsetPreferenceFragment
+import com.tjg.twidget.ui.ProfileImageLoader
+import com.tjg.twidget.widget.WidgetAccountPickerActivity
+import com.tjg.twidget.widget.bindWidgetAccount
 import dev.oneuiproject.oneui.preference.InsetPreferenceCategory
+import dev.oneuiproject.oneui.preference.LayoutPreference
 import java.time.LocalTime
+import java.time.ZonedDateTime
+import kotlinx.coroutines.*
 
 internal const val SETTINGS = "twidget_island"
 internal fun Context.options() = getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
@@ -68,6 +72,17 @@ class IslandTapActivity : Activity() {
 class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) = render()
 
+    private lateinit var accountRow: View
+    private val accountPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val name = result.data?.getStringExtra(WidgetAccountPickerActivity.EXTRA_ACCOUNT)
+            ?: return@registerForActivityResult
+        val ctx = requireContext()
+        if (name.isNotEmpty() && name !in TwidgetStore.accounts(ctx)) return@registerForActivityResult
+        ctx.options().edit().putString("account", name)
+            .putLong("generation", TwidgetStore.accountGeneration(ctx, name)).apply()
+    }
+
     private lateinit var preview: IslandPreview
     private var loading: Job? = null
     private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -91,11 +106,12 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
     private fun updatePreview() {
         val ctx = requireContext()
         val owner = ctx.selection()
-        val primary = ctx.options().getString("account", "").isNullOrEmpty()
-        findPreference<Preference>("account")?.summary = when {
-            owner == null -> getString(R.string.island_removed)
-            primary -> getString(R.string.island_primary) + " · @" + owner.name
-            else -> "@" + owner.name
+        if (owner != null) {
+            accountRow.bindWidgetAccount(ctx.options().getString("account", "").orEmpty())
+        } else {
+            ProfileImageLoader.loadInto(ctx, accountRow.findViewById(R.id.widget_account_avatar), "")
+            accountRow.findViewById<TextView>(R.id.widget_account_name).setText(R.string.island_removed)
+            accountRow.findViewById<TextView>(R.id.widget_account_handle).visibility = View.GONE
         }
         val streak = ctx.enabled("streak")
         val brief = BriefSettingsStore.enabled(ctx)
@@ -151,20 +167,16 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
                 }
             })
         }
-        val accounts = listOf("") + TwidgetStore.accounts(ctx)
-        val labels = accounts.map { if (it.isEmpty()) getString(R.string.island_primary) else "@$it" }
-        screen.addPreference(Preference(ctx).apply {
-            setTitle(R.string.island_account)
+        accountRow = layoutInflater.inflate(R.layout.widget_account_row, null)
+        fun openAccounts() {
+            val selected = prefs.getString("account", "").orEmpty()
+            accountPicker.launch(Intent(ctx, WidgetAccountPickerActivity::class.java)
+                .putExtra(WidgetAccountPickerActivity.EXTRA_ACCOUNT, selected))
+        }
+        accountRow.setOnClickListener { openAccounts() }
+        screen.addPreference(LayoutPreference(ctx, accountRow).apply {
             key = "account"
-            setIcon(R.drawable.settings_icon_accounts)
-            setOnPreferenceClickListener {
-                AlertDialog.Builder(ctx).setTitle(R.string.island_account).setItems(labels.toTypedArray()) { _, i ->
-                    val name = accounts[i]
-                    prefs.edit().putString("account", name)
-                        .putLong("generation", TwidgetStore.accountGeneration(ctx, name)).apply()
-                }.show()
-                true
-            }
+            setOnPreferenceClickListener { openAccounts(); true }
         })
         fun section(label: Int? = null) {
             screen.addPreference(if (label == null) InsetPreferenceCategory(ctx)

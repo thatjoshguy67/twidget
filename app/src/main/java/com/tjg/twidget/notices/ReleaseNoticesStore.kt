@@ -16,12 +16,20 @@ object ReleaseNoticesStore {
     private const val KEY_CACHED_AT = "cached_at"
     private const val KEY_LAST_SEEN_TAG = "last_seen_tag"
 
+    private var cachedRaw: String? = null
+    private var cachedAtValue: Long = -1L
+    private var cachedResult: CachedReleaseNotices? = null
+
     fun visible(context: Context): List<ReleaseNotice> =
         UpcomingReleaseNotes.merge(UpcomingReleaseNotes.read(context), cached(context).notices)
 
+    @Synchronized
     fun cached(context: Context): CachedReleaseNotices {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_NOTICES, null) ?: return CachedReleaseNotices(emptyList(), 0L)
+        val cachedAt = prefs.getLong(KEY_CACHED_AT, 0L)
+        val existing = cachedResult
+        if (existing != null && cachedRaw == raw && cachedAtValue == cachedAt) return existing
         val notices = runCatching {
             val array = JSONArray(raw)
             List(array.length()) { index ->
@@ -36,7 +44,11 @@ object ReleaseNoticesStore {
                 )
             }
         }.getOrDefault(emptyList())
-        return CachedReleaseNotices(notices, prefs.getLong(KEY_CACHED_AT, 0L))
+        return CachedReleaseNotices(notices, cachedAt).also {
+            cachedRaw = raw
+            cachedAtValue = cachedAt
+            cachedResult = it
+        }
     }
 
     fun save(context: Context, notices: List<ReleaseNotice>, now: Long = System.currentTimeMillis()) {

@@ -198,8 +198,13 @@ internal object SeslToolbarCompatibility {
                 // The SESL8 wrapper never connects the new floating container to
                 // its scrolling page. SESL9 uses this link to clamp the native top
                 // fade while the app bar moves offscreen, even before list scrollY changes.
-                val scroll = descendants(coordinator).firstOrNull {
-                    it.isShown && (it is NestedScrollView || it is RecyclerView)
+                val current = boundScroll
+                val scroll = if (current != null && current.isAttachedToWindow && current.isShown) {
+                    current
+                } else {
+                    descendants(coordinator).firstOrNull {
+                        it.isShown && (it is NestedScrollView || it is RecyclerView)
+                    }
                 }
                 if (scroll != null && scroll !== boundScroll) {
                     boundScroll = scroll
@@ -208,8 +213,15 @@ internal object SeslToolbarCompatibility {
                         is RecyclerView -> floating.setRecyclerView(scroll)
                     }
                 }
-                val selectionVisible = floating.children.filterIsInstance<Toolbar>().any {
-                    it.id == dev.oneuiproject.oneui.design.R.id.toolbarlayout_action_mode_toolbar && it.visibility == View.VISIBLE
+                var selectionVisible = false
+                for (index in 0 until floating.childCount) {
+                    val child = floating.getChildAt(index)
+                    if (child is Toolbar &&
+                        child.id == dev.oneuiproject.oneui.design.R.id.toolbarlayout_action_mode_toolbar &&
+                        child.visibility == View.VISIBLE) {
+                        selectionVisible = true
+                        break
+                    }
                 }
                 if (selectionVisible != selectionWasVisible) {
                     selectionWasVisible = selectionVisible

@@ -85,9 +85,13 @@ object BriefDebugLog {
 
     fun record(context: Context, event: String, report: BriefEngineReport) {
         if (!TwidgetStore.debugMenuUnlocked(context)) return
-        val entries = entries(context).toMutableList()
-        entries.add(0, Entry(System.currentTimeMillis(), event, report.username, report.asText(context)))
-        write(context, entries.take(MAX_ENTRIES))
+        val app = context.applicationContext
+        val now = System.currentTimeMillis()
+        com.tjg.twidget.core.AppExecutors.execute {
+            val entries = entries(app).toMutableList()
+            entries.add(0, Entry(now, event, report.username, report.asText(app)))
+            write(app, entries.take(MAX_ENTRIES))
+        }
     }
 
     fun entries(context: Context): List<Entry> {

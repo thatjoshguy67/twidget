@@ -11,10 +11,24 @@ import org.json.JSONObject
 /** Account-scoped interaction history. Counts absent from a provider remain null. */
 object InteractionStore {
     private const val PREFS = "twidget_interactions"
+    private data class CachedInteractions(val raw: String, val data: InteractionData)
+    private val cache = HashMap<String, CachedInteractions>()
     private fun key(username: String) = username.trim().trimStart('@').lowercase(Locale.US)
     fun all(context: Context, username: String): InteractionData {
-        val raw = AccountPreferences.open(context, PREFS).getString(key(username), null) ?: return InteractionData()
-        return runCatching { decode(JSONObject(raw)) }.getOrDefault(InteractionData())
+        val account = key(username)
+        val raw = AccountPreferences.open(context, PREFS).getString(account, null) ?: run {
+            synchronized(cache) { cache.remove(account) }
+            return InteractionData()
+        }
+        synchronized(cache) {
+            cache[account]?.takeIf { it.raw == raw }?.data?.let { return it }
+        }
+        return runCatching { decode(JSONObject(raw)) }.getOrDefault(InteractionData()).also { parsed ->
+            synchronized(cache) {
+                if (cache.size >= 8) cache.clear()
+                cache[account] = CachedInteractions(raw, parsed)
+            }
+        }
     }
     fun merge(context: Context, username: String, data: InteractionData): InteractionData = synchronized(TwidgetStore) {
         val prefs = AccountPreferences.open(context, PREFS)

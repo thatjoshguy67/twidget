@@ -38,6 +38,14 @@ class FollowerTrendFrame(context: Context, attrs: AttributeSet) : FrameLayout(co
             summaryColor = if ((change ?: 0) < 0) R.color.metric_red else R.color.dashboard_count_delta)
     }
 
+    /** A cached week without imported estimates or loss annotations. */
+    internal fun bindObservations(week: List<Pair<LocalDate, Long?>>, detail: TextView, delta: Long?) {
+        val (dates, counts) = week.unzip()
+        showWeek(dates, counts, List(dates.size) { false }, dates.map(::dateLabel), detail, "", lossesOnly = false,
+            summary = delta?.let { context.getString(R.string.followers_net_today, TwidgetStore.signedNumber(it)) }.orEmpty(),
+            summaryColor = if ((delta ?: 0) < 0) R.color.metric_red else R.color.dashboard_count_delta)
+    }
+
     internal fun bindLosses(
         dates: List<LocalDate>, losses: List<Long?>, ranges: List<String?>, detail: TextView,
         fallback: String = "", interval: String = "",

@@ -71,9 +71,8 @@ class TwidgetIslandService : IslandProviderService() {
         deliver: (SurfaceControlViewHost.SurfacePackage?) -> Unit) {
         val pkg = authorizedHost() ?: return deliver(null)
         scope.launch {
-            if (Build.VERSION.SDK_INT < 30 || !observing || !IslandSurfaceKey.isCard(itemKey) ||
-                IslandSurfaceKey.cardShape(itemKey) !in setOf(IslandCardShape.WIDE, IslandCardShape.SQUARE) ||
-                last?.briefCards?.any { it.key == IslandSurfaceKey.cardKey(itemKey) } != true ||
+            if (Build.VERSION.SDK_INT < 30 || !observing || last?.surfaceCard(itemKey) == null ||
+                previous?.owner != selection() ||
                 !HostGrantStore(this@TwidgetIslandService).isAuthorized(pkg)) {
                 deliver(null)
                 return@launch
@@ -143,8 +142,7 @@ class TwidgetIslandService : IslandProviderService() {
             if (selection() != owner) return@launch
             val handle = this@TwidgetIslandService.host ?: return@launch
             val mapped = state?.let { islandMapper().map(owner, it, now) } ?: IslandPayload()
-            val payload = if (Build.VERSION.SDK_INT >= 30) mapped.copy(
-                briefCards = mapped.briefCards.map { it.copy(drawsContent = true) }) else mapped
+            val payload = if (Build.VERSION.SDK_INT >= 30) mapped.withCardSurfaces() else mapped
             if (Build.VERSION.SDK_INT >= 30 && (payload != last || state != previous)) {
                 surfaces?.render(state, payload, hostInfo)
             }

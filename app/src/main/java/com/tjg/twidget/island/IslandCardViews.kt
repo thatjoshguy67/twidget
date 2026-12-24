@@ -12,7 +12,7 @@ import android.widget.TextView
 import com.sameerasw.island.sdk.BriefCardPayload
 import com.sameerasw.island.sdk.IslandCardShape
 import com.tjg.twidget.R
-import com.tjg.twidget.data.DailyStreakStore
+import com.tjg.twidget.ui.FollowerTrendFrame
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.main.StreakCardFactory
 import com.tjg.twidget.ui.BriefDashboardCardLayout
@@ -32,6 +32,7 @@ internal fun islandCardView(
     width: Int,
     height: Int,
     dark: Boolean,
+    pageRadiusPx: Float? = null,
 ): View {
     val wide = shape == IslandCardShape.WIDE
     val config = Configuration(display.resources.configuration).apply {
@@ -44,6 +45,18 @@ internal fun islandCardView(
     val ctx = ContextThemeWrapper(display.createConfigurationContext(config), R.style.Theme_Twidget)
     val inflater = LayoutInflater.from(ctx)
     fun dp(n: Int) = (n * ctx.resources.displayMetrics.density).roundToInt()
+    if (pageRadiusPx != null) {
+        // Match Island’s outline in both the live surface and the transition bitmap.
+        if (card.key == "streak") return StreakCardFactory.createBrief(ctx, requireNotNull(state.activity), cornerRadiusPx = pageRadiusPx)
+        return inflater.inflate(R.layout.metric_card_followers, null).apply {
+            (background.mutate() as android.graphics.drawable.GradientDrawable).cornerRadius = pageRadiusPx
+            TwidgetFonts.dashboardHeading(findViewById(R.id.metric_label))
+            val detail = findViewById<TextView>(R.id.followers_delta)
+            TwidgetFonts.setRole(detail, TwidgetFonts.Role.CHART_DELTA)
+            findViewById<FollowerTrendFrame>(R.id.follower_trend_frame)
+                .bindObservations(state.week, detail, state.delta)
+        }
+    }
     return when (card.key) {
         "followers" -> if (!wide) {
             FollowerCountCardView(ctx).apply {
@@ -91,7 +104,7 @@ internal fun islandCardView(
             }
         }
         "streak" -> {
-            val snapshot = DailyStreakStore.snapshot(ctx, state.owner.name)
+            val snapshot = requireNotNull(state.activity)
             StreakCardFactory.create(ctx, snapshot).apply {
                 if (wide) {
                     setPadding(dp(14), dp(9), dp(16), dp(9))

@@ -1,6 +1,7 @@
 package com.tjg.twidget.island
 
 import com.sameerasw.island.sdk.*
+import com.tjg.twidget.data.HistorySample
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
@@ -17,6 +18,35 @@ class IslandMapperTest {
     private val state = IslandState(account, 12432, time, 26, days = 14,
         covered = true, checkedAt = time, reminder = true, brief = BriefPreview("Your goal is still in view.", "See your progress."))
     private fun map(input: IslandState = state) = mapper.map(account, input, now)
+
+    @Test fun onlyPublishedMetricCardsHavePages() {
+        val payload = map().withCardSurfaces()
+        for (key in listOf("followers", "streak")) {
+            val page = requireNotNull(payload.surfaceCard(IslandSurfaceKey.brief(key)))
+            assertTrue(requireNotNull(page.pageHeightDp) > 0)
+            assertNull(page.onTap)
+            assertEquals(page, payload.surfaceCard(IslandSurfaceKey.card(key, IslandCardShape.WIDE)))
+            assertEquals(page, payload.surfaceCard(IslandSurfaceKey.card(key, IslandCardShape.SQUARE)))
+        }
+        assertNull(payload.surfaceCard("brief.brief"))
+        assertNull(payload.surfaceCard("card.other.streak"))
+        assertNull(map(state.copy(days = 0)).withCardSurfaces().surfaceCard("brief.streak"))
+        assertNull(map(state.copy(followers = null)).withCardSurfaces().surfaceCard("brief.followers"))
+        assertEquals("test.island.BRIEF", payload.surfaceCard("card.wide.brief")?.onTap?.target)
+        assertEquals("test.island.DASHBOARD", payload.items.first().interactions.onTap?.target)
+        assertNull(map().surfaceCard("brief.followers"))
+    }
+
+    @Test fun graphUsesRealLocalDaysAcrossDaylightSaving() {
+        val local = ZonedDateTime.parse("2026-03-30T00:15:00+01:00[Europe/London]")
+        fun sample(daysAgo: Long) = HistorySample("", 100 - daysAgo, 0, 0, 0,
+            local.minusDays(daysAgo).toInstant().toEpochMilli())
+        val history = listOf(sample(7), sample(6), sample(5).copy(estimated = true),
+            sample(4).copy(followersKnown = false), sample(2).copy(followers = 0), sample(1))
+        val week = followerWeek(history, sample(1).timestamp, 101, local)
+        assertEquals(local.toLocalDate().minusDays(6), week.first().first)
+        assertEquals(listOf(94L, null, null, null, 0L, 101L, null), week.map { it.second })
+    }
 
     @Test fun observations() {
         val item = map().items.first()

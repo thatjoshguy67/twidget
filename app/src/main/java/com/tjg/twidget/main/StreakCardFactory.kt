@@ -50,8 +50,13 @@ internal object StreakCardPolicy {
 }
 
 internal object StreakCardFactory {
-    fun createBrief(context: Context, snapshot: StreakSnapshot, stateOverride: StreakCardState? = null): LinearLayout =
-        create(context, snapshot, stateOverride = stateOverride).apply {
+    fun createBrief(
+        context: Context,
+        snapshot: StreakSnapshot,
+        stateOverride: StreakCardState? = null,
+        cornerRadiusPx: Float = dp(context, 28).toFloat(),
+    ): LinearLayout =
+        create(context, snapshot, stateOverride = stateOverride, cornerRadiusPx = cornerRadiusPx).apply {
             minimumHeight = (160 * resources.displayMetrics.density).roundToInt()
             background.alpha = Color.alpha(context.getColor(R.color.brief_card_surface))
             setTag(R.id.dashboard_stat_expanded, true)
@@ -113,7 +118,7 @@ internal object StreakCardFactory {
         StreakCardState.REVIVE -> R.string.streak_card_restart
     }
 
-    private fun background(context: Context, state: StreakCardState): android.graphics.drawable.Drawable {
+    private fun background(context: Context, state: StreakCardState, cornerRadiusPx: Float): android.graphics.drawable.Drawable {
         val night = context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val end = when (state) {
@@ -124,7 +129,7 @@ internal object StreakCardFactory {
             StreakCardState.UNKNOWN -> context.getColor(R.color.oneui_card_bg)
             StreakCardState.REVIVE -> if (night) 0xFF470000.toInt() else 0xFFFFC8C8.toInt()
         }
-        return com.tjg.twidget.ui.StreakMaterialDrawable(context, end, dp(context, 28).toFloat())
+        return com.tjg.twidget.ui.StreakMaterialDrawable(context, end, cornerRadiusPx)
 
     }
 
@@ -135,6 +140,7 @@ internal object StreakCardFactory {
         detailOverride: String? = null,
         existing: LinearLayout? = null,
         stateOverride: StreakCardState? = null,
+        cornerRadiusPx: Float = dp(context, 28).toFloat(),
     ): LinearLayout {
         val state = stateOverride ?: StreakCardPolicy.state(snapshot)
         val night = context.resources.configuration.uiMode and
@@ -157,7 +163,7 @@ internal object StreakCardFactory {
         ) as LinearLayout).apply {
             minimumHeight = 0
             setTag(R.id.dashboard_stat_streak, true)
-            background = background(context, state)
+            background = background(context, state, cornerRadiusPx)
             findViewById<ImageView>(R.id.metric_platform_icon).apply {
                 setImageResource(R.drawable.ic_streak_fire)
                 imageTintList = ColorStateList.valueOf(context.getColor(R.color.oneui_text_secondary))

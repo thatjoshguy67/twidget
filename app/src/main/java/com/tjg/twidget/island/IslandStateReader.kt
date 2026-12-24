@@ -43,7 +43,9 @@ internal fun Context.islandState(owner: Account, now: ZonedDateTime, checkRemind
         enabled("compact"), activity?.streak ?: 0, activity?.activeToday == true || (activity?.lastOriginalPostAt ?: 0) >=
             day.atStartOfDay(now.zone).toInstant().toEpochMilli(),
         activity != null && StreakCardPolicy.covers(activity, day, day),
-        activity?.activityCheckedAt ?: 0, reminder, preview, wide = enabled("wide"))
+        activity?.activityCheckedAt ?: 0, reminder, preview, wide = enabled("wide"),
+        week = if (stats != null) followerWeek(snapshot.history, stats.syncedAt, stats.followersCount, now) else emptyList(),
+        activity = activity)
 }
 
 internal fun Context.islandOnline(): Boolean {

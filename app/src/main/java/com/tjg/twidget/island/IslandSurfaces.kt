@@ -48,7 +48,7 @@ internal class IslandSurfaces(private val context: Context) {
     fun render(state: IslandState?, payload: IslandPayload?, info: HostInfo?, only: Pair<String, String>? = null) {
         (only?.let { listOf(it) } ?: slots.keys.toList()).forEach { (pkg, key) ->
             val slot = slots[pkg to key] ?: return@forEach
-            val card = payload?.briefCards?.find { it.key == IslandSurfaceKey.cardKey(key) }
+            val card = payload?.surfaceCard(key)
             if (state == null || card == null || !HostGrantStore(context).isAuthorized(pkg)) {
                 slot.sender.snapshot(key, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
                 release(pkg, key)
@@ -58,11 +58,16 @@ internal class IslandSurfaces(private val context: Context) {
                 val width = slot.width
                 val height = slot.height
                 val shape = IslandSurfaceKey.cardShape(key)
-                // Fit the dashboard typography into the host's fixed 64dp row.
-                val scale = cardScale(slot.root.context, card.key, shape, height)
+                val page = IslandSurfaceKey.isBrief(key)
+                // Keep the dashboard's two-column week visible even on narrow displays.
+                val density = slot.root.resources.displayMetrics.density
+                val scale = if (page) minOf(1f, width / (360f * density),
+                    height / (requireNotNull(card.pageHeightDp) * density))
+                else cardScale(slot.root.context, card.key, shape, height)
                 val w = (width / scale).roundToInt()
                 val h = (height / scale).roundToInt()
-                val view = islandCardView(slot.root.context, state, card, shape, w, h, info?.darkTheme != false)
+                val radius = if (page) (info?.cornerPx?.toFloat() ?: 16f * density) / scale else null
+                val view = islandCardView(slot.root.context, state, card, shape, w, h, info?.darkTheme != false, radius)
                 fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
                 view.measure(exact(w), exact(h))
                 view.layout(0, 0, w, h)

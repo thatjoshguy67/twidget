@@ -4,6 +4,10 @@ import com.sameerasw.island.sdk.*
 import com.tjg.twidget.brief.BriefCardType
 import com.tjg.twidget.brief.BriefHomeIconPolicy
 import java.text.NumberFormat
+import com.tjg.twidget.data.HistorySample
+import com.tjg.twidget.data.StreakSnapshot
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.Locale
 
@@ -34,6 +38,8 @@ internal data class IslandState(
     val reminder: Boolean = false,
     val brief: BriefPreview? = null,
     val wide: Boolean = false,
+    val week: List<Pair<LocalDate, Long?>> = emptyList(),
+    val activity: StreakSnapshot? = null,
 )
 
 internal class IslandMapper(
@@ -106,5 +112,33 @@ internal class IslandMapper(
     companion object {
         const val DAY = 86_400_000L
         const val FRESH = 15 * 60_000L
+    }
+}
+
+// Keep missing days as gaps, including when the last sync was yesterday.
+internal fun followerWeek(history: List<HistorySample>, syncedAt: Long, count: Long, now: ZonedDateTime): List<Pair<LocalDate, Long?>> {
+    fun date(timestamp: Long) = Instant.ofEpochMilli(timestamp).atZone(now.zone).toLocalDate()
+    val today = now.toLocalDate()
+    val first = today.minusDays(6)
+    val start = first.atStartOfDay(now.zone).toInstant().toEpochMilli()
+    val observations = history.asSequence()
+        .filter { it.timestamp in start..syncedAt && !it.estimated && it.followersKnown && it.followers >= 0 }
+        .associateTo(mutableMapOf()) { date(it.timestamp) to it.followers }
+    observations[date(syncedAt)] = count
+    return List(7) { first.plusDays(it.toLong()).let { day -> day to observations[day] } }
+}
+
+internal fun IslandPayload.withCardSurfaces(): IslandPayload = copy(briefCards = briefCards.map { card ->
+    val height = if (card.key == "followers" || card.key == "streak") 160 else null
+    // Island runs a direct action instead of opening the page if both are supplied.
+    card.copy(drawsContent = true, pageHeightDp = height, onTap = card.onTap.takeIf { height == null })
+})
+
+internal fun IslandPayload.surfaceCard(key: String): BriefCardPayload? = briefCards.find { card ->
+    when (key) {
+        IslandSurfaceKey.brief(card.key) -> card.pageHeightDp != null
+        IslandSurfaceKey.card(card.key, IslandCardShape.WIDE),
+        IslandSurfaceKey.card(card.key, IslandCardShape.SQUARE) -> card.drawsContent
+        else -> false
     }
 }

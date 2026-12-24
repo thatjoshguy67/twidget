@@ -17,5 +17,8 @@
     <string name="island_connected">Gekoppelt</string>
     <string name="island_blocked">Kopplung blockiert</string>
     <string name="island_streak_short">Serie</string>
-    <string name="island_wide">Breite Karte mit ausgeschriebener Followerzahl</string>
+    <string name="island_numbers">Zahlen</string>
+    <string name="island_words">Wörter</string>
+    <string name="island_hosts">Island-Apps</string>
+    <string name="island_empty">Noch keine Karten verfügbar</string>
 </resources>

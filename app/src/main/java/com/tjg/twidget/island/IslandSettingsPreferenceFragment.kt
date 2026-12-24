@@ -5,6 +5,22 @@ import android.app.TimePickerDialog
 import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
+import android.view.Gravity
+import android.widget.FrameLayout
+import androidx.preference.PreferenceCategory
+import android.view.View
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.content.SharedPreferences
+import androidx.lifecycle.lifecycleScope
+import androidx.preference.SeslPreferenceCaption
+import dev.oneuiproject.oneui.preference.LayoutPreference
+import java.time.ZonedDateTime
+import kotlinx.coroutines.*
+import com.sameerasw.island.sdk.IslandPayload
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
@@ -52,9 +68,70 @@ class IslandTapActivity : Activity() {
 class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) = render()
 
+    private lateinit var preview: IslandPreview
+    private var loading: Job? = null
+    private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (canUpdatePreferenceView()) updatePreview()
+    }
+    private fun sources() = listOf(SETTINGS, TwidgetStore.PREFS, "twidget_daily_streak",
+        "twidget_briefs", "twidget_brief_settings").map { requireContext().getSharedPreferences(it, Context.MODE_PRIVATE) }
+
+    override fun onPause() {
+        sources().forEach { it.unregisterOnSharedPreferenceChangeListener(changes) }
+        loading?.cancel()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
-        render()
+        sources().forEach { it.registerOnSharedPreferenceChangeListener(changes) }
+        updatePreview()
+    }
+
+    private fun updatePreview() {
+        val ctx = requireContext()
+        val owner = ctx.selection()
+        val primary = ctx.options().getString("account", "").isNullOrEmpty()
+        findPreference<Preference>("account")?.summary = when {
+            owner == null -> getString(R.string.island_removed)
+            primary -> getString(R.string.island_primary) + " · @" + owner.name
+            else -> "@" + owner.name
+        }
+        val streak = ctx.enabled("streak")
+        val brief = BriefSettingsStore.enabled(ctx)
+        fun visible(key: String, show: Boolean) { findPreference<Preference>(key)?.isVisible = show }
+        visible("style", ctx.enabled("followers"))
+        visible("compact", ctx.enabled("followers"))
+        visible("remind", streak)
+        visible("time", streak && ctx.enabled("remind"))
+        visible("private", brief && ctx.enabled("brief"))
+        findPreference<Preference>("brief")?.isEnabled = brief
+        findPreference<Preference>("time")?.summary = timeText(ctx)
+        findPreference<Preference>("brief")?.summary =
+            if (brief) null else getString(R.string.brief_unavailable_title)
+        loading?.cancel()
+        loading = viewLifecycleOwner.lifecycleScope.launch {
+            val now = ZonedDateTime.now()
+            val state = owner?.let { withContext(Dispatchers.IO) { ctx.islandState(it, now) } }
+            if (owner != ctx.selection()) return@launch
+            val payload = state?.let { ctx.islandMapper().map(owner, it, now) } ?: IslandPayload()
+            preview.bind(state, payload)
+            findPreference<Preference>("private")?.summary = state?.brief?.let {
+                it.headline ?: it.description
+            } ?: getString(R.string.brief_unavailable_title)
+            findPreference<Preference>("remind")?.summary = if (streak && ctx.enabled("remind")) {
+                val days = state?.days ?: 0
+                val line = getString(R.string.island_post)
+                if (days > 0) resources.getQuantityString(R.plurals.streak_days, days, days) + " · " + line else line
+            } else null
+        }
+    }
+
+    private fun timeText(ctx: Context): String {
+        val calendar = java.util.Calendar.getInstance()
+        calendar.set(java.util.Calendar.HOUR_OF_DAY, ctx.minute() / 60)
+        calendar.set(java.util.Calendar.MINUTE, ctx.minute() % 60)
+        return android.text.format.DateFormat.getTimeFormat(ctx).format(calendar.time)
     }
 
     private fun render() {
@@ -70,7 +147,6 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
                 isEnabled = available
                 setOnPreferenceChangeListener { _, value ->
                     prefs.edit().putBoolean(id, value as Boolean).apply()
-                    view?.post { if (isAdded) render() }
                     true
                 }
             })
@@ -79,48 +155,100 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
         val labels = accounts.map { if (it.isEmpty()) getString(R.string.island_primary) else "@$it" }
         screen.addPreference(Preference(ctx).apply {
             setTitle(R.string.island_account)
-            summary = ctx.selection()?.let {
-                if (prefs.getString("account", "").isNullOrEmpty()) labels.first() + " · @" + it.name else "@${it.name}"
-            } ?: getString(R.string.island_removed)
+            key = "account"
+            setIcon(R.drawable.settings_icon_accounts)
             setOnPreferenceClickListener {
                 AlertDialog.Builder(ctx).setTitle(R.string.island_account).setItems(labels.toTypedArray()) { _, i ->
                     val name = accounts[i]
                     prefs.edit().putString("account", name)
                         .putLong("generation", TwidgetStore.accountGeneration(ctx, name)).apply()
-                    render()
                 }.show()
                 true
             }
         })
+        fun section(label: Int? = null) {
+            screen.addPreference(if (label == null) InsetPreferenceCategory(ctx)
+                else PreferenceCategory(ctx).apply { setTitle(label); isIconSpaceReserved = false })
+        }
+        section(R.string.widget_preview_section)
+        preview = IslandPreview(ctx)
+        screen.addPreference(LayoutPreference(ctx, preview).apply {
+            key = "overview"
+            isSelectable = false
+            setAllowDividerBelow(false)
+        })
+        val inset = (resources.displayMetrics.density * 16).toInt()
+        fun pill(color: Int) = GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = inset * 2f
+        }
+        val styles = RadioGroup(ctx).apply {
+            orientation = RadioGroup.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = pill(ctx.getColor(R.color.oneui_bg))
+            val gap = inset / 5
+            setPadding(gap, gap, gap, gap)
+            listOf(R.string.island_numbers, R.string.island_words).forEachIndexed { i, label ->
+                addView(RadioButton(ctx).apply {
+                    id = View.generateViewId()
+                    setText(label)
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    buttonDrawable = null
+                    setPadding(0, 0, 0, 0)
+                    minimumHeight = inset * 5 / 2
+                    val checked = intArrayOf(android.R.attr.state_checked)
+                    background = StateListDrawable().apply {
+                        addState(checked, pill(ctx.getColor(R.color.oneui_card_bg)))
+                        addState(intArrayOf(), pill(android.graphics.Color.TRANSPARENT))
+                    }
+                    setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(
+                        ctx.getColor(R.color.oneui_accent), ctx.getColor(R.color.oneui_text_secondary))))
+                    isChecked = ctx.enabled("wide") == (i == 1)
+                }, RadioGroup.LayoutParams(0, -2, 1f))
+            }
+            setOnCheckedChangeListener { group, id ->
+                prefs.edit().putBoolean("wide", id == group.getChildAt(1).id).apply()
+            }
+        }
+        val selector = FrameLayout(ctx).apply {
+            setPadding(inset, 0, inset, inset)
+            addView(styles, FrameLayout.LayoutParams(-1, -2))
+        }
+        screen.addPreference(LayoutPreference(ctx, selector).apply {
+            key = "style"
+            isSelectable = false
+            setAllowDividerAbove(false)
+        })
+        section()
         toggle("followers", R.string.followers)
-        toggle("wide", R.string.island_wide, ctx.enabled("followers"))
-        toggle("compact", R.string.island_compact, ctx.enabled("followers"))
+        toggle("compact", R.string.island_compact)
+        section()
         toggle("streak", R.string.island_streak)
-        toggle("remind", R.string.island_remind, ctx.enabled("streak"))
+        toggle("remind", R.string.island_remind)
         screen.addPreference(Preference(ctx).apply {
-            val time = LocalTime.ofSecondOfDay(ctx.minute() * 60L)
+            key = "time"
             setTitle(R.string.island_time)
-            summary = time.toString()
-            isEnabled = ctx.enabled("remind") && ctx.enabled("streak")
             setOnPreferenceClickListener {
+                val time = LocalTime.ofSecondOfDay(ctx.minute() * 60L)
                 TimePickerDialog(ctx, { _, hour, minutes ->
                     if (hour >= 17) {
                         prefs.edit().putInt("minute", hour * 60 + minutes).apply()
-                        render()
                     } else Toast.makeText(ctx, R.string.island_hours, Toast.LENGTH_LONG).show()
                 }, time.hour, time.minute, android.text.format.DateFormat.is24HourFormat(ctx)).show()
                 true
             }
         })
+        section()
         toggle("brief", R.string.settings_your_brief, BriefSettingsStore.enabled(ctx))
-        toggle("private", R.string.island_private, ctx.enabled("brief") && BriefSettingsStore.enabled(ctx))
-        screen.addPreference(InsetPreferenceCategory(ctx))
-        screen.addPreference(Preference(ctx).apply { setSummary(R.string.island_pair); isSelectable = false })
+        toggle("private", R.string.island_private)
+        section(R.string.island_hosts)
         val grants = HostGrantStore(ctx)
         IslandSchema.ALLOWED_HOSTS.forEach { pkg ->
             screen.addPreference(SwitchPreferenceCompat(ctx).apply {
                 isPersistent = false
                 title = IslandIdentity.label(ctx, pkg)
+                icon = runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull()
                 isChecked = prefs.getBoolean(pkg, true)
                 setSummary(when {
                     !isChecked -> R.string.island_blocked
@@ -136,6 +264,7 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
                 }
             })
         }
+        screen.addPreference(SeslPreferenceCaption(ctx).apply { setTitle(R.string.island_pair) })
         screen.addBottomInset()
         preferenceScreen = screen
     }

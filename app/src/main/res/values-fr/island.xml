@@ -17,5 +17,8 @@
     <string name="island_connected">Associé</string>
     <string name="island_blocked">Association bloquée</string>
     <string name="island_streak_short">Série</string>
-    <string name="island_wide">Carte large avec le nombre d’abonnés en lettres</string>
+    <string name="island_numbers">Chiffres</string>
+    <string name="island_words">Lettres</string>
+    <string name="island_hosts">Applications Island</string>
+    <string name="island_empty">Aucune carte à afficher pour le moment</string>
 </resources>

@@ -18,5 +18,8 @@
     <string name="island_connected">Paired</string>
     <string name="island_blocked">Pairing blocked</string>
     <string name="island_streak_short">Streak</string>
-    <string name="island_wide">Wide card with follower count in words</string>
+    <string name="island_numbers">Numbers</string>
+    <string name="island_words">Words</string>
+    <string name="island_hosts">Island apps</string>
+    <string name="island_empty">No cards to show yet</string>
 </resources>

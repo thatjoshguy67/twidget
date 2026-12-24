@@ -1,13 +1,25 @@
 package com.tjg.twidget.island
 
 import com.sameerasw.island.sdk.*
+import com.tjg.twidget.brief.BriefCardType
+import com.tjg.twidget.brief.BriefHomeIconPolicy
 import java.text.NumberFormat
 import java.time.ZonedDateTime
 import java.util.Locale
 
 internal data class Account(val name: String, val generation: Long)
 
-internal data class BriefPreview(val headline: String?, val description: String)
+internal data class BriefPreview(
+    val headline: String?,
+    val description: String,
+    val hero: BriefCardType = BriefCardType.SUMMARY,
+    val today: Long = 0,
+    val week: Long = 0,
+    val streak: Int = 0,
+) {
+    val artwork = BriefHomeIconPolicy.artworkType(hero, today, week, streak)
+    val iconId = "brief.${artwork.name.lowercase()}"
+}
 
 internal data class IslandState(
     val owner: Account,
@@ -73,7 +85,7 @@ internal class IslandMapper(
             val title = it.headline?.trim()?.takeIf(String::isNotEmpty) ?: brief
             cards += BriefCardPayload("brief", title.take(32).trimEnd(Char::isHighSurrogate),
                 it.description.trim().take(120).trimEnd(Char::isHighSurrogate),
-                "app", tone = IslandTone.NONE, onTap = openBrief)
+                it.iconId, tone = IslandTone.NONE, onTap = openBrief)
         }
         return IslandPayload(items = items, briefCards = cards)
     }

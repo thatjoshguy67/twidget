@@ -1,9 +1,6 @@
 package com.tjg.twidget.island
 
-import android.app.KeyguardManager
 import android.content.*
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.os.Build
 import android.view.SurfaceControlViewHost
@@ -12,12 +9,8 @@ import androidx.core.graphics.drawable.toBitmap
 import com.sameerasw.island.sdk.*
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.ActivityClient
-import com.tjg.twidget.brief.BriefSettingsStore
 import com.tjg.twidget.brief.BriefStore
-import com.tjg.twidget.brief.BriefHomeCardCopy
-import com.tjg.twidget.data.DailyStreakStore
 import com.tjg.twidget.data.TwidgetStore
-import com.tjg.twidget.main.StreakCardPolicy
 import kotlinx.coroutines.*
 import java.time.ZonedDateTime
 
@@ -45,8 +38,7 @@ class TwidgetIslandService : IslandProviderService() {
     }
     private val icons by lazy {
         mapOf("person" to getDrawable(R.drawable.ic_settings_accounts)!!.toBitmap(64, 64),
-            "fire" to getDrawable(R.drawable.ic_streak_fire)!!.toBitmap(64, 64),
-            "app" to applicationInfo.loadIcon(packageManager).toBitmap(64, 64))
+            "fire" to getDrawable(R.drawable.ic_streak_fire)!!.toBitmap(64, 64))
     }
 
     override fun onHostGrantRequested(hostPackage: String) = options().getBoolean(hostPackage, true)
@@ -147,10 +139,10 @@ class TwidgetIslandService : IslandProviderService() {
             if (!immediate) delay(200)
             val now = ZonedDateTime.now()
             val owner = selection()
-            val state = owner?.let { withContext(Dispatchers.IO) { readState(it, now) } }
+            val state = owner?.let { withContext(Dispatchers.IO) { islandState(it, now, checkReminder = true) } }
             if (selection() != owner) return@launch
             val handle = this@TwidgetIslandService.host ?: return@launch
-            val mapped = state?.let { mapper().map(owner, it, now) } ?: IslandPayload()
+            val mapped = state?.let { islandMapper().map(owner, it, now) } ?: IslandPayload()
             val payload = if (Build.VERSION.SDK_INT >= 30) mapped.copy(
                 briefCards = mapped.briefCards.map { it.copy(drawsContent = true) }) else mapped
             if (Build.VERSION.SDK_INT >= 30 && (payload != last || state != previous)) {
@@ -158,7 +150,11 @@ class TwidgetIslandService : IslandProviderService() {
             }
             if (payload != last) {
                 val used = payload.briefCards.map { it.iconId }
-                handle.publish(payload, icons.filterKeys { it in used })
+                val assets = icons.filterKeys { it in used }.toMutableMap()
+                state?.brief?.let { brief ->
+                    if (brief.iconId in used) assets[brief.iconId] = brief.icon(this@TwidgetIslandService, state.owner.name, 64)
+                }
+                handle.publish(payload, assets)
                 last = payload
             }
             if (state != null) alert(handle, state, payload, now)
@@ -177,40 +173,6 @@ class TwidgetIslandService : IslandProviderService() {
         }
     }
 
-    private fun readState(owner: Account, now: ZonedDateTime): IslandState {
-        val name = owner.name
-        val snapshot = if (enabled("followers")) TwidgetStore.accountSnapshot(this, name) else null
-        val stats = snapshot?.stats?.takeIf { it.followersKnown && it.userName.trimStart('@').equals(name, true) }
-        val activity = if (enabled("streak")) DailyStreakStore.snapshot(this, name) else null
-        val day = now.toLocalDate()
-        val due = day.atStartOfDay().plusMinutes(minute().toLong()).atZone(now.zone)
-        val elapsed = now.toInstant().toEpochMilli() - due.toInstant().toEpochMilli()
-        val reminder = enabled("remind") && elapsed in 0 until IslandMapper.FRESH && online()
-        val preview = if (enabled("brief") && BriefSettingsStore.enabled(this) &&
-            !BriefSettingsStore.contentRegenerationPending(this) && BriefSettingsStore.enabledContent(this).isNotEmpty()) {
-            BriefStore.read(this, name)?.takeIf { it.username.equals(name, true) && it.isCurrentAccount(this) }
-                ?.let { BriefStore.presentation(this, name, it) }?.let {
-                    if (enabled("private") || !getSystemService(android.os.PowerManager::class.java).isInteractive ||
-                        getSystemService(KeyguardManager::class.java).isDeviceLocked)
-                        BriefPreview(null, getString(R.string.island_ready))
-                    else BriefPreview(it.title, BriefHomeCardCopy.description(this, it.heroType,
-                        activity ?: DailyStreakStore.snapshot(this, name)))
-                }
-        } else null
-        return IslandState(owner, stats?.followersCount, stats?.syncedAt ?: 0,
-            snapshot?.todayDeltaOrNull({ it.followersKnown && !it.estimated }, { it.followers })
-                ?.takeIf { snapshot.stats.syncedAt >= day.atStartOfDay(now.zone).toInstant().toEpochMilli() },
-            enabled("compact"), activity?.streak ?: 0, activity?.activeToday == true || (activity?.lastOriginalPostAt ?: 0) >=
-                day.atStartOfDay(now.zone).toInstant().toEpochMilli(),
-            activity != null && StreakCardPolicy.covers(activity, day, day),
-            activity?.activityCheckedAt ?: 0, reminder, preview, wide = enabled("wide"))
-    }
-
-    private fun online(): Boolean {
-        val cm = getSystemService(ConnectivityManager::class.java)
-        return cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    }
-
     private fun alert(handle: IslandHostHandle, state: IslandState, payload: IslandPayload, now: ZonedDateTime) {
         val owner = state.owner
         val day = now.toLocalDate().toString()
@@ -225,7 +187,7 @@ class TwidgetIslandService : IslandProviderService() {
             } else if (record.getString("check_$id", null) != day && ActivityClient.isStale(this, owner.name)) {
                 record.edit().putString("check_$id", day).apply()
                 check = scope.launch(Dispatchers.IO) {
-                    if (selection() == owner && enabled("remind") && enabled("streak") && online()) {
+                    if (selection() == owner && enabled("remind") && enabled("streak") && islandOnline()) {
                         runCatching { ActivityClient.refresh(this@TwidgetIslandService, owner.name) }
                     }
                 }
@@ -243,8 +205,4 @@ class TwidgetIslandService : IslandProviderService() {
         }
     }
 
-    private fun mapper() = IslandMapper(packageName, resources.configuration.locales[0],
-        getString(R.string.followers), getString(R.string.island_streak_short), getString(R.string.settings_your_brief),
-        getString(R.string.island_post), { getString(R.string.island_delta, it) },
-        { resources.getQuantityString(R.plurals.streak_days, it, it) })
 }

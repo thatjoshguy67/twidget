@@ -4,6 +4,7 @@ import com.sameerasw.island.sdk.*
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
+import com.tjg.twidget.brief.BriefCardType
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -66,6 +67,16 @@ class IslandMapperTest {
         val hidden = map(state.copy(brief = BriefPreview(null, "Brief ready"))).briefCards.last()
         assertEquals("Your Brief", hidden.title)
         assertEquals("Brief ready", hidden.subtitle)
+    }
+
+    @Test fun briefArtworkChangesEvenWhenCopyDoesNot() {
+        val hero = BriefPreview("Progress", "Today", BriefCardType.MILESTONE)
+        val milestone = map(state.copy(brief = hero)).briefCards.last()
+        assertEquals("brief.milestone", milestone.iconId)
+        val loss = hero.copy(hero = BriefCardType.GROWTH, today = -2)
+        assertEquals("brief.inactivity", map(state.copy(brief = loss)).briefCards.last().iconId)
+        assertEquals("brief.growth", loss.copy(today = 3).iconId)
+        assertEquals("brief.summary", BriefPreview(null, "Brief ready").iconId)
     }
 
     @Test fun ownershipAndOptOut() {

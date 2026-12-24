@@ -17,5 +17,8 @@
     <string name="island_connected">Đã ghép nối</string>
     <string name="island_blocked">Đã chặn ghép nối</string>
     <string name="island_streak_short">Chuỗi</string>
-    <string name="island_wide">Thẻ rộng hiển thị số người theo dõi bằng chữ</string>
+    <string name="island_numbers">Chữ số</string>
+    <string name="island_words">Chữ viết</string>
+    <string name="island_hosts">Ứng dụng Island</string>
+    <string name="island_empty">Chưa có thẻ nào để hiển thị</string>
 </resources>

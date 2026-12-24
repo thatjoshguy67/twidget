@@ -59,9 +59,7 @@ internal class IslandSurfaces(private val context: Context) {
                 val height = slot.height
                 val shape = IslandSurfaceKey.cardShape(key)
                 // Fit the dashboard typography into the host's fixed 64dp row.
-                val designHeight = 84f
-                val scale = if (shape == IslandCardShape.WIDE && card.key != "followers")
-                    (height / (designHeight * slot.root.resources.displayMetrics.density)).coerceIn(.4f, 1f) else 1f
+                val scale = cardScale(slot.root.context, card.key, shape, height)
                 val w = (width / scale).roundToInt()
                 val h = (height / scale).roundToInt()
                 val view = islandCardView(slot.root.context, state, card, shape, w, h, info?.darkTheme != false)

@@ -10,7 +10,6 @@ import android.widget.TextView
 import com.sameerasw.island.sdk.BriefCardPayload
 import com.sameerasw.island.sdk.IslandCardShape
 import com.tjg.twidget.R
-import com.tjg.twidget.brief.BriefCardType
 import com.tjg.twidget.data.DailyStreakStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.main.StreakCardFactory
@@ -94,13 +93,18 @@ internal fun islandCardView(
         }
         "brief" -> (inflater.inflate(R.layout.brief_dashboard_card, null) as BriefDashboardCardLayout).apply {
             stateListAnimator = null
-            setGlowType(BriefCardType.SUMMARY)
+            val brief = requireNotNull(state.brief)
+            setGlowType(brief.hero, brief.today, brief.week, brief.streak)
             findViewById<ImageView>(R.id.brief_dashboard_icon).setImageBitmap(
-                BriefWidgetArtworkRenderer.stateIcon(ctx, BriefCardType.SUMMARY, state.owner.name,
-                    dp(48), ctx.getColor(R.color.brief_explore_title)))
-            findViewById<TextView>(R.id.brief_dashboard_title).text = state.brief?.headline ?: card.title
+                brief.icon(ctx, state.owner.name, dp(48)))
+            findViewById<TextView>(R.id.brief_dashboard_title).text = brief.headline ?: card.title
             findViewById<TextView>(R.id.brief_dashboard_message).text = card.subtitle
         }
         else -> error("Unknown card")
     }
 }
+
+// Never send another account’s profile image to a host.
+internal fun BriefPreview.icon(context: Context, account: String, size: Int) =
+    BriefWidgetArtworkRenderer.stateIcon(context, artwork, account, size,
+        context.getColor(R.color.brief_explore_title), useProfileImages = false)

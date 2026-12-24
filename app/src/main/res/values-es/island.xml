@@ -17,5 +17,8 @@
     <string name="island_connected">Vinculado</string>
     <string name="island_blocked">Vinculación bloqueada</string>
     <string name="island_streak_short">Racha</string>
-    <string name="island_wide">Tarjeta ancha con el número de seguidores en letras</string>
+    <string name="island_numbers">Números</string>
+    <string name="island_words">Palabras</string>
+    <string name="island_hosts">Aplicaciones de Island</string>
+    <string name="island_empty">Aún no hay tarjetas para mostrar</string>
 </resources>

@@ -17,5 +17,8 @@
     <string name="island_connected">Vinculat</string>
     <string name="island_blocked">Vinculació bloquejada</string>
     <string name="island_streak_short">Ratxa</string>
-    <string name="island_wide">Targeta ampla amb el nombre de seguidors en lletres</string>
+    <string name="island_numbers">Xifres</string>
+    <string name="island_words">Paraules</string>
+    <string name="island_hosts">Aplicacions d’Island</string>
+    <string name="island_empty">Encara no hi ha cap targeta</string>
 </resources>

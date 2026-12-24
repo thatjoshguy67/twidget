@@ -419,8 +419,12 @@
             </intent-filter>
             <meta-data android:name="com.sameerasw.island.provider.label" android:value="@string/app_name" />
             <meta-data android:name="com.sameerasw.island.provider.description" android:value="@string/island_description" />
+            <meta-data android:name="com.sameerasw.island.provider.settings"
+                android:value="com.tjg.twidget.island.IslandSettingsEntryActivity" />
             <meta-data android:name="com.sameerasw.island.provider.priority" android:value="90" />
         </service>
+        <activity android:name=".island.IslandSettingsEntryActivity" android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" android:noHistory="true" />
         <activity android:name=".island.IslandSettingsActivity" android:theme="@style/Theme.Twidget.Settings"
             android:exported="false" />
         <activity android:name=".island.IslandTapActivity" android:exported="true"

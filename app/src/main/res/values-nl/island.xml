@@ -1,6 +1,6 @@
 <resources>
     <string name="island_description">Toon volgers, je berichtenreeks en je overzicht in Island.</string>
-    <string name="island_account">Account</string>
+    <string name="island_account">Island-account</string>
     <string name="island_primary">Hoofdaccount volgen</string>
     <string name="island_removed">Kies een beschikbaar account</string>
     <string name="island_compact">Volgers in de pil houden</string>

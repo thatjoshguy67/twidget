@@ -1,7 +1,7 @@
 <resources>
     <string name="island" translatable="false">Island</string>
     <string name="island_description">Show followers, your posting streak and Your Brief in Island.</string>
-    <string name="island_account">Account</string>
+    <string name="island_account">Island account</string>
     <string name="island_primary">Follow primary account</string>
     <string name="island_removed">Choose an available account</string>
     <string name="island_compact">Keep followers in the pill</string>

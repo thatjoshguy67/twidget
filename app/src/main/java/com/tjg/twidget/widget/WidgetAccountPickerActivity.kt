@@ -22,7 +22,8 @@ class WidgetAccountPickerActivity : EdgeToEdgeActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_preference_screen)
         val toolbar = findViewById<ToolbarLayout>(R.id.preference_toolbar_layout)
-        toolbar.setTitle(getString(R.string.widget_account))
+        val island = intent.getBooleanExtra(EXTRA_ISLAND, false)
+        toolbar.setTitle(getString(if (island) R.string.island_account else R.string.widget_account))
         toolbar.setNavigationButtonOnClickListener { onBackPressedDispatcher.onBackPressed() }
         val container = findViewById<ViewGroup>(R.id.preference_fragment_container)
         val picker = layoutInflater.inflate(R.layout.widget_account_picker, container, false)
@@ -65,6 +66,7 @@ class WidgetAccountPickerActivity : EdgeToEdgeActivity() {
     }
 
     companion object {
+        internal const val EXTRA_ISLAND = "island_picker"
         internal const val EXTRA_ACCOUNT = "widget_account"
     }
 }

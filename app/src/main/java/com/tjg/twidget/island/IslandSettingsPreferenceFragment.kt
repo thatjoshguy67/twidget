@@ -171,6 +171,7 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
         fun openAccounts() {
             val selected = prefs.getString("account", "").orEmpty()
             accountPicker.launch(Intent(ctx, WidgetAccountPickerActivity::class.java)
+                .putExtra(WidgetAccountPickerActivity.EXTRA_ISLAND, true)
                 .putExtra(WidgetAccountPickerActivity.EXTRA_ACCOUNT, selected))
         }
         accountRow.setOnClickListener { openAccounts() }

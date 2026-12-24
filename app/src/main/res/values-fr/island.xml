@@ -16,4 +16,6 @@
     <string name="island_allowed">Association autorisée</string>
     <string name="island_connected">Associé</string>
     <string name="island_blocked">Association bloquée</string>
+    <string name="island_streak_short">Série</string>
+    <string name="island_wide">Carte large avec le nombre d’abonnés en lettres</string>
 </resources>

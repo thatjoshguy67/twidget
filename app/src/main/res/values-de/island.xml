@@ -16,4 +16,6 @@
     <string name="island_allowed">Kopplung erlaubt</string>
     <string name="island_connected">Gekoppelt</string>
     <string name="island_blocked">Kopplung blockiert</string>
+    <string name="island_streak_short">Serie</string>
+    <string name="island_wide">Breite Karte mit ausgeschriebener Followerzahl</string>
 </resources>

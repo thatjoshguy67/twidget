@@ -5,6 +5,8 @@ import android.content.*
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
+import android.os.Build
+import android.view.SurfaceControlViewHost
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.sameerasw.island.sdk.*
@@ -20,6 +22,7 @@ import java.time.ZonedDateTime
 
 class TwidgetIslandService : IslandProviderService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var surfaces: IslandSurfaces? = null
     private var update: Job? = null
     private var check: Job? = null
     private var observing = false
@@ -67,6 +70,53 @@ class TwidgetIslandService : IslandProviderService() {
         }
     }
 
+    override fun onHostInfoChanged(info: HostInfo) {
+        scope.launch { if (Build.VERSION.SDK_INT >= 30) surfaces?.render(previous, last, info) }
+    }
+
+    override fun onRequestSurface(itemKey: String, request: SurfaceRequest,
+        deliver: (SurfaceControlViewHost.SurfacePackage?) -> Unit) {
+        val pkg = authorizedHost() ?: return deliver(null)
+        scope.launch {
+            if (Build.VERSION.SDK_INT < 30 || !observing || !IslandSurfaceKey.isCard(itemKey) ||
+                IslandSurfaceKey.cardShape(itemKey) !in setOf(IslandCardShape.WIDE, IslandCardShape.SQUARE) ||
+                last?.briefCards?.any { it.key == IslandSurfaceKey.cardKey(itemKey) } != true ||
+                !HostGrantStore(this@TwidgetIslandService).isAuthorized(pkg)) {
+                deliver(null)
+                return@launch
+            }
+            val cards = surfaces ?: IslandSurfaces(this@TwidgetIslandService).also { surfaces = it }
+            val result = runCatching {
+                cards.attach(pkg, itemKey, request, senderFor(pkg))?.also {
+                    cards.render(previous, last, hostInfo, pkg to itemKey)
+                }
+            }.getOrNull()
+            if (result == null) cards.release(pkg, itemKey)
+            try {
+                deliver(result)
+            } catch (_: android.os.RemoteException) {
+                cards.release(pkg, itemKey)
+            } finally {
+                result?.release()
+            }
+        }
+    }
+
+    override fun onResizeSurface(itemKey: String, widthPx: Int, heightPx: Int) {
+        val pkg = authorizedHost() ?: return
+        scope.launch {
+            if (Build.VERSION.SDK_INT >= 30) {
+                surfaces?.resize(pkg, itemKey, widthPx, heightPx)
+                surfaces?.render(previous, last, hostInfo, pkg to itemKey)
+            }
+        }
+    }
+
+    override fun onReleaseSurface(itemKey: String) {
+        val pkg = authorizedHost() ?: return
+        scope.launch { if (Build.VERSION.SDK_INT >= 30) surfaces?.release(pkg, itemKey) }
+    }
+
     override fun onHostDetached() {
         scope.launch { if (this@TwidgetIslandService.host == null) stopObserving() }
     }
@@ -80,6 +130,7 @@ class TwidgetIslandService : IslandProviderService() {
     private fun stopObserving() {
         if (!observing) return
         observing = false
+        if (Build.VERSION.SDK_INT >= 30) surfaces?.clear()
         update?.cancel()
         check?.cancel()
         previous = null
@@ -98,7 +149,12 @@ class TwidgetIslandService : IslandProviderService() {
             val state = owner?.let { withContext(Dispatchers.IO) { readState(it, now) } }
             if (selection() != owner) return@launch
             val handle = this@TwidgetIslandService.host ?: return@launch
-            val payload = state?.let { mapper().map(owner, it, now) } ?: IslandPayload()
+            val mapped = state?.let { mapper().map(owner, it, now) } ?: IslandPayload()
+            val payload = if (Build.VERSION.SDK_INT >= 30) mapped.copy(
+                briefCards = mapped.briefCards.map { it.copy(drawsContent = true) }) else mapped
+            if (Build.VERSION.SDK_INT >= 30 && (payload != last || state != previous)) {
+                surfaces?.render(state, payload, hostInfo)
+            }
             if (payload != last) {
                 val used = payload.briefCards.map { it.iconId }
                 handle.publish(payload, icons.filterKeys { it in used })
@@ -140,11 +196,12 @@ class TwidgetIslandService : IslandProviderService() {
                 }
         } else null
         return IslandState(owner, stats?.followersCount, stats?.syncedAt ?: 0,
-            snapshot?.todayDeltaOrNull({ it.followersKnown && !it.estimated }, { it.followers }),
+            snapshot?.todayDeltaOrNull({ it.followersKnown && !it.estimated }, { it.followers })
+                ?.takeIf { snapshot.stats.syncedAt >= day.atStartOfDay(now.zone).toInstant().toEpochMilli() },
             enabled("compact"), activity?.streak ?: 0, activity?.activeToday == true || (activity?.lastOriginalPostAt ?: 0) >=
                 day.atStartOfDay(now.zone).toInstant().toEpochMilli(),
             activity != null && StreakCardPolicy.covers(activity, day, day),
-            activity?.activityCheckedAt ?: 0, reminder, preview)
+            activity?.activityCheckedAt ?: 0, reminder, preview, wide = enabled("wide"))
     }
 
     private fun online(): Boolean {
@@ -185,7 +242,7 @@ class TwidgetIslandService : IslandProviderService() {
     }
 
     private fun mapper() = IslandMapper(packageName, resources.configuration.locales[0],
-        getString(R.string.followers), getString(R.string.island_streak), getString(R.string.settings_your_brief),
+        getString(R.string.followers), getString(R.string.island_streak_short), getString(R.string.settings_your_brief),
         getString(R.string.island_post), { getString(R.string.island_delta, it) },
         { resources.getQuantityString(R.plurals.streak_days, it, it) })
 }

@@ -146,7 +146,12 @@ abstract class IslandProviderService : Service() {
         }
     }
 
-    private fun authorizedHost(): String? {
+    // Surface callbacks run on Binder threads. Scope snapshots to the requesting host.
+    protected fun senderFor(pkg: String) = IslandHostHandle {
+        attached.live { it == pkg && HostGrantStore(this).isAuthorized(it) }
+    }
+
+    protected fun authorizedHost(): String? {
         val packages = packageManager.getPackagesForUid(Binder.getCallingUid()) ?: return null
         val grants = HostGrantStore(this)
         return packages.firstOrNull { it in IslandSchema.ALLOWED_HOSTS && grants.isAuthorized(it) }

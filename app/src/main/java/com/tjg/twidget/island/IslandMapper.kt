@@ -19,6 +19,7 @@ internal data class IslandState(
     val checkedAt: Long = 0,
     val reminder: Boolean = false,
     val brief: String? = null,
+    val wide: Boolean = false,
 )
 
 internal class IslandMapper(
@@ -48,7 +49,7 @@ internal class IslandMapper(
                 today((if (it > 0) "+" else "") + format.format(it))
             }
             cards += BriefCardPayload("followers", followers, listOfNotNull(exact, delta).joinToString(" · "),
-                "person", shape = IslandCardShape.SQUARE, onTap = dashboard)
+                "person", shape = if (state.wide) IslandCardShape.WIDE else IslandCardShape.SQUARE, onTap = dashboard)
             items += IslandItemPayload("followers", listOf(
                 IslandCellPayload("followers.icon", iconId = "person"),
                 IslandCellPayload("followers.value", text = compact(count), tone = IslandTone.NONE)),

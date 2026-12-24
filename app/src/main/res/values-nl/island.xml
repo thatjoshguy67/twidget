@@ -16,4 +16,6 @@
     <string name="island_allowed">Koppelen toegestaan</string>
     <string name="island_connected">Gekoppeld</string>
     <string name="island_blocked">Koppelen geblokkeerd</string>
+    <string name="island_streak_short">Reeks</string>
+    <string name="island_wide">Brede kaart met volgersaantal in woorden</string>
 </resources>

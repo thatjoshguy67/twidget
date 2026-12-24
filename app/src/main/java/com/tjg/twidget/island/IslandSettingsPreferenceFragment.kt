@@ -42,7 +42,7 @@ class IslandTapActivity : Activity() {
                 "$packageName.island.BRIEF" -> if (enabled("brief") && BriefSettingsStore.enabled(this))
                     startActivity(TwidgetBriefActivity.intent(this, account.name))
                 "$packageName.island.DASHBOARD" -> if (enabled("followers") || enabled("streak"))
-                    startActivity(dashboardIntent(this, account.name))
+                    startActivity(dashboardIntent(this, account.name).setAction("$packageName.island.DASHBOARD"))
             }
         }
         finish()
@@ -93,6 +93,7 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
             }
         })
         toggle("followers", R.string.followers)
+        toggle("wide", R.string.island_wide, ctx.enabled("followers"))
         toggle("compact", R.string.island_compact, ctx.enabled("followers"))
         toggle("streak", R.string.island_streak)
         toggle("remind", R.string.island_remind, ctx.enabled("streak"))

@@ -20,6 +20,8 @@ class IslandMapperTest {
     @Test fun observations() {
         val item = map().items.first()
         assertFalse(item.compactVisible)
+        assertEquals(IslandCardShape.SQUARE, map().briefCards.first().shape)
+        assertEquals(IslandCardShape.WIDE, map(state.copy(wide = true)).briefCards.first().shape)
         assertEquals("12.4K", item.compact.last().text)
         assertEquals("12,432", item.line?.start)
         assertEquals("+26 today", item.line?.end)

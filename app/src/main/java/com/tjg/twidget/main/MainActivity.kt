@@ -218,6 +218,9 @@ class MainActivity : EdgeToEdgeActivity() {
         setIntent(intent)
         val requested = intent.getStringExtra(TopFollowersBridgeSyncWorker.EXTRA_USERNAME) ?: return
         val account = TwidgetStore.accounts(this).firstOrNull { it.equals(requested, true) } ?: return
+        if (intent.action == "$packageName.island.DASHBOARD" && ::drawerController.isInitialized) {
+            drawerController.closeDrawerOnCompactScreens()
+        }
         if (!::editModeController.isInitialized || account.equals(selectedAccount, true)) return
         if (editModeController.editMode) editModeController.setEditMode(false)
         selectedAccount = account

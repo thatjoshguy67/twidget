@@ -16,4 +16,6 @@
     <string name="island_allowed">Vinculación permitida</string>
     <string name="island_connected">Vinculado</string>
     <string name="island_blocked">Vinculación bloqueada</string>
+    <string name="island_streak_short">Racha</string>
+    <string name="island_wide">Tarjeta ancha con el número de seguidores en letras</string>
 </resources>

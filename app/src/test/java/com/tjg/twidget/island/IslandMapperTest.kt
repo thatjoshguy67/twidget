@@ -14,7 +14,7 @@ class IslandMapperTest {
     private val time = now.toInstant().toEpochMilli()
     private val account = Account("sample", 1)
     private val state = IslandState(account, 12432, time, 26, days = 14,
-        covered = true, checkedAt = time, reminder = true, brief = "Ready")
+        covered = true, checkedAt = time, reminder = true, brief = BriefPreview("Your goal is still in view.", "See your progress."))
     private fun map(input: IslandState = state) = mapper.map(account, input, now)
 
     @Test fun observations() {
@@ -57,6 +57,15 @@ class IslandMapperTest {
         assertEquals(2, mapper.map(account, sample, instant).items.size)
         val paris = instant.withZoneSameInstant(ZoneId.of("Europe/Paris"))
         assertEquals("Followers", mapper.map(account, sample, paris).items.single().line?.end)
+    }
+
+    @Test fun briefUsesBothDashboardLinesAndRedactsBothWhenPrivate() {
+        val card = map().briefCards.last()
+        assertEquals("Your goal is still in view.", card.title)
+        assertEquals("See your progress.", card.subtitle)
+        val hidden = map(state.copy(brief = BriefPreview(null, "Brief ready"))).briefCards.last()
+        assertEquals("Your Brief", hidden.title)
+        assertEquals("Brief ready", hidden.subtitle)
     }
 
     @Test fun ownershipAndOptOut() {

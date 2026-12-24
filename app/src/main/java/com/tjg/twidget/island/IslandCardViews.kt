@@ -98,7 +98,7 @@ internal fun islandCardView(
             findViewById<ImageView>(R.id.brief_dashboard_icon).setImageBitmap(
                 BriefWidgetArtworkRenderer.stateIcon(ctx, BriefCardType.SUMMARY, state.owner.name,
                     dp(48), ctx.getColor(R.color.brief_explore_title)))
-            findViewById<TextView>(R.id.brief_dashboard_title).text = card.title
+            findViewById<TextView>(R.id.brief_dashboard_title).text = state.brief?.headline ?: card.title
             findViewById<TextView>(R.id.brief_dashboard_message).text = card.subtitle
         }
         else -> error("Unknown card")

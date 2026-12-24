@@ -14,6 +14,7 @@ import com.tjg.twidget.R
 import com.tjg.twidget.analytics.ActivityClient
 import com.tjg.twidget.brief.BriefSettingsStore
 import com.tjg.twidget.brief.BriefStore
+import com.tjg.twidget.brief.BriefHomeCardCopy
 import com.tjg.twidget.data.DailyStreakStore
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.main.StreakCardPolicy
@@ -191,8 +192,9 @@ class TwidgetIslandService : IslandProviderService() {
                 ?.let { BriefStore.presentation(this, name, it) }?.let {
                     if (enabled("private") || !getSystemService(android.os.PowerManager::class.java).isInteractive ||
                         getSystemService(KeyguardManager::class.java).isDeviceLocked)
-                        getString(R.string.island_ready)
-                    else it.title.ifBlank { it.shortDescription }
+                        BriefPreview(null, getString(R.string.island_ready))
+                    else BriefPreview(it.title, BriefHomeCardCopy.description(this, it.heroType,
+                        activity ?: DailyStreakStore.snapshot(this, name)))
                 }
         } else null
         return IslandState(owner, stats?.followersCount, stats?.syncedAt ?: 0,

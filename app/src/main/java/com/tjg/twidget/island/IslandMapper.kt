@@ -7,6 +7,8 @@ import java.util.Locale
 
 internal data class Account(val name: String, val generation: Long)
 
+internal data class BriefPreview(val headline: String?, val description: String)
+
 internal data class IslandState(
     val owner: Account,
     val followers: Long? = null,
@@ -18,7 +20,7 @@ internal data class IslandState(
     val covered: Boolean = false,
     val checkedAt: Long = 0,
     val reminder: Boolean = false,
-    val brief: String? = null,
+    val brief: BriefPreview? = null,
     val wide: Boolean = false,
 )
 
@@ -66,8 +68,11 @@ internal class IslandMapper(
                     interactions = IslandInteractionsPayload(onTap = dashboard))
             }
         }
-        state.brief?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            cards += BriefCardPayload("brief", brief, it.take(100).trimEnd { c -> c.isHighSurrogate() },
+        state.brief?.takeIf { it.description.isNotBlank() }?.let {
+            // The native fallback template limits titles to 32 and subtitles to 120.
+            val title = it.headline?.trim()?.takeIf(String::isNotEmpty) ?: brief
+            cards += BriefCardPayload("brief", title.take(32).trimEnd(Char::isHighSurrogate),
+                it.description.trim().take(120).trimEnd(Char::isHighSurrogate),
                 "app", tone = IslandTone.NONE, onTap = openBrief)
         }
         return IslandPayload(items = items, briefCards = cards)

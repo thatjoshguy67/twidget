@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.Gravity
+import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
 import com.sameerasw.island.sdk.BriefCardPayload
@@ -43,37 +45,49 @@ internal fun islandCardView(
     val inflater = LayoutInflater.from(ctx)
     fun dp(n: Int) = (n * ctx.resources.displayMetrics.density).roundToInt()
     return when (card.key) {
-        "followers" -> if (wide) {
+        "followers" -> if (!wide) {
             FollowerCountCardView(ctx).apply {
-                setPadding(dp(19), dp(9), dp(19), dp(9))
+                setPadding(dp(13), dp(12), dp(13), dp(12))
                 setBackgroundResource(R.drawable.dashboard_card_bg)
                 val stats = TwidgetStore.currentStats(ctx, state.owner.name)
                 bind(stats.copy(followersCount = requireNotNull(state.followers), followersKnown = true),
                     state.delta)
             }
         } else {
-            inflater.inflate(R.layout.metric_card_small_stat, null).apply {
-                findViewById<ImageView>(R.id.metric_platform_icon).visibility = View.GONE
-                findViewById<TextView>(R.id.metric_label).apply {
-                    text = card.title
-                    TwidgetFonts.dashboardHeading(this)
-                }
-                findViewById<CardValueTextView>(R.id.followers_value).apply {
-                    text = NumberFormat.getIntegerInstance(config.locales[0]).format(requireNotNull(state.followers))
-                    configure(58f, 100)
-                }
-                findViewById<TextView>(R.id.stat_detail).apply {
-                    text = state.delta?.let { delta ->
-                        val change = NumberFormat.getIntegerInstance(config.locales[0]).format(delta)
-                        ctx.getString(R.string.island_delta, if (delta > 0) "+$change" else change)
-                    }.orEmpty()
-                    if (text.isEmpty()) visibility = View.GONE
-                    else setTextColor(ctx.getColor(when {
-                        (state.delta ?: 0) < 0 -> R.color.metric_red
-                        (state.delta ?: 0) > 0 -> R.color.dashboard_count_editorial_delta
-                        else -> R.color.oneui_text_secondary
-                    }))
-                }
+            val numbers = NumberFormat.getIntegerInstance(config.locales[0])
+            LinearLayout(ctx).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(19), 0, dp(19), 0)
+                setBackgroundResource(R.drawable.dashboard_card_bg)
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(ctx).apply {
+                        text = card.title
+                        textSize = 16f
+                        setTextColor(ctx.getColor(R.color.oneui_text_primary))
+                        TwidgetFonts.dashboardHeading(this)
+                    })
+                    state.delta?.let { delta ->
+                        addView(TextView(ctx).apply {
+                            val change = numbers.format(delta)
+                            text = ctx.getString(R.string.island_delta, if (delta > 0) "+$change" else change)
+                            textSize = 13f
+                            setTextColor(ctx.getColor(when {
+                                delta < 0 -> R.color.metric_red
+                                delta > 0 -> R.color.dashboard_count_editorial_delta
+                                else -> R.color.oneui_text_secondary
+                            }))
+                        })
+                    }
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(CardValueTextView(ctx).apply {
+                    text = numbers.format(requireNotNull(state.followers))
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    setTextColor(ctx.getColor(R.color.oneui_text_primary))
+                    includeFontPadding = false
+                    maxLines = 1
+                    configure(36f, 100)
+                }, LinearLayout.LayoutParams(0, -1, 1.25f))
             }
         }
         "streak" -> {

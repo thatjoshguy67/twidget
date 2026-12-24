@@ -188,7 +188,7 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
             background = pill(ctx.getColor(R.color.oneui_bg))
             val gap = inset / 5
             setPadding(gap, gap, gap, gap)
-            listOf(R.string.island_numbers, R.string.island_words).forEachIndexed { i, label ->
+            listOf(R.string.island_words, R.string.island_numbers).forEachIndexed { i, label ->
                 addView(RadioButton(ctx).apply {
                     id = View.generateViewId()
                     setText(label)

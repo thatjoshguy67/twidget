@@ -1,7 +1,7 @@
 package com.tjg.twidget.island
 
 import android.app.Activity
-import android.app.TimePickerDialog
+import androidx.picker.app.SeslTimePickerDialog
 import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
@@ -231,7 +231,7 @@ class IslandSettingsPreferenceFragment : InsetPreferenceFragment() {
             setTitle(R.string.island_time)
             setOnPreferenceClickListener {
                 val time = LocalTime.ofSecondOfDay(ctx.minute() * 60L)
-                TimePickerDialog(ctx, { _, hour, minutes ->
+                SeslTimePickerDialog(ctx, { _, hour, minutes ->
                     if (hour >= 17) {
                         prefs.edit().putInt("minute", hour * 60 + minutes).apply()
                     } else Toast.makeText(ctx, R.string.island_hours, Toast.LENGTH_LONG).show()

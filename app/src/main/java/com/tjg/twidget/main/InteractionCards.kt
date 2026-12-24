@@ -35,7 +35,8 @@ internal object InteractionCards {
     private fun key(account: String, field: String) = "${account.trim().trimStart('@').lowercase(Locale.US)}:$field"
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun dp(context: Context, value: Int) = (value * context.resources.displayMetrics.density).toInt()
-    private fun count(context: Context, value: Long?): String = value?.let { NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(it) } ?: context.getString(R.string.interaction_missing)
+    private fun count(context: Context, value: Long?): String =
+        value?.let { AppLocales.integer(it) } ?: context.getString(R.string.interaction_missing)
     private fun percentage(context: Context, value: Int?): String = value?.let { context.getString(R.string.interaction_percent, it) }
         ?: context.getString(R.string.interaction_missing)
     private fun metricLabel(metric: InteractionMetric): Int = when (metric) {

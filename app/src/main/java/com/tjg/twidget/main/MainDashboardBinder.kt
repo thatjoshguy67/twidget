@@ -1192,8 +1192,7 @@ internal class MainDashboardBinder(
             setOnClickListener { editModeController.removeDashboardCard(card.id) }
         }
 
-    private fun fullCount(value: Long): String =
-        NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(value)
+    private fun fullCount(value: Long): String = AppLocales.integer(value)
 
     private fun bindMetric(
         root: View,

@@ -23,6 +23,19 @@ data class StreakSnapshot(
 object DailyStreakStore {
     private const val PREFS = "twidget_daily_streak"
     private const val DATA_VERSION = 2
+    private data class CachedDays(val raw: String, val days: Set<String>)
+    private data class CachedSnapshot(
+        val raw: String?,
+        val todayKey: String,
+        val version: Int,
+        val latestPost: Long,
+        val windowStart: Long,
+        val checkedAt: Long,
+        val complete: Boolean,
+        val snapshot: StreakSnapshot,
+    )
+    private val daysCache = HashMap<String, CachedDays>()
+    private val snapshotCache = HashMap<String, CachedSnapshot>()
 
     fun mergeOriginalActivity(
         context: Context,
@@ -57,12 +70,24 @@ object DailyStreakStore {
         val accountKey = key(username)
         val preferences = prefs(context)
         val currentVersion = preferences.getInt(versionKey(accountKey), 0)
+        val raw = if (currentVersion == DATA_VERSION) preferences.getString(accountKey, null) else null
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val todayKey = today.toString()
+        val latestPost = preferences.getLong(latestPostKey(accountKey), 0L)
+        val windowStart = preferences.getLong(windowStartKey(accountKey), 0L)
+        val checkedAt = preferences.getLong(checkedAtKey(accountKey), 0L)
+        val complete = currentVersion == DATA_VERSION && preferences.getBoolean(completeKey(accountKey), false)
+        synchronized(snapshotCache) {
+            snapshotCache[accountKey]?.takeIf {
+                it.raw == raw && it.todayKey == todayKey && it.version == currentVersion &&
+                    it.latestPost == latestPost && it.windowStart == windowStart &&
+                    it.checkedAt == checkedAt && it.complete == complete
+            }?.snapshot?.let { return it }
+        }
         // Version 1 mixed replies with original posts and cannot be repaired
         // from the stored day alone. Hide it until the next activity refresh
         // rebuilds recent days using the original-tweet-only policy.
         val days = if (currentVersion == DATA_VERSION) activeDays(context, username) else emptySet()
-        val today = LocalDate.now(ZoneId.systemDefault())
-        val todayKey = today.toString()
         val activeToday = todayKey in days
         val streak = computeStreak(days, today)
         val lastActiveDay = days.maxOrNull()
@@ -73,16 +98,29 @@ object DailyStreakStore {
             lastActiveDay = lastActiveDay,
             longestStreak = computeLongestStreak(days),
             previousLongestStreak = computeLongestStreak(days - todayKey),
-            lastOriginalPostAt = preferences.getLong(latestPostKey(accountKey), 0L),
-            activityWindowStartAt = preferences.getLong(windowStartKey(accountKey), 0L),
-            activityCheckedAt = preferences.getLong(checkedAtKey(accountKey), 0L),
-            activityComplete = currentVersion == DATA_VERSION &&
-                preferences.getBoolean(completeKey(accountKey), false),
-        )
+            lastOriginalPostAt = latestPost,
+            activityWindowStartAt = windowStart,
+            activityCheckedAt = checkedAt,
+            activityComplete = complete,
+        ).also { built ->
+            synchronized(snapshotCache) {
+                if (snapshotCache.size >= 8) snapshotCache.clear()
+                snapshotCache[accountKey] = CachedSnapshot(
+                    raw, todayKey, currentVersion, latestPost, windowStart, checkedAt, complete, built,
+                )
+            }
+        }
     }
 
     fun activeDays(context: Context, username: String): Set<String> {
-        val raw = prefs(context).getString(key(username), null) ?: return emptySet()
+        val accountKey = key(username)
+        val raw = prefs(context).getString(accountKey, null) ?: run {
+            synchronized(daysCache) { daysCache.remove(accountKey) }
+            return emptySet()
+        }
+        synchronized(daysCache) {
+            daysCache[accountKey]?.takeIf { it.raw == raw }?.days?.let { return it }
+        }
         return runCatching {
             val array = JSONArray(raw)
             buildSet {
@@ -91,7 +129,12 @@ object DailyStreakStore {
                     if (day.isNotBlank()) add(day)
                 }
             }
-        }.getOrDefault(emptySet())
+        }.getOrDefault(emptySet()).also { parsed ->
+            synchronized(daysCache) {
+                if (daysCache.size >= 8) daysCache.clear()
+                daysCache[accountKey] = CachedDays(raw, parsed)
+            }
+        }
     }
 
     internal fun computeStreak(activeDays: Set<String>, today: LocalDate): Int {

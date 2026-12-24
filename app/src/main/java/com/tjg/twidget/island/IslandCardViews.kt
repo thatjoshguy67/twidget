@@ -2,6 +2,8 @@ package com.tjg.twidget.island
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +20,7 @@ import com.tjg.twidget.main.StreakCardFactory
 import com.tjg.twidget.ui.BriefDashboardCardLayout
 import com.tjg.twidget.ui.CardValueTextView
 import com.tjg.twidget.ui.FollowerCountCardView
+import com.tjg.twidget.ui.StreakMaterialDrawable
 import com.tjg.twidget.ui.TwidgetFonts
 import com.tjg.twidget.widget.BriefWidgetArtworkRenderer
 import java.text.NumberFormat
@@ -36,7 +39,7 @@ internal fun islandCardView(
 ): View {
     val wide = shape == IslandCardShape.WIDE
     val config = Configuration(display.resources.configuration).apply {
-        val mode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        val mode = if (dark || pageRadiusPx != null) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or mode
         val density = display.resources.displayMetrics.density
         screenWidthDp = (width / density).roundToInt()
@@ -47,9 +50,16 @@ internal fun islandCardView(
     fun dp(n: Int) = (n * ctx.resources.displayMetrics.density).roundToInt()
     if (pageRadiusPx != null) {
         // Match Island’s outline in both the live surface and the transition bitmap.
-        if (card.key == "streak") return StreakCardFactory.createBrief(ctx, requireNotNull(state.activity), cornerRadiusPx = pageRadiusPx)
+        if (card.key == "streak") {
+            return StreakCardFactory.createBrief(ctx, requireNotNull(state.activity), cornerRadiusPx = pageRadiusPx).apply {
+                (background as StreakMaterialDrawable).setBaseColor(Color.BLACK)
+            }
+        }
         return inflater.inflate(R.layout.metric_card_followers, null).apply {
-            (background.mutate() as android.graphics.drawable.GradientDrawable).cornerRadius = pageRadiusPx
+            (background.mutate() as GradientDrawable).apply {
+                setColor(Color.BLACK)
+                cornerRadius = pageRadiusPx
+            }
             TwidgetFonts.dashboardHeading(findViewById(R.id.metric_label))
             val detail = findViewById<TextView>(R.id.followers_delta)
             TwidgetFonts.setRole(detail, TwidgetFonts.Role.CHART_DELTA)

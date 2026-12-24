@@ -145,6 +145,10 @@ internal class SamsungNowNudgeRenderer(resources: Resources, private val night: 
         shader.setFloatUniform("uBrushColor", colours)
     }
 
+    fun setBaseColor(color: Int) {
+        background.color = color
+    }
+
     fun draw(canvas: Canvas, width: Int, height: Int, alpha: Int, filter: ColorFilter?) {
         val radius = (cornerRadius ?: (minOf(width, height) / 2f)).coerceAtMost(minOf(width, height) / 2f)
         if (width != this.width || height != this.height) {

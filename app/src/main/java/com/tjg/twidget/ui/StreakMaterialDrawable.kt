@@ -24,6 +24,13 @@ internal class StreakMaterialDrawable(context: Context, colour: Int, private val
             intArrayOf(primary, ColorUtils.blendARGB(primary, secondary, .5f), secondary), cornerRadius = radius, bottomWeighted = true)
     }.getOrNull() else null
 
+    /** Change the backing surface without recolouring the state-specific brushes or dots. */
+    fun setBaseColor(color: Int) {
+        paint.color = color // Also used for software snapshots and power saver.
+        if (Build.VERSION.SDK_INT >= 33) renderer?.setBaseColor(color)
+        invalidateSelf()
+    }
+
     private val nextFrame = Runnable { invalidateSelf() }
 
     override fun draw(canvas: Canvas) {

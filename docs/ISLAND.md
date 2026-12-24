@@ -1,0 +1,29 @@
+# Testing Twidget with Island
+
+Build from this checkout using the normal Twidget Android environment.
+
+```sh
+./gradlew :app:assembleGithubDebug :app:assemblePlayDebug
+./gradlew :island-sdk:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
+./gradlew :app:assembleGithubRelease :app:assemblePlayRelease
+adb -s DEVICE install -r app/build/outputs/apk/github/debug/app-github-debug.apk
+```
+
+Both debug flavours use the same application ID and signing key. Install one at a time. Keep the existing compatible Island or Essentials installation. No host build or host source checkout is required.
+
+## First connection
+
+1. Open Twidget debug and complete onboarding. Refresh the selected profile. For the other cards, open the posting streak and enable Your Brief in Twidget. Wait for a valid Brief.
+2. In Twidget settings open Island. It follows the primary account by default. Select a specific account to pin it. Followers and the streak card are enabled by default. The compact pill and evening reminders start off. Brief starts with a private “Brief ready” preview. Disable “Hide Brief headline” to share its existing title while unlocked.
+3. In the host open Island → Island apps → Twidget and approve the pairing. Repeat independently in the other host if desired. A pairing switch in Twidget permits the host to request access. Only paired hosts receive data.
+4. Open Island’s Brief overview. Check the follower and streak squares and the wide Your Brief card. Tap followers to verify the selected dashboard, then tap Your Brief to verify the same account. Older hosts may show wide cards or open the launcher.
+5. Turn on the compact pill. Compare the abbreviated value with the exact count and signed daily change on the card. No change appears without a real baseline today or yesterday. A new observation crossing a configured follower target requests a five-second peek. Ordinary refreshes stay quiet.
+6. Choose an evening reminder time while a streak is active and there is no original post today. Keep Island running. Expect one short alert when coverage includes today, is complete and less than 15 minutes old, and the network is validated. Verify silence after posting and refreshing activity, on incomplete coverage, offline, and on a second bind that day. Check midnight and timezone changes.
+7. Switch accounts, remove a test account, turn off individual cards and disable Brief. Verify old data disappears. Revoke one host in Twidget and check that the other remains connected. To reconnect, allow pairing in Twidget and toggle Twidget off and on in the host. Also check revocation from the host.
+8. Test process recovery by terminating only the debug process on a test device and letting the host reconnect. Force-stop may require manually opening Twidget. Verify no duplicate alert. Check both Fold8 displays, dark and light themes, power saver, lock and unlock. Inspect the lock screen with the private preview enabled.
+
+## Implementation
+
+The source module is vendored from [Essentials island-sdk at 6bab48e](https://github.com/sameerasw/essentials/tree/6bab48e215a2dfc7fcc641a6d15fb9b656706da5/island-sdk). See the [provider guide](https://github.com/sameerasw/essentials/blob/6bab48e215a2dfc7fcc641a6d15fb9b656706da5/docs/ISLAND_PROVIDERS.md) and [MIT licence](../island-sdk/LICENSE). The local build uses AGP’s built-in Kotlin, JVM 17, SDK 37.2, minSdk 26 and upstream Gson 2.14.0. The SDK consumer rules preserve the AIDL and JSON classes. Local changes filter sends by current grant and allow a single revoked host to be cleared and detached. No Compose module is included.
+
+The service observes local stores only while bound. A shared timer handles day boundaries, follower expiry after 24 hours and the evening slot. In the first 15 minutes after the chosen time it may make one stale-cache refresh per account and local day through ActivityClient. There is no polling, alarm or persistent work. A sleeping or disconnected host can miss the slot. Brief uses only the existing presentation. Host rendering, ordering, rate limits and tap support depend on the installed host version.

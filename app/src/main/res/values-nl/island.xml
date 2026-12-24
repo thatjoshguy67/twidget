@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Toon volgers, je berichtenreeks en je overzicht in Island.</string>
+    <string name="island_account">Account</string>
+    <string name="island_primary">Hoofdaccount volgen</string>
+    <string name="island_removed">Kies een beschikbaar account</string>
+    <string name="island_compact">Volgers in de pil houden</string>
+    <string name="island_streak">Berichtenreeks</string>
+    <string name="island_remind">Herinner me als ik niets heb geplaatst</string>
+    <string name="island_time">Avondherinnering</string>
+    <string name="island_post">Plaats een bericht om je reeks te behouden</string>
+    <string name="island_private">Titel van overzicht verbergen</string>
+    <string name="island_ready">Overzicht beschikbaar</string>
+    <string name="island_delta">%1$s vandaag</string>
+    <string name="island_pair">Open in elke app Island → Island-apps en geef Twidget toestemming. Als je een app hier uitschakelt, wordt de toegang ingetrokken en worden nieuwe koppelverzoeken geblokkeerd.</string>
+    <string name="island_hours">Kies een tijd tussen 17:00 en 23:59.</string>
+    <string name="island_allowed">Koppelen toegestaan</string>
+    <string name="island_connected">Gekoppeld</string>
+    <string name="island_blocked">Koppelen geblokkeerd</string>
+</resources>

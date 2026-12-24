@@ -13,7 +13,9 @@ Applies to:
 • oneui-design
 • One UI Icons (including @thatjoshguy/oneui-icons)
 • HiddenApiRefine
+• Island SDK
 
+Copyright (c) 2025 Sameera Sandakelum
 Copyright (c) 2026 Josh Skinner (thatjoshguy)
 Copyright (c) 2024 Tribalfs
 Copyright (c) 2026 OneUI Icons
@@ -44,7 +46,7 @@ APACHE LICENSE 2.0
 
 Applies to AndroidX (including WorkManager), Kotlin and Kotlinx libraries,
 SESL AndroidX and Material components, and supporting libraries including
-Lottie, Okio, ZXing, Guava, javax.inject, and JSpecify.
+Lottie, Okio, ZXing, Gson, Guava, javax.inject, and JSpecify.
 
                                  Apache License
                            Version 2.0, January 2004

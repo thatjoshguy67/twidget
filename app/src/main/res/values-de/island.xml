@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Zeige Follower, deine Beitragsserie und deinen Überblick in Island an.</string>
+    <string name="island_account">Konto</string>
+    <string name="island_primary">Hauptkonto verwenden</string>
+    <string name="island_removed">Verfügbares Konto auswählen</string>
+    <string name="island_compact">Follower in der Kapsel anzeigen</string>
+    <string name="island_streak">Beitragsserie</string>
+    <string name="island_remind">Erinnern, wenn ich noch nichts gepostet habe</string>
+    <string name="island_time">Abenderinnerung</string>
+    <string name="island_post">Poste, um deine Serie fortzusetzen</string>
+    <string name="island_private">Überschrift ausblenden</string>
+    <string name="island_ready">Überblick verfügbar</string>
+    <string name="island_delta">%1$s heute</string>
+    <string name="island_pair">Öffne in jeder App Island → Island-Apps und erlaube Twidget. Wenn du eine App hier deaktivierst, wird der Zugriff entzogen und neue Kopplungsanfragen werden blockiert.</string>
+    <string name="island_hours">Wähle eine Zeit zwischen 17:00 und 23:59 Uhr.</string>
+    <string name="island_allowed">Kopplung erlaubt</string>
+    <string name="island_connected">Gekoppelt</string>
+    <string name="island_blocked">Kopplung blockiert</string>
+</resources>

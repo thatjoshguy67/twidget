@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Muestra tus seguidores, tu racha de publicaciones y tu resumen en Island.</string>
+    <string name="island_account">Cuenta</string>
+    <string name="island_primary">Usar la cuenta principal</string>
+    <string name="island_removed">Elige una cuenta disponible</string>
+    <string name="island_compact">Mantener los seguidores en la píldora</string>
+    <string name="island_streak">Racha de publicaciones</string>
+    <string name="island_remind">Avisarme si no he publicado nada</string>
+    <string name="island_time">Recordatorio nocturno</string>
+    <string name="island_post">Publica para mantener tu racha</string>
+    <string name="island_private">Ocultar el titular del resumen</string>
+    <string name="island_ready">Resumen disponible</string>
+    <string name="island_delta">%1$s hoy</string>
+    <string name="island_pair">En cada aplicación, abre Island → Aplicaciones de Island y autoriza a Twidget. Al desactivar una aplicación aquí, se revoca su acceso y se bloquean nuevas solicitudes de vinculación.</string>
+    <string name="island_hours">Elige una hora entre las 17:00 y las 23:59.</string>
+    <string name="island_allowed">Vinculación permitida</string>
+    <string name="island_connected">Vinculado</string>
+    <string name="island_blocked">Vinculación bloqueada</string>
+</resources>

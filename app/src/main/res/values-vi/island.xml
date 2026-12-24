@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Hiện người theo dõi, chuỗi ngày đăng bài và bản tin của bạn trong Island.</string>
+    <string name="island_account">Tài khoản</string>
+    <string name="island_primary">Dùng tài khoản chính</string>
+    <string name="island_removed">Chọn tài khoản khả dụng</string>
+    <string name="island_compact">Luôn hiện số người theo dõi trên thanh nổi</string>
+    <string name="island_streak">Chuỗi ngày đăng bài</string>
+    <string name="island_remind">Nhắc tôi nếu chưa đăng bài</string>
+    <string name="island_time">Lời nhắc buổi tối</string>
+    <string name="island_post">Đăng bài để duy trì chuỗi</string>
+    <string name="island_private">Ẩn tiêu đề bản tin</string>
+    <string name="island_ready">Đã có bản tin</string>
+    <string name="island_delta">%1$s hôm nay</string>
+    <string name="island_pair">Trong mỗi ứng dụng, mở Island → Ứng dụng Island và cho phép Twidget. Tắt một ứng dụng tại đây sẽ thu hồi quyền truy cập và chặn yêu cầu ghép nối mới.</string>
+    <string name="island_hours">Chọn giờ từ 17:00 đến 23:59.</string>
+    <string name="island_allowed">Cho phép ghép nối</string>
+    <string name="island_connected">Đã ghép nối</string>
+    <string name="island_blocked">Đã chặn ghép nối</string>
+</resources>

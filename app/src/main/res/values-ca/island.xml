@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Mostra els seguidors, la ratxa de publicacions i el teu resum a Island.</string>
+    <string name="island_account">Compte</string>
+    <string name="island_primary">Segueix el compte principal</string>
+    <string name="island_removed">Tria un compte disponible</string>
+    <string name="island_compact">Mantén els seguidors a la píndola</string>
+    <string name="island_streak">Ratxa de publicacions</string>
+    <string name="island_remind">Recorda-m’ho si no he publicat res</string>
+    <string name="island_time">Recordatori del vespre</string>
+    <string name="island_post">Publica per mantenir la ratxa</string>
+    <string name="island_private">Amaga el titular del resum</string>
+    <string name="island_ready">Resum disponible</string>
+    <string name="island_delta">%1$s avui</string>
+    <string name="island_pair">A cada aplicació, obre Island → Aplicacions d’Island i permet Twidget. Desactivar-la aquí revoca l’accés i bloqueja noves sol·licituds de vinculació.</string>
+    <string name="island_hours">Tria una hora entre les 17:00 i les 23:59.</string>
+    <string name="island_allowed">Vinculació permesa</string>
+    <string name="island_connected">Vinculat</string>
+    <string name="island_blocked">Vinculació bloquejada</string>
+</resources>

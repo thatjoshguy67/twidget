@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
+        <package android:name="com.sameerasw.island" />
+        <package android:name="com.sameerasw.essentials" />
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
@@ -410,5 +412,24 @@
                 android:value="com.tjg.twidget.widget.WidgetConfigActivity" />
         </receiver>
 
+        <service android:name=".island.TwidgetIslandService" android:exported="true"
+            android:label="@string/app_name" android:description="@string/island_description">
+            <intent-filter>
+                <action android:name="com.sameerasw.island.PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="com.sameerasw.island.provider.label" android:value="@string/app_name" />
+            <meta-data android:name="com.sameerasw.island.provider.description" android:value="@string/island_description" />
+            <meta-data android:name="com.sameerasw.island.provider.priority" android:value="90" />
+        </service>
+        <activity android:name=".island.IslandSettingsActivity" android:theme="@style/Theme.Twidget.Settings"
+            android:exported="false" />
+        <activity android:name=".island.IslandTapActivity" android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" android:noHistory="true">
+            <intent-filter>
+                <action android:name="${applicationId}.island.BRIEF" />
+                <action android:name="${applicationId}.island.DASHBOARD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

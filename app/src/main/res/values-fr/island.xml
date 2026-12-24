@@ -1,0 +1,19 @@
+<resources>
+    <string name="island_description">Affichez vos abonnés, votre série de publications et votre résumé dans Island.</string>
+    <string name="island_account">Compte</string>
+    <string name="island_primary">Suivre le compte principal</string>
+    <string name="island_removed">Choisissez un compte disponible</string>
+    <string name="island_compact">Garder les abonnés dans la pastille</string>
+    <string name="island_streak">Série de publications</string>
+    <string name="island_remind">Me rappeler si je n’ai rien publié</string>
+    <string name="island_time">Rappel du soir</string>
+    <string name="island_post">Publiez pour continuer votre série</string>
+    <string name="island_private">Masquer le titre du résumé</string>
+    <string name="island_ready">Résumé disponible</string>
+    <string name="island_delta">%1$s aujourd’hui</string>
+    <string name="island_pair">Dans chaque application, ouvrez Island → Applications Island et autorisez Twidget. Désactiver une application ici révoque son accès et bloque les nouvelles demandes d’association.</string>
+    <string name="island_hours">Choisissez une heure entre 17:00 et 23:59.</string>
+    <string name="island_allowed">Association autorisée</string>
+    <string name="island_connected">Associé</string>
+    <string name="island_blocked">Association bloquée</string>
+</resources>

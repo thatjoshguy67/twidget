@@ -57,6 +57,9 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
         screen.addPreference(destination("brief_settings_pref", R.string.settings_your_brief, R.drawable.settings_icon_brief, badge = com.tjg.twidget.brief.BriefSettingsStore.showSettingsBadge(context)) {
             open(BriefSettingsActivity::class.java)
         })
+        screen.addPreference(destination("island", R.string.island, R.drawable.settings_icon_widgets) {
+            open(com.tjg.twidget.island.IslandSettingsActivity::class.java)
+        })
         screen.addPreference(destination("data_sources", R.string.settings_data_sources, R.drawable.settings_icon_data) {
             openCategory(SettingsPage.DATA)
         })

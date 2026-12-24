@@ -124,6 +124,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation(project(":island-sdk"))
     constraints {
         // SESL's annotation dependency and ML Kit's runtime must use the split annotation layout.
         implementation("androidx.compose.runtime:runtime-android:1.9.0")

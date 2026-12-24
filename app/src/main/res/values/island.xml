@@ -1,0 +1,20 @@
+<resources>
+    <string name="island" translatable="false">Island</string>
+    <string name="island_description">Show followers, your posting streak and Your Brief in Island.</string>
+    <string name="island_account">Account</string>
+    <string name="island_primary">Follow primary account</string>
+    <string name="island_removed">Choose an available account</string>
+    <string name="island_compact">Keep followers in the pill</string>
+    <string name="island_streak">Posting streak</string>
+    <string name="island_remind">Remind me if I haven’t posted</string>
+    <string name="island_time">Evening reminder</string>
+    <string name="island_post">Post to keep your streak</string>
+    <string name="island_private">Hide Brief headline</string>
+    <string name="island_ready">Brief ready</string>
+    <string name="island_delta">%1$s today</string>
+    <string name="island_pair">In each host, open Island → Island apps and allow Twidget. Turning off a host here revokes access and blocks new pairing requests.</string>
+    <string name="island_hours">Choose a time between 17:00 and 23:59.</string>
+    <string name="island_allowed">Pairing allowed</string>
+    <string name="island_connected">Paired</string>
+    <string name="island_blocked">Pairing blocked</string>
+</resources>

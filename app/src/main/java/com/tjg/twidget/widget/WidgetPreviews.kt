@@ -8,9 +8,9 @@ import android.os.Build
 import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
-import com.tjg.twidget.BuildConfig
 import com.tjg.twidget.R
 import com.tjg.twidget.brief.*
+import com.tjg.twidget.core.resourceCacheVersion
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
@@ -22,7 +22,7 @@ internal object WidgetPreviews {
         val settings = settings()
         val dark = widgetUsesDarkTheme(settings.colorMode)
         val colors = WidgetColors.resolve(context, settings, dark)
-        val fingerprint = "${BuildConfig.VERSION_NAME}:$settings:$dark:$colors:${context.resources.configuration.locales.toLanguageTags()}"
+        val fingerprint = "${context.resourceCacheVersion()}:$settings:$dark:$colors:${context.resources.configuration.locales.toLanguageTags()}"
         val prefs = context.getSharedPreferences("widget_previews", Context.MODE_PRIVATE)
         val manager = AppWidgetManager.getInstance(context)
         for (brief in listOf(false, true)) {

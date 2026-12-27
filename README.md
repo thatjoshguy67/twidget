@@ -337,12 +337,20 @@ GitHub Packages credentials belong in
 file outside the checkout. Production signing material is never required for a
 contributor build.
 
-The stable version is set in `version.properties`. Debug APKs use
-`<version>-dev.YYYYMMDD.HHmm`, recording the build's start time in Europe/London,
-including local uncommitted changes. For example: `1.3.0-dev.20261010.2130`.
-The debug package uses fixed version code `100300198`, so `adb install -r`
-updates the existing debug app and preserves its data. Rebuilds started in the
-same minute share a label.
+The stable version is set in `version.properties`. Local debug APKs use
+`<version>-dev.YYYYMMDD.HHmm` with the current Git commit's time in Europe/London.
+Edits between commits keep the label stable so Gradle can reuse the manifest,
+resources and compiled classes. Source archives without Git use the modification
+time of `version.properties`. CI uses the build time by default.
+
+For a dated build that identifies when you packaged local edits, run
+`./gradlew :app:assembleGithubDebug -PtimestampDebug=true`. The debug package
+keeps version code `100300198`, so `adb install -r` preserves its data.
+
+For repeated resource edits, add `-PfastDebugResources=true` to the debug
+build command. This stores TrueType fonts uncompressed, increasing the debug
+APK by about 15 MiB. It keeps every locale and leaves beta and release packaging
+unchanged. Keep the same options between builds to maximise cache reuse.
 
 Beta APKs keep `<version>-beta.N`; the Pre-release workflow derives `N` from
 existing beta tags. Changing the stable version resets beta numbering to `.1`.

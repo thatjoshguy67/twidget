@@ -184,8 +184,10 @@ workflow owns the tag and published asset.
 Each semantic version reserves Play Store version-code slots in release order:
 beta builds use 80–97 and stable uses 99. The separate debug package uses fixed
 version code `100300198`, independent of the release version. Its version name
-is `<version>-dev.YYYYMMDD.HHmm` using Europe/London build-start time. Rebuilds
-in the same minute share a label. It cannot replace beta or stable. Do not
+is `<version>-dev.YYYYMMDD.HHmm` in Europe/London time. Local builds use the
+Git commit time, falling back to the modification time of `version.properties`.
+CI and local builds with `-PtimestampDebug=true` use the build time.
+The debug package cannot replace beta or stable. Do not
 publish debug AABs to Play.
 
 ## Discord release notifications

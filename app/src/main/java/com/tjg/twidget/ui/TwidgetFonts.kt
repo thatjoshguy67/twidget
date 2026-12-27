@@ -13,6 +13,7 @@ import android.view.ViewTreeObserver
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.core.resourceCacheVersion
 import com.tjg.twidget.data.TwidgetStore
 import dev.oneuiproject.oneui.utils.getBoldFont
 import dev.oneuiproject.oneui.utils.getLightFont
@@ -85,7 +86,7 @@ object TwidgetFonts {
             } else {
                 // Android 8–9 lack the public resource Font builder. Use a cached
                 // copy of the bundled face with the same explicit axes and metadata.
-                val file = java.io.File(context.cacheDir, "twidget-$family-${com.tjg.twidget.BuildConfig.VERSION_NAME}.ttf")
+                val file = java.io.File(context.cacheDir, "twidget-$family-${context.resourceCacheVersion()}.ttf")
                 if (!file.exists()) context.resources.openRawResource(axes.resource).use { source ->
                     file.outputStream().use { source.copyTo(it) }
                 }

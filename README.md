@@ -5,11 +5,20 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.png">
-    <img src="docs/readme/title.png" width="148" alt="Twidget">
+    <img src="docs/readme/title.png" width="160" alt="Twidget">
   </picture>
 </h1>
 
 Track X followers, post performance and account growth from your Android home screen.
+
+[![Latest release](https://img.shields.io/github/v/release/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/releases)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Android API 26+](https://img.shields.io/badge/API-26%2B-green)](https://developer.android.com/about/versions/oreo/android-8.0)
+[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+
+[![Stars](https://img.shields.io/github/stars/thatjoshguy67/twidget?style=flat)](https://github.com/thatjoshguy67/twidget/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/commits/)
+[![Contributors](https://img.shields.io/github/contributors/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/graphs/contributors)
 
 [Google&nbsp;Play](https://play.google.com/store/apps/details?id=com.tjg.twidget) · [Latest&nbsp;APK](https://github.com/thatjoshguy67/twidget/releases/latest) · [Releases&nbsp;&&nbsp;betas](https://github.com/thatjoshguy67/twidget/releases)
 

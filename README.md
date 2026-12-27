@@ -1,39 +1,38 @@
+<!--suppress HtmlDeprecatedAttribute CheckImageSize-->
 <div align="center">
 
-<img src="docs/readme/icon.png" width="112" alt="Twidget icon">
+<img src="img/twidget-icon.png" height="150" alt="Twidget icon"/>
 
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.png">
-    <img src="docs/readme/title.png" width="148" alt="Twidget">
-  </picture>
-</h1>
+# Twidget
 
-Track X followers, post performance and account growth from your Android home screen.
+Twitter widget app, with extra stats
 
-[Google&nbsp;Play](https://play.google.com/store/apps/details?id=com.tjg.twidget) · [Latest&nbsp;APK](https://github.com/thatjoshguy67/twidget/releases/latest) · [Releases&nbsp;&&nbsp;betas](https://github.com/thatjoshguy67/twidget/releases)
+[![Release](https://badgen.net/github/release/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/releases)
+[![License](https://badgen.net/badge/license/MIT/blue)](LICENSE)
+[![API Level](https://badgen.net/badge/API/26%2B/green)](https://android-arsenal.com/api?level=26)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-<p align="center">
-  <img width="24%" src="docs/readme/screen0.webp" alt="Follower growth and daily momentum">
-  <img width="45%" src="docs/readme/screen1.webp" alt="Twidget dashboard on an unfolded Galaxy">
-  <img width="24%" src="docs/readme/screen2.webp" alt="Post performance and engagement analytics">
-</p>
+[![Last Commit](https://img.shields.io/github/last-commit/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/commits/)
+[![Contributors](https://img.shields.io/github/contributors/thatjoshguy67/twidget)](https://github.com/thatjoshguy67/twidget/graphs/contributors)
 
-[Features](#features) · [Data&nbsp;sources](#data-sources) · [Build](#build-it-yourself)
+<br>
+
+<img loading="lazy" src="img/screenshot-4.jpg" height="350" alt="Twidget onboarding"/>
+<img loading="lazy" src="img/screenshot-3.jpg" height="350" alt="Follower analytics dashboard"/>
+<img loading="lazy" src="img/screenshot-1.jpg" height="350" alt="Home-screen widgets"/>
+<img loading="lazy" src="img/screenshot-2.jpg" height="350" alt="Lock-screen widgets"/>
+
+<br>
+
+<h3>
+  <a href="https://github.com/thatjoshguy67/twidget/releases/latest">Download the latest release</a>
+  &nbsp;|&nbsp;
+  <a href="https://github.com/thatjoshguy67/twidget/releases">See all releases & betas</a>
+</h3>
 
 </div>
 
-<details>
-<summary>Onboarding and widget screenshots</summary>
-
-<p align="center">
-  <img src="img/screenshot-4.jpg" width="23%" alt="Twidget onboarding">
-  <img src="img/screenshot-3.jpg" width="23%" alt="Follower analytics dashboard">
-  <img src="img/screenshot-1.jpg" width="23%" alt="Home screen widgets">
-  <img src="img/screenshot-2.jpg" width="23%" alt="Lock screen widgets">
-</p>
-
-</details>
+---
 
 ## Features
 

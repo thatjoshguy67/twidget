@@ -16,8 +16,7 @@ the Git repository.
   APK or GitHub Actions build.
 - GitHub Actions stores the Discord release-channel webhook as the encrypted
   repository secret `DISCORD_RELEASE_WEBHOOK_URL`. Stable and beta workflows
-  post through it only after their GitHub Release is published; the Debug Build
-  workflow never uses it.
+  post through it only after their GitHub Release is published.
 - Railway stores its database, Redis, X API, administration, and service tokens
   in Railway variables. Never copy their values into a repository file,
   workflow, issue, log, or release note.
@@ -101,19 +100,7 @@ updating the GitHub secret before the next release.
 
 ## Local verification
 
-Trusted debug builds from `main` and manual runs of the **Debug Build** workflow
-are signed with the production certificate. Pull-request builds retain the
-checked-in debug certificate so pull-request code never receives production
-signing credentials. To build an interchangeable debug APK locally, use:
-
-```bash
-JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
-  ./gradlew assembleDebug -PsignDebugWithRelease=true
-```
-
-This keeps the `-debug.N` version name but makes the APK signature compatible
-with beta and stable builds. It is a debuggable production-signed artifact and
-must not be published or shared.
+Build debug variants locally with the development key. Never publish debug APKs or bundles to GitHub or Play.
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \

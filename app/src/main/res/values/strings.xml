@@ -434,8 +434,8 @@
     <string name="onboarding_username_label">X username</string>
     <string name="onboarding_username_error">Enter a valid X username.</string>
     <string name="onboarding_account_not_found">We couldn’t find that X account. Check the handle and try again.</string>
-    <string name="onboarding_account_check_failed">Couldn’t verify that handle. Try again or paste a link to a public post by this account.</string>
-    <string name="onboarding_post_hint">Or paste a link to a public post by this account</string>
+    <string name="onboarding_account_check_failed">Couldn’t verify this handle right now. Please try again later.</string>
+    <string name="onboarding_handle_privacy">If FxTwitter can’t find your handle, Twidget sends it to vxTwitter, which also sees your IP address.</string>
     <string name="onboarding_post_check_failed">Couldn’t verify the author. Try another public post or enter the handle.</string>
     <string name="onboarding_checking_account">Checking account…</string>
     <string name="continue_button">Continue</string>

@@ -50,7 +50,7 @@ Twitter widget app, with extra stats
 
 Twidget can fetch stats a few ways.
 
-1. **FxTwitter** — a free public FxTwitter/FxEmbed API source called directly from the app for both profile stats and weekly tweet analytics/media. No credentials are needed, calls happen on-device. 
+1. **FxTwitter** — a free public FxTwitter/FxEmbed API source called directly from the app for both profile stats and weekly tweet analytics/media. No credentials are needed. If FxTwitter cannot find a new handle during setup, Twidget asks vxTwitter for its public account ID and verifies the current owner through FxTwitter. Shared history is optional.
 2. **Twidget bridge** — an externally hosted instance of [`bridge/`](bridge/). Currently uses FxTwitter first and falls back to Rettiwt for profile lookups when possible. Caches fetched results for other Twidget users.
 3. **Self-hosted bridge** — deploy [`bridge/`](bridge/) yourself with any Node 22 host. Point Twidget at it under Settings → Advanced → Self-hosted bridge. Bridge routes include `GET /user/:username` and `GET /analytics/:username`. Set `BRIDGE_API_TOKEN` on self-hosted instances; the shared Twidget bridge remains token-free by design.
 4. **Official X API (bring your own credentials)** — for direct official profile stats. Bring your own API keys and fetch data directly from X using their V2 API. This is not cheap, so only paying X API users can utilise this option. Twidget does not provide this. 
@@ -347,10 +347,10 @@ For a dated build that identifies when you packaged local edits, run
 `./gradlew :app:assembleGithubDebug -PtimestampDebug=true`. The debug package
 keeps version code `100300198`, so `adb install -r` preserves its data.
 
-For repeated resource edits, add `-PfastDebugResources=true` to the debug
-build command. This stores TrueType fonts uncompressed, increasing the debug
-APK by about 15 MiB. It keeps every locale and leaves beta and release packaging
-unchanged. Keep the same options between builds to maximise cache reuse.
+Local debug builds store TrueType fonts uncompressed by default to speed up
+resource edits. This adds about 15 MiB to the APK. Use `-PfastDebugResources=false`
+for a smaller debug APK. CI defaults to compressed fonts. Beta and release
+packaging are unaffected by this option.
 
 Beta APKs keep `<version>-beta.N`; the Pre-release workflow derives `N` from
 existing beta tags. Changing the stable version resets beta numbering to `.1`.

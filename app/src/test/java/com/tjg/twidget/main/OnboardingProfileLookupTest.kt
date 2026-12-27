@@ -199,15 +199,64 @@ class OnboardingProfileLookupTest {
     }
 
     @Test fun selectedProviderIdRequiresAnIndependentOwnerCheck() {
-        val result = OnboardingProfileLookup.resolve("example", "", { _, _ -> throw missing }, { shell }) {
+        val result = OnboardingProfileLookup.resolve("example", "", { _, _ -> throw missing }, { shell }, fallbackProfile = {
             OnboardingProfileLookup.verifySelected(it, "", live.copy(postsKnown = false)) { id ->
                 assertEquals("123", id)
                 live
             }
-        }
+        })
         assertSame(live, result)
         assertThrows(IllegalStateException::class.java) {
             OnboardingProfileLookup.verifySelected("example", "", live) { live.copy(userName = "other") }
+        }
+    }
+
+    @Test fun handleOnlyDiscoveryVerifiesNumericOwnerBeforeWebOrBridge() {
+        for (id in listOf("123", "1683696495198089217", "\"1683696495198089217\"")) {
+            val expected = id.trim('"')
+            val calls = mutableListOf<String>()
+            val result = OnboardingProfileLookup.resolve(" @Example ", "", { name, requested ->
+                assertEquals("example", name)
+                calls += requested
+                if (requested.isEmpty()) throw missing
+                live.copy(userId = requested)
+            }, { error("Unexpected web request") }, { error("Unexpected bridge request") }, readHint = {
+                assertEquals("example", it)
+                """{"screen_name":"EXAMPLE","id":$id,"followers_count":888}"""
+            })
+            assertEquals(listOf("", expected), calls)
+            assertEquals(expected, result.userId)
+            assertEquals(live.followersCount, result.followersCount)
+        }
+    }
+
+    @Test fun unavailableOrUnrelatedHintsPreserveTheOriginalRecoveryPath() {
+        for (body in listOf("bad", "{}", """{"screen_name":"another","id":123}""",
+            """{"screen_name":"example","id":1.5}""", """{"screen_name":"example","id":"0"}""",
+            """{"screen_name":"example","id":"12/34"}""", null)) {
+            var hints = 0
+            val result = OnboardingProfileLookup.resolve("example", "", { _, id ->
+                assertEquals("", id)
+                throw missing
+            }, { page }, readHint = { hints++; body ?: throw java.io.IOException() })
+            assertEquals("123", result.userId)
+            assertEquals(1, hints)
+        }
+    }
+
+    @Test fun discoveryNeverOverridesASavedOwnerOrUsesHintsOnSuccessOrRateLimit() {
+        val unexpected: (String) -> String = { throw AssertionError("Unexpected hint request") }
+        assertSame(live, OnboardingProfileLookup.resolve("example", "", { _, _ -> live }, readHint = unexpected))
+        OnboardingProfileLookup.resolve("example", "123", { _, _ -> throw missing }, { page }, readHint = unexpected)
+        assertThrows(HttpTransport.HttpException::class.java) {
+            OnboardingProfileLookup.resolve("example", "", { _, _ -> throw HttpTransport.HttpException(429, "limited") },
+                readHint = unexpected)
+        }
+        for (wrong in listOf(live.copy(userId = "999"), live.copy(userName = "other"), live.copy(postsKnown = false))) {
+            assertThrows(IllegalStateException::class.java) {
+                OnboardingProfileLookup.resolve("example", "", { _, id -> if (id.isEmpty()) throw missing else wrong },
+                    { throw AssertionError() }, readHint = { """{"screen_name":"example","id":123}""" })
+            }
         }
     }
 }

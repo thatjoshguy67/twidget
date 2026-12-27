@@ -1,7 +1,7 @@
 # Twidget Privacy Policy
 
 **Effective date:** 26 July 2026
-**Last updated:** 22 December 2026
+**Last updated:** 27 December 2026
 
 This Privacy Policy explains how **Twidget** (`com.tjg.twidget`) accesses,
 uses, stores, transmits, and deletes information. Twidget is developed and
@@ -66,10 +66,16 @@ X/Twitter username to one or more of the following, depending on the selected
 source and fallback configuration:
 
 - FxTwitter/FxEmbed;
+- vxTwitter for a fallback account ID lookup during setup;
 - the maintainer-operated Twidget bridge;
 - a bridge URL configured by the user;
 - X's official API using credentials supplied by the user; or
 - TwitterAPIs using a user-supplied key.
+
+If FxTwitter cannot find a new account by handle, Twidget automatically sends
+the public handle directly to vxTwitter, which also receives your IP address.
+Twidget checks the returned account ID against the current FxTwitter profile
+before asking you to confirm. This lookup does not require or enable shared history.
 
 These requests return public profile fields, statistics, posts, and media
 needed for the dashboard and widgets. Providers also receive ordinary network
@@ -307,8 +313,8 @@ tracking.
 
 Information may be processed by the following categories of recipient:
 
-- public-profile and analytics providers selected by the user, including
-  FxTwitter/FxEmbed, X, TwitterAPIs, and a configured bridge operator;
+- public-profile and analytics providers, including
+  FxTwitter/FxEmbed, vxTwitter, X, TwitterAPIs, and a configured bridge operator;
 - Google, for optional Gemini Cloud processing and ML Kit SDK operations;
 - GitHub and the developers’ private issue tracker, for reports you submit;
 - GitHub, for release notes and, in GitHub builds, update checks and downloads;

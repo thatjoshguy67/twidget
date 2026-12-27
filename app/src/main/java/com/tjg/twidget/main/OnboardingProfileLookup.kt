@@ -5,6 +5,8 @@ import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.SharedProfileDetails
 import com.tjg.twidget.providers.FxTwitterClient
+import java.io.IOException
+import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
@@ -57,17 +59,56 @@ internal object OnboardingProfileLookup {
         return profile
     }
 
+    // vxTwitter is an ID hint only. Never use its cached counts or accept a different owner.
+    internal fun publicIdHint(handle: String): String =
+        HttpTransport.requireSuccess(
+            HttpTransport.get(ReportOperation.X_PROFILE, "https://api.vxtwitter.com/$handle",
+                connectTimeoutMs = 4000, readTimeoutMs = 5000, userAgent = "Twidget (Android)"),
+            "vxTwitter",
+        )
+
+    private fun discover(
+        username: String,
+        savedId: String,
+        fetch: (String, String) -> ProfileStats,
+        readHint: ((String) -> String)?,
+    ): ProfileStats {
+        try {
+            return fetch(username, savedId)
+        } catch (missing: HttpTransport.HttpException) {
+            if (missing.code != 404 || savedId.isNotEmpty() || readHint == null) throw missing
+            val hint = try {
+                JSONObject(readHint(username))
+            } catch (_: IOException) {
+                throw missing
+            } catch (_: HttpTransport.HttpException) {
+                throw missing
+            } catch (_: JSONException) {
+                throw missing
+            }
+            val handle = hint.opt("screen_name") as? String ?: throw missing
+            val id = when (val raw = hint.opt("id")) {
+                is Long, is Int, is String -> raw.toString()
+                else -> throw missing
+            }
+            if (!OnboardingHandleInput.sameAccount(handle, username) ||
+                !numericId.matches(id) || id.startsWith('0')) throw missing
+            return verifiedById(username, id, savedId) { fetch(username, it) }
+        }
+    }
+
     fun resolve(
         handle: String,
         savedId: String,
         fetch: (String, String) -> ProfileStats = FxTwitterClient::fetchProfile,
         readProfile: (String) -> String = ::publicProfile,
         fallbackProfile: ((String) -> ProfileStats?)? = null,
+        readHint: ((String) -> String)? = null,
     ): ProfileStats {
         val username = OnboardingHandleInput.normalize(handle)
         require(OnboardingHandleInput.isValid(username))
         val profile = try {
-            fetch(username, savedId)
+            discover(username, savedId, fetch, readHint)
         } catch (error: HttpTransport.HttpException) {
             // FxTwitter sometimes returns 404 even for active accounts, including lookups by ID.
             if (error.code != 404) throw error

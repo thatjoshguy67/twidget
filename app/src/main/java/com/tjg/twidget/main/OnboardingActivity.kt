@@ -663,6 +663,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                     OnboardingProfileLookup.resolve(
                         input.username,
                         pinnedId,
+                        readHint = OnboardingProfileLookup::publicIdHint,
                         fallbackProfile = { handle ->
                             val settings = TwidgetStore.settings(this)
                             val selected = when (settings.dataSource) {

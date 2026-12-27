@@ -15,25 +15,6 @@ internal object OnboardingProfileLookup {
     private val profileRecord = """value:"{\"data\":{\"user_result_by_screen_name\":"""
     private val numericId = Regex("[0-9]{1,20}")
 
-    fun resolvePost(
-        input: OnboardingHandleInput.Lookup,
-        savedId: (String) -> String,
-        readPost: (String) -> String = { id ->
-            HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE,
-                "https://api.fxtwitter.com/i/status/$id", userAgent = "Twidget (Android)"), "FxTwitter")
-        },
-        fetchById: (String) -> ProfileStats = FxTwitterClient::fetchProfileById,
-    ): ProfileStats {
-        val postId = requireNotNull(input.postId)
-        require(postId.matches(Regex("[1-9][0-9]{0,19}")))
-        val tweet = JSONObject(readPost(postId)).getJSONObject("tweet")
-        check(tweet.getString("id") == postId)
-        val author = tweet.getJSONObject("author")
-        val username = OnboardingHandleInput.normalize(author.getString("screen_name"))
-        check(OnboardingHandleInput.isValid(username) && (input.username.isEmpty() || input.username == username))
-        return verifiedById(username, author.getString("id"), savedId(username), fetchById)
-    }
-
     // Some provider parsers substitute the requested handle when the response omits it.
     // Use their ID only as a hint and verify the current owner before confirmation.
     fun verifySelected(

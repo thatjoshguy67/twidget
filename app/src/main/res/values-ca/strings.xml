@@ -401,7 +401,6 @@
     <string name="onboarding_account_not_found">No hem pogut trobar aquest compte d\'X. Comprova el nom d\'usuari i torna-ho a provar.</string>
     <string name="onboarding_account_check_failed">No s’ha pogut verificar el nom d’usuari. Torna-ho a provar més tard.</string>
     <string name="onboarding_handle_privacy">Si FxTwitter no troba el teu nom d’usuari, Twidget l’envia a vxTwitter, que també veu la teva adreça IP.</string>
-    <string name="onboarding_post_check_failed">No s’ha pogut verificar l’autor. Prova amb una altra publicació pública o escriu el nom d’usuari.</string>
     <string name="onboarding_checking_account">Comprovant compte…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciant…</string>

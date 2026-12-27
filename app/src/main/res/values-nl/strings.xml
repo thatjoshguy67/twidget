@@ -406,7 +406,6 @@
     <string name="onboarding_account_not_found">We konden dat X-account niet vinden. Controleer de gebruikersnaam en probeer het opnieuw.</string>
     <string name="onboarding_account_check_failed">Deze gebruikersnaam kon niet worden geverifieerd. Probeer het later opnieuw.</string>
     <string name="onboarding_handle_privacy">Als FxTwitter je gebruikersnaam niet vindt, stuurt Twidget die naar vxTwitter. Ook je IP-adres is dan zichtbaar voor vxTwitter.</string>
-    <string name="onboarding_post_check_failed">De auteur kon niet worden geverifieerd. Probeer een ander openbaar bericht of voer de gebruikersnaam in.</string>
     <string name="onboarding_checking_account">Account controleren…</string>
     <string name="continue_button">Doorgaan</string>
     <string name="starting_twidget">Starten…</string>

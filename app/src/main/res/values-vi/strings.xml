@@ -484,7 +484,6 @@
         người dùng và thử lại.</string>
     <string name="onboarding_account_check_failed">Hiện không thể xác minh tên người dùng này. Vui lòng thử lại sau.</string>
     <string name="onboarding_handle_privacy">Nếu FxTwitter không tìm thấy tên người dùng, Twidget sẽ gửi tên đó đến vxTwitter. Dịch vụ này cũng thấy địa chỉ IP của bạn.</string>
-    <string name="onboarding_post_check_failed">Không thể xác minh tác giả. Hãy thử bài đăng công khai khác hoặc nhập tên người dùng.</string>
     <string name="onboarding_checking_account">Đang kiểm tra tài khoản…</string>
     <string name="continue_button">Tiếp tục</string>
     <string name="starting_twidget">Đang khởi động…</string>

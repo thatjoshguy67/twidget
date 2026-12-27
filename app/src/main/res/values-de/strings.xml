@@ -403,7 +403,6 @@
     <string name="onboarding_account_not_found">Dieser X-Account wurde nicht gefunden. Überprüfe den Benutzernamen und versuche es erneut.</string>
     <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es später erneut.</string>
     <string name="onboarding_handle_privacy">Wenn FxTwitter deinen Benutzernamen nicht findet, sendet Twidget ihn an vxTwitter. Dabei erhält vxTwitter auch deine IP-Adresse.</string>
-    <string name="onboarding_post_check_failed">Der Autor konnte nicht bestätigt werden. Versuche es mit einem anderen öffentlichen Beitrag oder gib den Benutzernamen ein.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>
     <string name="continue_button">Weiter</string>
     <string name="starting_twidget">Startet…</string>

@@ -153,47 +153,15 @@ class OnboardingProfileLookupTest {
         }
     }
 
-    private val postBody = """{"tweet":{"id":"20","author":{"screen_name":"Example","id":"123"},
-        "quote":{"author":{"screen_name":"Other","id":"999"}}}}"""
-
-    @Test fun publicPostResolvesByAuthorIdWithoutForwardingShareParameters() {
+    @Test fun postLinksAreRejectedBeforeAnyAccountLookup() {
         for (url in listOf("https://x.com/Example/status/20?s=46&t=secret",
             "https://twitter.com/example/status/20", "https://x.com/i/status/20",
             "https://mobile.twitter.com/i/web/status/20#media")) {
-            val input = requireNotNull(OnboardingHandleInput.lookup(url))
-            val result = OnboardingProfileLookup.resolvePost(input,
-                { assertEquals("example", it); "123" },
-                { assertEquals("20", it); postBody },
-                { assertEquals("123", it); live })
-            assertSame(live, result)
-        }
-    }
-
-    @Test fun rejectsUntrustedLinksBeforeNetworkAccess() {
-        for (url in listOf("http://x.com/example/status/20", "https://x.com.fake/example/status/20",
-            "https://x.com@fake/example/status/20", "https://x.com/example/status/0",
-            "https://x.com/example/status/2/other", "https://x.com/example/status/20%2F",
-            "https://x.com/other%2Fexample/status/20", "https://t.co/abc")) {
-            assertNull(url, OnboardingHandleInput.lookup(url))
-        }
-        assertEquals(OnboardingHandleInput.Lookup("example"), OnboardingHandleInput.lookup(" @Example "))
-    }
-
-    @Test fun rejectsWrongPostQuotedAuthorAndReusedHandle() {
-        val input = requireNotNull(OnboardingHandleInput.lookup("https://x.com/example/status/20"))
-        for (body in listOf(postBody.replace("20", "21"), postBody.replace("Example", "Other"),
-            postBody.replace("123", "bad"))) {
-            assertThrows(IllegalStateException::class.java) {
-                OnboardingProfileLookup.resolvePost(input, { "" }, { body }, { throw AssertionError() })
-            }
-        }
-        assertThrows(IllegalStateException::class.java) {
-            OnboardingProfileLookup.resolvePost(input, { "999" }, { postBody }, { throw AssertionError() })
-        }
-        for (invalid in listOf(live.copy(userName = "other"), live.copy(userId = "999"),
-            live.copy(postsKnown = false), live.copy(followersCount = -1))) {
-            assertThrows(IllegalStateException::class.java) {
-                OnboardingProfileLookup.resolvePost(input, { "" }, { postBody }, { invalid })
+            assertFalse(url, OnboardingHandleInput.isValid(url))
+            assertThrows(IllegalArgumentException::class.java) {
+                OnboardingProfileLookup.resolve(url, "", { _, _ -> error("Unexpected profile request") },
+                    { error("Unexpected web request") }, { error("Unexpected provider request") },
+                    readHint = { error("Unexpected ID lookup") })
             }
         }
     }

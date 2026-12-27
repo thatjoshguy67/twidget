@@ -400,7 +400,6 @@
     <string name="onboarding_account_not_found">No pudimos encontrar esa cuenta de X. Comprueba el nombre de usuario e inténtalo de nuevo.</string>
     <string name="onboarding_account_check_failed">No se pudo verificar este usuario. Vuelve a intentarlo más tarde.</string>
     <string name="onboarding_handle_privacy">Si FxTwitter no encuentra tu usuario, Twidget lo envía a vxTwitter, que también ve tu dirección IP.</string>
-    <string name="onboarding_post_check_failed">No se pudo verificar el autor. Prueba con otra publicación pública o introduce el nombre de usuario.</string>
     <string name="onboarding_checking_account">Comprobando cuenta…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciando…</string>

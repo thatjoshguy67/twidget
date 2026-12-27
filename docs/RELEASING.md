@@ -19,8 +19,7 @@ the Git repository.
   APK or GitHub Actions build.
 - GitHub Actions stores the Discord release-channel webhook as the encrypted
   repository secret `DISCORD_RELEASE_WEBHOOK_URL`. Stable and beta workflows
-  post through it only after their GitHub Release is published; the Debug Build
-  workflow never uses it.
+  post through it only after their GitHub Release is published.
 - Railway stores its database, Redis, X API, administration, and service tokens
   in Railway variables. Never copy their values into a repository file,
   workflow, issue, log, or release note.
@@ -74,7 +73,6 @@ CI provides these downloads in each run's **Artifacts** section:
 
 | Workflow | GitHub distribution | Play distribution |
 | --- | --- | --- |
-| Debug Build (currently disabled) | CI artifacts only; public rolling debug releases are retired | — |
 | Play Build (pushes to main/staging) | — | Unsigned validation AAB in `twidget-play-validation-unsigned`; do not upload |
 | Pre-release | Signed beta APK/AAB on the GitHub pre-release | Signed beta APK/AAB in `twidget-play-<version>-beta.<number>` |
 | Release | Signed release APK/AAB on the GitHub release | Signed release APK/AAB in `twidget-play-<version>` |
@@ -220,9 +218,7 @@ updating the GitHub secret before the next release.
 Debug builds always use the checked-in development key and install as
 **Twidget Debug** (`com.tjg.twidget.debug`). The launcher icon uses blue bars on a white-to-pale-blue
 background gradient, matching the inverted-palette Figma mockup. Stable/beta retain `com.tjg.twidget` and production signing.
-There is no production-signing override for debug builds, and the debug workflow
-has no release-signing credentials or public publishing job. The workflow remains
-disabled following retirement of the public debug channel.
+Build debug variants locally only. Never publish debug APKs or bundles to GitHub or Play.
 
 Build and install on a connected device with:
 

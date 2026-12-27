@@ -20,6 +20,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             val appVersion = AppVersion.load(this)
             val baseVersionName = appVersion.versionName
             val ci = providers.environmentVariable("CI").map { it.toBoolean() }.orElse(false)
+            val fastDebugResources = providers.gradleProperty("fastDebugResources")
+                .map { it.toBooleanStrict() }
+                .orElse(ci.map { !it })
             val timestamp = providers.gradleProperty("timestampDebug").map { it.toBooleanStrict() }
             val debugVersionName = providers.of(DebugBuildTimestamp::class.java) {
                 parameters.useClock.set(timestamp.orElse(ci))
@@ -39,7 +42,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             extensions.configure<ApplicationAndroidComponentsExtension> {
                 onVariants { variant ->
-                    if (variant.buildType == "debug" && providers.gradleProperty("fastDebugResources").orNull == "true") {
+                    if (variant.buildType == "debug" && fastDebugResources.get()) {
                         variant.androidResources.noCompress.add("ttf")
                     }
                     variant.outputs.forEach { output ->

@@ -347,10 +347,10 @@ For a dated build that identifies when you packaged local edits, run
 `./gradlew :app:assembleGithubDebug -PtimestampDebug=true`. The debug package
 keeps version code `100300198`, so `adb install -r` preserves its data.
 
-For repeated resource edits, add `-PfastDebugResources=true` to the debug
-build command. This stores TrueType fonts uncompressed, increasing the debug
-APK by about 15 MiB. It keeps every locale and leaves beta and release packaging
-unchanged. Keep the same options between builds to maximise cache reuse.
+Local debug builds store TrueType fonts uncompressed by default to speed up
+resource edits. This adds about 15 MiB to the APK. Use `-PfastDebugResources=false`
+for a smaller debug APK. CI defaults to compressed fonts. Beta and release
+packaging are unaffected by this option.
 
 Beta APKs keep `<version>-beta.N`; the Pre-release workflow derives `N` from
 existing beta tags. Changing the stable version resets beta numbering to `.1`.

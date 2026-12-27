@@ -13,12 +13,56 @@ internal object OnboardingProfileLookup {
     private val profileRecord = """value:"{\"data\":{\"user_result_by_screen_name\":"""
     private val numericId = Regex("[0-9]{1,20}")
 
+    fun resolvePost(
+        input: OnboardingHandleInput.Lookup,
+        savedId: (String) -> String,
+        readPost: (String) -> String = { id ->
+            HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE,
+                "https://api.fxtwitter.com/i/status/$id", userAgent = "Twidget (Android)"), "FxTwitter")
+        },
+        fetchById: (String) -> ProfileStats = FxTwitterClient::fetchProfileById,
+    ): ProfileStats {
+        val postId = requireNotNull(input.postId)
+        require(postId.matches(Regex("[1-9][0-9]{0,19}")))
+        val tweet = JSONObject(readPost(postId)).getJSONObject("tweet")
+        check(tweet.getString("id") == postId)
+        val author = tweet.getJSONObject("author")
+        val username = OnboardingHandleInput.normalize(author.getString("screen_name"))
+        check(OnboardingHandleInput.isValid(username) && (input.username.isEmpty() || input.username == username))
+        return verifiedById(username, author.getString("id"), savedId(username), fetchById)
+    }
+
+    // Some provider parsers substitute the requested handle when the response omits it.
+    // Use their ID only as a hint and verify the current owner before confirmation.
+    fun verifySelected(
+        username: String, savedId: String, selected: ProfileStats,
+        fetchById: (String) -> ProfileStats = FxTwitterClient::fetchProfileById,
+    ): ProfileStats {
+        check(OnboardingHandleInput.sameAccount(selected.userName, username))
+        return verifiedById(username, selected.userId, savedId, fetchById)
+    }
+
+    private fun verifiedById(username: String, id: String, savedId: String, fetchById: (String) -> ProfileStats): ProfileStats {
+        check(numericId.matches(id) && (savedId.isEmpty() || savedId == id))
+        val profile = fetchById(id)
+        check(profile.userId == id && OnboardingHandleInput.sameAccount(profile.userName, username))
+        return complete(profile)
+    }
+
+    private fun complete(profile: ProfileStats): ProfileStats {
+        check(numericId.matches(profile.userId) &&
+            profile.followersKnown && profile.followingKnown && profile.postsKnown &&
+            profile.followersCount >= 0 && profile.followingsCount >= 0 && profile.statusesCount >= 0
+        ) { "Incomplete profile." }
+        return profile
+    }
+
     fun resolve(
         handle: String,
         savedId: String,
         fetch: (String, String) -> ProfileStats = FxTwitterClient::fetchProfile,
         readProfile: (String) -> String = ::publicProfile,
-        sharedProfile: ((String) -> ProfileStats?)? = null,
+        fallbackProfile: ((String) -> ProfileStats?)? = null,
     ): ProfileStats {
         val username = OnboardingHandleInput.normalize(handle)
         require(OnboardingHandleInput.isValid(username))
@@ -40,13 +84,9 @@ internal object OnboardingProfileLookup {
                     fetch(username, "")
                 } catch (retry: HttpTransport.HttpException) {
                     if (retry.code != 404) throw retry
-                    checkNotNull(sharedProfile?.invoke(username)) { "X account could not be verified." }
+                    checkNotNull(fallbackProfile?.invoke(username)) { "X account could not be verified." }
                 }
-                check(numericId.matches(recovered.userId) &&
-                    recovered.followersKnown && recovered.followingKnown && recovered.postsKnown &&
-                    recovered.followersCount >= 0 && recovered.followingsCount >= 0 && recovered.statusesCount >= 0
-                ) { "Incomplete profile." }
-                recovered
+                complete(recovered)
             }
         }
         check(OnboardingHandleInput.sameAccount(profile.userName, username) &&

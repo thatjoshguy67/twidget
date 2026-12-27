@@ -401,7 +401,9 @@
     <string name="onboarding_username_label">X Benutzername</string>
     <string name="onboarding_username_error">Gültigen X-Benutzernamen eingeben.</string>
     <string name="onboarding_account_not_found">Dieser X-Account wurde nicht gefunden. Überprüfe den Benutzernamen und versuche es erneut.</string>
-    <string name="onboarding_account_check_failed">Dieser Account konnte im Moment nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es erneut oder füge einen Link zu einem öffentlichen Beitrag dieses Accounts ein.</string>
+    <string name="onboarding_post_hint">Oder füge einen Link zu einem öffentlichen Beitrag dieses Accounts ein</string>
+    <string name="onboarding_post_check_failed">Der Autor konnte nicht bestätigt werden. Versuche es mit einem anderen öffentlichen Beitrag oder gib den Benutzernamen ein.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>
     <string name="continue_button">Weiter</string>
     <string name="starting_twidget">Startet…</string>

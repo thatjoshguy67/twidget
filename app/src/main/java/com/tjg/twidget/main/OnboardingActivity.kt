@@ -44,6 +44,8 @@ import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.providers.RettiwtClient
+import com.tjg.twidget.providers.TwitterApisClient
+import com.tjg.twidget.providers.XApiClient
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.followers.TopFollowersBridgeCache
 import com.tjg.twidget.followers.TopFollowersStore
@@ -498,7 +500,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 step == STEP_WIDGETS -> getString(R.string.add_widget)
                 else -> getString(R.string.continue_button)
             }
-            isEnabled = !isStarting && (step != STEP_PROFILE || cleanUsername().isValidUsername())
+            isEnabled = !isStarting && (step != STEP_PROFILE || profileInput() != null)
             visibility = View.VISIBLE
             alpha = if (isEnabled) 1f else 0.5f
             layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
@@ -636,8 +638,8 @@ class OnboardingActivity : EdgeToEdgeActivity() {
 
     private fun submitProfile() {
         if (isStarting || step != STEP_PROFILE) return
-        val username = cleanUsername()
-        if (!username.isValidUsername()) {
+        val input = profileInput()
+        if (input == null) {
             showUsernameError(R.string.onboarding_username_error)
             return
         }
@@ -653,11 +655,28 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             }
         }) {
             val result = runCatching {
-                OnboardingProfileLookup.resolve(
-                    username,
-                    TwidgetStore.currentStats(this, username).userId,
-                    sharedProfile = { handle -> RettiwtClient.onboardingProfile(TwidgetStore.settings(this), handle) },
-                )
+                fun savedId(handle: String) = TwidgetStore.currentStats(this, handle).userId
+                if (input.postId != null) {
+                    OnboardingProfileLookup.resolvePost(input, ::savedId)
+                } else {
+                    val pinnedId = savedId(input.username)
+                    OnboardingProfileLookup.resolve(
+                        input.username,
+                        pinnedId,
+                        fallbackProfile = { handle ->
+                            val settings = TwidgetStore.settings(this)
+                            val selected = when (settings.dataSource) {
+                                TwidgetStore.DATA_SOURCE_X_API -> if (XApiClient.hasCredentials(settings))
+                                    XApiClient.fetchProfile(this, handle) else null
+                                TwidgetStore.DATA_SOURCE_TWITTERAPIS -> if (TwitterApisClient.hasCredentials(this))
+                                    TwitterApisClient.fetchProfile(this, handle) else null
+                                else -> null
+                            }
+                            if (selected == null) RettiwtClient.onboardingProfile(settings, handle)
+                            else OnboardingProfileLookup.verifySelected(handle, pinnedId, selected)
+                        },
+                    )
+                }
             }
             postUiIfCurrent(generation) {
                 isStarting = false
@@ -668,6 +687,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                         accountSession.candidate = result.getOrThrow()
                         goToStep(STEP_CONFIRM)
                     }
+                    input.postId != null -> showUsernameError(R.string.onboarding_post_check_failed)
                     onboardingAccountIsMissing(error) -> showUsernameError(R.string.onboarding_account_not_found)
                     else -> showUsernameError(R.string.onboarding_account_check_failed)
                 }
@@ -957,11 +977,8 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         )
     }
 
-    private fun cleanUsername(): String =
-        OnboardingHandleInput.normalize(findViewById<EditText>(R.id.username_input).text.toString())
-
-    private fun String.isValidUsername(): Boolean =
-        OnboardingHandleInput.isValid(this)
+    private fun profileInput() =
+        OnboardingHandleInput.lookup(findViewById<EditText>(R.id.username_input).text.toString())
 
     companion object {
         const val EXTRA_ADD_ACCOUNT = "com.tjg.twidget.extra.ADD_ACCOUNT"

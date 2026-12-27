@@ -404,7 +404,9 @@
     <string name="onboarding_username_label">X-gebruikersnaam</string>
     <string name="onboarding_username_error">Voer een geldige X-gebruikersnaam in.</string>
     <string name="onboarding_account_not_found">We konden dat X-account niet vinden. Controleer de gebruikersnaam en probeer het opnieuw.</string>
-    <string name="onboarding_account_check_failed">Kan dat account nu niet controleren. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="onboarding_account_check_failed">Deze gebruikersnaam kon niet worden geverifieerd. Probeer het opnieuw of plak een link naar een openbaar bericht van dit account.</string>
+    <string name="onboarding_post_hint">Of plak een link naar een openbaar bericht van dit account</string>
+    <string name="onboarding_post_check_failed">De auteur kon niet worden geverifieerd. Probeer een ander openbaar bericht of voer de gebruikersnaam in.</string>
     <string name="onboarding_checking_account">Account controleren…</string>
     <string name="continue_button">Doorgaan</string>
     <string name="starting_twidget">Starten…</string>

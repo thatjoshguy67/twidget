@@ -403,7 +403,9 @@
     <string name="onboarding_username_label">Nom d\'utilisateur X</string>
     <string name="onboarding_username_error">Saisis un nom d\'utilisateur X valide.</string>
     <string name="onboarding_account_not_found">Nous n\'avons pas trouvé ce compte X. Vérifie le nom d\'utilisateur et réessaie.</string>
-    <string name="onboarding_account_check_failed">Impossible de vérifier ce compte pour le moment. Vérifie ta connexion et réessaie.</string>
+    <string name="onboarding_account_check_failed">Impossible de vérifier ce nom d’utilisateur. Réessaie ou colle le lien d’une publication publique de ce compte.</string>
+    <string name="onboarding_post_hint">Ou colle le lien d’une publication publique de ce compte</string>
+    <string name="onboarding_post_check_failed">Impossible de vérifier l’auteur. Essaie une autre publication publique ou saisis le nom d’utilisateur.</string>
     <string name="onboarding_checking_account">Vérification du compte…</string>
     <string name="continue_button">Continuer</string>
     <string name="starting_twidget">Démarrage…</string>

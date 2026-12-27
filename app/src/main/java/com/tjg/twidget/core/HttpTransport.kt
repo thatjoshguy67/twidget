@@ -25,7 +25,7 @@ internal object HttpTransport {
             ?.value.orEmpty()
     }
 
-    class HttpException(val code: Int, message: String) : IllegalStateException(message) {
+    class HttpException(val code: Int, message: String, val retryAfterSeconds: Long? = null) : IllegalStateException(message) {
         val isPermanentClientError: Boolean get() = code in 400..499 && code != 408 && code != 429
     }
 
@@ -123,7 +123,8 @@ internal object HttpTransport {
 
     fun requireSuccess(response: Response, errorPrefix: String): String {
         if (response.code !in 200..299) {
-            throw HttpException(response.code, "$errorPrefix HTTP ${response.code}: ${response.body.take(300)}")
+            throw HttpException(response.code, "$errorPrefix HTTP ${response.code}: ${response.body.take(300)}",
+                response.headerValues("Retry-After").firstOrNull()?.trim()?.toLongOrNull()?.takeIf { it >= 0 })
         }
         return response.body
     }

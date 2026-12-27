@@ -196,6 +196,24 @@ class BriefPresentationInstrumentedTest {
                     assertEquals(View.GONE, activity.findViewById<View>(R.id.brief_provider_required).visibility)
                     assertFalse(BriefStore.read(context, account)!!.hasGeneratedNarrative)
                     saveScreen(activity.findViewById(R.id.brief_root), "brief-retained-failure.png")
+                    failure.invoke(activity, BriefAiResult(source, BriefLocalStatus.AVAILABLE, R.string.review_error_service), false)
+                    assertEquals(activity.getString(R.string.review_error_service),
+                        activity.findViewById<TextView>(R.id.brief_refresh_error_body).text.toString())
+                    val route = BriefProviderConfig.capture(activity)
+                    assertThrows(com.tjg.twidget.core.HttpTransport.HttpException::class.java) {
+                        BriefCloudCooldown.shared.request(route) {
+                            throw com.tjg.twidget.core.HttpTransport.HttpException(429, "fixture", 2)
+                        }
+                    }
+                    failure.invoke(activity, BriefAiResult(source, BriefLocalStatus.AVAILABLE, R.string.review_error_quota), false)
+                    assertEquals(success.headline, activity.findViewById<TextView>(R.id.brief_summary_title).text.toString())
+                    assertFalse(activity.findViewById<View>(R.id.brief_refresh_error_action).isEnabled)
+                }
+                Thread.sleep(2500)
+                scenario.onActivity { activity ->
+                    val retry = activity.findViewById<TextView>(R.id.brief_refresh_error_action)
+                    assertTrue(retry.isEnabled)
+                    assertEquals(activity.getString(R.string.brief_generation_retry), retry.text.toString())
                 }
                 instrumentation.waitForIdleSync(); Thread.sleep(400)
                 instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->

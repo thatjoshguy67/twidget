@@ -75,10 +75,14 @@ internal object BriefCoachAiRunner {
                             },
                             accepts = { true }) { prompt, selected ->
                             runInterruptible(Dispatchers.IO) {
-                                if (route.method != "gemini") return@runInterruptible BriefOpenAi.request(context, route, prompt, BriefCoachAi.languageInstruction(prepared), selected)
-                                cloudRequest(context, route, prompt, selected, BriefCoachAi.languageInstruction(prepared)) { data ->
-                                BriefReviewDebugLog.record(context, "CLOUD_HTTP", data)
-                            } }
+                                BriefCloudCooldown.shared.request(route) {
+                                    val instruction = BriefCoachAi.languageInstruction(prepared)
+                                    if (route.method != "gemini") BriefOpenAi.request(context, route, prompt, instruction, selected)
+                                    else cloudRequest(context, route, prompt, selected, instruction) { data ->
+                                        BriefReviewDebugLog.record(context, "CLOUD_HTTP", data)
+                                    }
+                                }
+                            }
                         }
                         if (result is BriefCoachGeneration.Success) route.requireCloud(context)
                         when (result) {
@@ -201,7 +205,8 @@ internal object BriefCoachAiRunner {
                 try {
                     return request(prompt, selected)
                 } catch (error: HttpTransport.HttpException) {
-                    if (serviceRetriesRemaining == 0 || error.code !in setOf(500, 502, 503, 504)) throw error
+                    if (serviceRetriesRemaining == 0 || error.code !in setOf(500, 502, 503, 504) ||
+                        (error.retryAfterSeconds ?: 0) > 1) throw error
                     serviceRetriesRemaining--
                     onTransientFailure(error.code)
                     retryDelay()

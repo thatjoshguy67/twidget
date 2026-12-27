@@ -91,4 +91,50 @@ class BriefCloudRecoveryTest {
             assertEquals(1, calls)
         }
     }
+
+    private val route = BriefProviderConfig(BriefProviderMode.CLOUD, "key", null, 1, 1, "model", false)
+
+    @Test fun quotaHonoursRetryAfterAcrossBriefAndReviewWithoutBlockingNewCredentials() {
+        var time = 0L
+        val gate = BriefCloudCooldown { time }
+        val limited = HttpTransport.Response(429, "", mapOf("retry-after" to listOf("90")))
+        assertThrows(HttpTransport.HttpException::class.java) {
+            gate.request(route) { HttpTransport.requireSuccess(limited, "fixture") }
+        }
+        assertEquals(90L, gate.remainingSeconds(route))
+        time = 89_999
+        assertEquals(1L, gate.remainingSeconds(route))
+        assertEquals("ok", gate.request(route.copy(revision = 2)) { "ok" })
+        assertEquals("ok", gate.request(route.copy(model = "other")) { "ok" })
+        val error = assertThrows(BriefReviewException::class.java) {
+            gate.request(route.copy(review = true)) { fail("Provider called while rate limited") }
+        }
+        assertEquals(BriefReviewFailure.QUOTA, error.reason)
+        time++
+        assertEquals(0L, gate.remainingSeconds(route))
+        assertEquals("ok", gate.request(route) { "ok" })
+    }
+
+    @Test fun streamedQuotaUsesDefaultCooldownAndDoesNotRetryAsServiceFailure() {
+        var time = 0L
+        val gate = BriefCloudCooldown { time }
+        val error = assertThrows(BriefReviewException::class.java) {
+            BriefCloudRetry { fail("Unexpected retry") }.request {
+                gate.request(route) {
+                    BriefOpenAi.parseStream("""data: {"type":"error","code":"insufficient_quota"}""")
+                }
+            }
+        }
+        assertEquals(BriefReviewFailure.QUOTA, error.reason)
+        assertThrows(BriefReviewException::class.java) { gate.request(route) { fail("Unexpected request") } }
+        time = 60_000
+        assertTrue(gate.request(route) { true })
+    }
+
+    @Test fun serviceRetryRespectsLongProviderDelays() {
+        val error = HttpTransport.HttpException(503, "unavailable", 30)
+        assertSame(error, assertThrows(HttpTransport.HttpException::class.java) {
+            BriefCloudRetry { fail("Unexpected retry") }.request { throw error }
+        })
+    }
 }

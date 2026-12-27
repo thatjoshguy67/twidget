@@ -255,7 +255,7 @@ internal object BriefOpenAi {
                     throw BriefReviewException(when {
                         type == "response.incomplete" && reason == "content_filter" -> BriefReviewFailure.BLOCKED
                         code.contains("usage_unavailable") -> BriefReviewFailure.SERVICE
-                        code.contains("usage_limit") || code.contains("rate_limit") -> BriefReviewFailure.QUOTA
+                        code.contains("usage_limit") || code.contains("rate_limit") || code == "insufficient_quota" -> BriefReviewFailure.QUOTA
                         code.contains("invalid_user") || code.contains("authentication") -> BriefReviewFailure.AUTHENTICATION
                         type == "response.incomplete" -> BriefReviewFailure.OUTPUT_LIMIT
                         else -> BriefReviewFailure.SERVICE

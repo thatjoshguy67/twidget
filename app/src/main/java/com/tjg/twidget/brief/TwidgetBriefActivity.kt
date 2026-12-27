@@ -138,6 +138,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     private var apiKeyPromptShown = false
     private var providerDialog: AlertDialog? = null
     private var apiKeyDialog: AlertDialog? = null
+    private var quotaCountdown: kotlinx.coroutines.Job? = null
     private var loadJob: kotlinx.coroutines.Job? = null
     private val savedBackdropPreview get() = TwidgetStore.debugMenuUnlocked(this) &&
         intent.getBooleanExtra(BriefBackdropDebug.EXTRA_SAVED_PREVIEW, false)
@@ -699,6 +700,7 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
     }
 
     private fun showProviderSetupIfRequired(result: BriefAiResult, allowCovered: Boolean = false): Boolean {
+        quotaCountdown?.cancel()
         if (allowCovered && BriefGenerationCadence.isCovered(this, result.snapshot)) {
             providerSetupRequired = false
             return false
@@ -735,8 +737,11 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
         listOf(R.id.brief_provider_required_body, R.id.brief_refresh_error_body).forEach { id ->
             findViewById<TextView>(id).setText(body)
         }
-        listOf(R.id.brief_provider_required_action, R.id.brief_refresh_error_action).forEach { id ->
-            findViewById<TextView>(id).apply {
+        val actions = listOf(R.id.brief_provider_required_action, R.id.brief_refresh_error_action)
+            .map { findViewById<TextView>(it) }
+        actions.forEach { action ->
+            action.apply {
+                isEnabled = true
                 setText(when {
                     required -> R.string.brief_provider_required_action
                     download -> R.string.brief_prepare_local
@@ -754,6 +759,22 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
             }
         }
 
+        if (body == R.string.review_error_quota && !download) {
+            val route = BriefProviderConfig.capture(this)
+            val retry = getString(R.string.brief_generation_retry)
+            quotaCountdown = lifecycleScope.launch {
+                while (true) {
+                    val seconds = BriefCloudCooldown.shared.remainingSeconds(route)
+                    val label = if (seconds == 0L) retry else "$retry (${android.text.format.DateUtils.formatElapsedTime(seconds)})"
+                    actions.forEach {
+                        it.isEnabled = seconds == 0L
+                        it.text = label
+                    }
+                    if (seconds == 0L) break
+                    kotlinx.coroutines.delay(1000)
+                }
+            }
+        }
         setLoading(false)
         if (required && intent.getBooleanExtra(EXTRA_FROM_ONBOARDING, false) && !apiKeyPromptShown) {
             apiKeyPromptShown = true

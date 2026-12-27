@@ -661,50 +661,72 @@ internal object GeminiCloudBriefProvider {
             onDiagnostic?.invoke("CLOUD · API key is missing")
             return null
         }
+        fun send(prompt: String, label: String): String {
+            if (!source.isCurrentAccount(context)) throw CancellationException("Brief account changed")
+            route.requireCloud(context)
+            if (route.method != "gemini") {
+                return BriefOpenAi.request(context, route, prompt, SYSTEM_INSTRUCTION).also {
+                    onDiagnostic?.invoke("CLOUD · $label OpenAI response=${it.length} chars")
+                }
+            }
+            val model = route.model
+            val request = JSONObject().apply {
+                put("systemInstruction", JSONObject().put(
+                    "parts",
+                    JSONArray().put(JSONObject().put("text", SYSTEM_INSTRUCTION)),
+                ))
+                put("contents", JSONArray().put(JSONObject().apply {
+                    put("role", "user")
+                    put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                }))
+                put("generationConfig", JSONObject().apply {
+                    put("maxOutputTokens", 8192)
+                    if (model.startsWith("gemini-3")) {
+                        put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
+                    }
+                    put("responseMimeType", "application/json")
+                })
+            }
+            val response = HttpTransport.post(ReportOperation.GEMINI_BRIEF,
+                "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+                request.toString(),
+                headers = mapOf(
+                    "Content-Type" to "application/json",
+                    "x-goog-api-key" to route.geminiKey(context),
+                ),
+                readTimeoutMs = 30_000,
+            )
+            onDiagnostic?.invoke("CLOUD · $label HTTP ${response.code} · response=${response.body.length} chars")
+            return geminiResponseText(response) { status ->
+                onDiagnostic?.invoke("CLOUD · $label Gemini $status")
+            } ?: throw BriefReviewException(BriefReviewFailure.INVALID_RESPONSE)
+        }
+        return generateNarrative(source, strings, onFailure, onDiagnostic, onRawResponse) { prompt, label ->
+            BriefCloudCooldown.shared.request(route) { send(prompt, label) }
+        }
+    }
+
+    internal fun generateNarrative(
+        source: BriefSnapshot,
+        strings: BriefStrings,
+        onFailure: (BriefReviewFailure) -> Unit,
+        onDiagnostic: ((String) -> Unit)? = null,
+        onRawResponse: ((String) -> Unit)? = null,
+        retry: BriefCloudRetry = BriefCloudRetry(),
+        send: (String, String) -> String,
+    ): BriefSnapshot? {
         var validatedPartial: BriefSnapshot? = null
         return try {
-            fun requestText(prompt: String, label: String): String {
-                if (!source.isCurrentAccount(context)) throw CancellationException("Brief account changed")
-                route.requireCloud(context)
-                if (route.method != "gemini") {
-                    return BriefOpenAi.request(context, route, prompt, SYSTEM_INSTRUCTION).also {
-                        onDiagnostic?.invoke("CLOUD · $label OpenAI response=${it.length} chars")
-                    }
-                }
-                val model = route.model
-                val request = JSONObject().apply {
-                    put("systemInstruction", JSONObject().put(
-                        "parts",
-                        JSONArray().put(JSONObject().put("text", SYSTEM_INSTRUCTION)),
-                    ))
-                    put("contents", JSONArray().put(JSONObject().apply {
-                        put("role", "user")
-                        put("parts", JSONArray().put(JSONObject().put("text", prompt)))
-                    }))
-                    put("generationConfig", JSONObject().apply {
-                        put("maxOutputTokens", 8192)
-                        if (model.startsWith("gemini-3")) {
-                            put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
-                        }
-                        put("responseMimeType", "application/json")
-                    })
-                }
-                val response = HttpTransport.post(ReportOperation.GEMINI_BRIEF,
-                    "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
-                    request.toString(),
-                    headers = mapOf(
-                        "Content-Type" to "application/json",
-                        "x-goog-api-key" to route.geminiKey(context),
-                    ),
-                    readTimeoutMs = 30_000,
-                )
-                onDiagnostic?.invoke("CLOUD · $label HTTP ${response.code} · response=${response.body.length} chars")
-                return geminiResponseText(response) { status ->
-                    onDiagnostic?.invoke("CLOUD · $label Gemini $status")
-                } ?: throw BriefReviewException(BriefReviewFailure.INVALID_RESPONSE)
-            }
+            fun requestText(prompt: String, label: String) = retry.request { send(prompt, label) }
 
-            val initialText = requestText(promptFor(source, strings), "initial")
+            val initialText = try {
+                requestText(promptFor(source, strings), "initial")
+            } catch (error: Exception) {
+                val reason = reviewFailure(error)
+                if (reason !in setOf(BriefReviewFailure.INVALID_RESPONSE, BriefReviewFailure.OUTPUT_LIMIT)) throw error
+                onDiagnostic?.invoke("CLOUD · incomplete response · $reason")
+                ""
+            }
             val initial = BriefAiCardResponse.apply(source, initialText, BriefProviderUsed.CLOUD, strings)
             validatedPartial = initial.snapshot?.takeIf { it.hasPartialNarrative }
             val initialSnapshot = initial.snapshot?.takeIf { it.hasGeneratedNarrative }
@@ -713,27 +735,21 @@ internal object GeminiCloudBriefProvider {
                 initialSnapshot
             } else {
                 val failure = initial.failure
-                if (!isRepairableCloudFailure(failure)) {
-                    onRawResponse?.invoke(initialText)
-                    onDiagnostic?.invoke("CLOUD · response rejected · appliedCards=${initial.appliedCards} · reason=${failure ?: "incomplete narrative"}")
-                    initial.snapshot?.takeIf { it.hasPartialNarrative }
+                onRawResponse?.invoke("Initial response rejected:\n$initialText")
+                onDiagnostic?.invoke("CLOUD · validation failed · requesting one repair · reason=$failure")
+                val repairSource = initial.snapshot?.let(BriefIncrementalPolicy::pending) ?: source
+                val repairedText = requestText(cloudNumericRepairPrompt(repairSource, strings), "repair")
+                val repaired = BriefAiCardResponse.apply(repairSource, repairedText, BriefProviderUsed.CLOUD, strings)
+                val snapshot = repaired.snapshot?.let { result ->
+                    initial.snapshot?.let { BriefIncrementalPolicy.merge(it, result) } ?: result
+                }?.takeIf { it.hasPartialNarrative } ?: initial.snapshot?.takeIf { it.hasPartialNarrative }
+                if (snapshot?.hasGeneratedNarrative != true) {
+                    onRawResponse?.invoke("Repair response rejected:\n$repairedText")
+                    onDiagnostic?.invoke("CLOUD · repair rejected · appliedCards=${repaired.appliedCards} · reason=${repaired.failure ?: "incomplete narrative"}")
                 } else {
-                    onRawResponse?.invoke("Initial response rejected:\n$initialText")
-                    onDiagnostic?.invoke("CLOUD · validation failed · requesting one repair · reason=$failure")
-                    val repairSource = initial.snapshot?.let(BriefIncrementalPolicy::pending) ?: source
-                    val repairedText = requestText(cloudNumericRepairPrompt(repairSource, strings), "repair")
-                    val repaired = BriefAiCardResponse.apply(repairSource, repairedText, BriefProviderUsed.CLOUD, strings)
-                    val snapshot = repaired.snapshot?.let { result ->
-                        initial.snapshot?.let { BriefIncrementalPolicy.merge(it, result) } ?: result
-                    }?.takeIf { it.hasPartialNarrative } ?: initial.snapshot?.takeIf { it.hasPartialNarrative }
-                    if (snapshot == null) {
-                        onRawResponse?.invoke("Repair response rejected:\n$repairedText")
-                        onDiagnostic?.invoke("CLOUD · repair rejected · appliedCards=${repaired.appliedCards} · reason=${repaired.failure ?: "incomplete narrative"}")
-                    } else {
-                        onDiagnostic?.invoke("CLOUD · repair response validated")
-                    }
-                    snapshot
+                    onDiagnostic?.invoke("CLOUD · repair response validated")
                 }
+                snapshot
             }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -848,10 +864,8 @@ internal fun cloudNumericRepairPrompt(source: BriefSnapshot, strings: BriefStrin
         "Preserve every numeric sign exactly: never write 1 when the evidence says -1. " +
         "When a signed change would read unnaturally, omit its magnitude and use only the supplied before-and-after values. " +
         "Keep the brief_summary shortDescription to at most 100 characters by ending on a complete sentence. " +
-        "Include the brief_summary and every supplied card id."
-
-private fun isRepairableCloudFailure(failure: String?): Boolean =
-    failure != null && listOf("_numeric", "_length", "_missing").any(failure::contains)
+        "Return one complete JSON array with exactly the supplied ids. Keep each body to one short sentence. " +
+        if (source.summaryGenerated) "Omit the summary entirely." else "Include the brief_summary and every supplied card id."
 
 internal fun fitCompactCopy(value: String, maxChars: Int = 100): String? {
     val trimmed = value.trim()

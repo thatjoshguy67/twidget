@@ -1,0 +1,19 @@
+name: Android build environment
+description: Set up JDK, Gradle task caching and the Android SDK
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "25"
+    # Refresh Gradle state across commits on both long-lived branches.
+    - uses: gradle/actions/setup-gradle@v4
+      with:
+        cache-read-only: ${{ github.event_name != 'push' || (github.ref != 'refs/heads/main' && github.ref != 'refs/heads/staging') }}
+    - uses: android-actions/setup-android@v4
+      with:
+        packages: platform-tools
+    - name: Use CI Gradle properties
+      shell: bash
+      run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties

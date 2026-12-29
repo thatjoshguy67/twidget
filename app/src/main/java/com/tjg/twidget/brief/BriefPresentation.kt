@@ -17,10 +17,12 @@ data class BriefPresentation(
     internal fun matchesFollowerFacts(source: BriefSnapshot): Boolean =
         followerFactsKey.isNotBlank() && followerFactsKey == followerFactsKey(source)
 
-    internal fun matches(strings: BriefStrings, content: String): Boolean =
+    internal fun matchesScope(strings: BriefStrings, content: String): Boolean =
         title.isNotBlank() && body.isNotBlank() && shortDescription.isNotBlank() && generatedAt > 0 &&
-            language.equals(strings.languageTag, true) && contentFingerprint == content &&
-            BriefVoicePolicy.accepts("$title $body $shortDescription", strings)
+            language.equals(strings.languageTag, true) && contentFingerprint == content
+
+    internal fun matches(strings: BriefStrings, content: String): Boolean =
+        matchesScope(strings, content) && BriefVoicePolicy.accepts("$title $body $shortDescription", strings)
 
     companion object {
         internal fun from(snapshot: BriefSnapshot, strings: BriefStrings, content: String): BriefPresentation? {

@@ -254,6 +254,17 @@ class TwidgetBriefActivity : FoldablePopOverActivity() {
                 BriefRunCache.providerMatches(BriefSettingsStore.provider(this@TwidgetBriefActivity), initial.first.providerUsed) ||
                     BriefGenerationCadence.isCovered(this@TwidgetBriefActivity, initial.first)))
                 initial.first to initial.third else null
+            // Cached openings can bypass generation and its widget update entirely.
+            // Refresh once on entry, never on each layout or card rebind.
+            if (initial.second != null && debugScenario == BriefDebugScenario.REAL && !forceRefresh && !contentChanged) {
+                val app = applicationContext
+                val account = username
+                com.tjg.twidget.core.AppExecutors.execute {
+                    if (TwidgetStore.settings(app).username.equals(account, true)) {
+                        com.tjg.twidget.widget.TwidgetBriefWidget.updateAll(app)
+                    }
+                }
+            }
             if (cached != null) {
                 render(cached.first, cached.second)
                 prepareBriefEntrance()

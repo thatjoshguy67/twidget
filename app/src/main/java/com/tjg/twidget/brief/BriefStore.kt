@@ -72,8 +72,8 @@ object BriefStore {
         val content = BriefSettingsStore.contentFingerprint(context)
         val root = prefs(context).getString(key(account), null)?.let { runCatching { JSONObject(it) }.getOrNull() }
             ?.takeIf { it.optString("username").trim().trimStart('@').equals(account, true) }
-        val current = source?.takeIf { it.username.trim().trimStart('@').equals(account, true) }
-            ?: root?.let { runCatching { decode(it) }.getOrNull() }
+        val supplied = source?.takeIf { it.username.trim().trimStart('@').equals(account, true) }
+        val current = supplied ?: root?.let { runCatching { decode(it) }.getOrNull() }
         val remembered = readPresentation(root)
         fun usable(value: BriefPresentation): Boolean = value.matches(strings, content) &&
             (current == null || value.matchesFollowerFacts(current))
@@ -83,28 +83,21 @@ object BriefStore {
             remembered != null && remembered.evidenceKey == current.summaryEvidenceKey && usable(remembered)) {
             return remembered
         }
-        if (source != null && source.username.trim().trimStart('@').equals(account, true)) {
-            BriefPresentation.from(source, strings, content)?.takeIf { it.matches(strings, content) }?.let { return it }
-            // Keep successful prose through provider failures only while its measured
-            // follower facts still match. Legacy prose has no proof of those facts.
-            if (remembered != null && !remembered.matchesFollowerFacts(source)) {
-                return measuredPresentation(source, strings, content, allowTemplate = true)?.takeIf { it.matches(strings, content) }
+        if (current != null) {
+            val scoped = current.summaryEvidenceKey.isNotBlank()
+            if (scoped || supplied != null) {
+                BriefPresentation.from(current, strings, content)?.takeIf { it.matches(strings, content) }?.let { return it }
             }
-            if (source.summaryEvidenceKey.isNotBlank()) return measuredPresentation(source, strings, content,
-                allowTemplate = BriefGenerationCadence.isCovered(context, source))
-                ?.takeIf { it.matches(strings, content) }
+            // A refresh can change the leading post or day without changing follower counts.
+            // Never reuse old wording for different evidence, but keep a measured overview
+            // available after a successful Brief, including during an explicit retry.
+            val prior = remembered?.takeIf { it.matches(strings, content) }
+            if (scoped || (prior != null && !prior.matchesFollowerFacts(current))) {
+                val allowTemplate = prior != null || BriefGenerationCadence.isCovered(context, current)
+                return measuredPresentation(current, strings, content, allowTemplate)
+            }
         }
         if (root == null) return null
-        if (current != null && remembered != null && !remembered.matchesFollowerFacts(current)) {
-            return measuredPresentation(current, strings, content, allowTemplate = true)?.takeIf { it.matches(strings, content) }
-        }
-        if (root.optString("summaryEvidenceKey").isNotBlank()) {
-            return runCatching { decode(root) }.getOrNull()?.let {
-                BriefPresentation.from(it, strings, content) ?: measuredPresentation(it, strings, content,
-                    allowTemplate = BriefGenerationCadence.isCovered(context, it))
-            }
-                ?.takeIf { it.matches(strings, content) }
-        }
         remembered?.takeIf(::usable)?.let { return it }
         return recentRuns(root).filter { it.language.equals(strings.languageTag, true) &&
             com.tjg.twidget.data.TwidgetStore.canonicalAccount(context, it.username).equals(account, true) }
@@ -125,6 +118,9 @@ object BriefStore {
             source.cards.firstOrNull()?.type ?: BriefCardType.SUMMARY, source.language,
             source.contentSettingsFingerprint.ifBlank { content },
             source.generatedAt, source.summaryEvidenceKey, BriefPresentation.followerFactsKey(source))
+            // Localised resources can legitimately say “One recent tweet”. The model
+            // narration rules apply only to generated and remembered prose.
+            .takeIf { it.matchesScope(strings, content) }
     }
 
     private fun readPoints(array: JSONArray?): List<BriefChartPoint> = buildList {

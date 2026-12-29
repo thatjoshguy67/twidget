@@ -32,6 +32,45 @@ class BriefPresentationInstrumentedTest {
         language = strings.languageTag, summaryGenerated = true, aiGeneratedAt = at,
         contentSettingsFingerprint = BriefSettingsStore.contentFingerprint(context))
 
+    @Test fun measuredPostCopyReachesHomeEvenWhenItUsesWrittenNumbers() = withAccount { account ->
+        val now = System.currentTimeMillis()
+        val success = snapshot(account, now).copy(summaryEvidenceKey = "original")
+        BriefStore.write(context, success)
+        val post = success.cards.single().copy(type = BriefCardType.POST, narrativeGenerated = false)
+        val current = success.copy(cards = listOf(post), summaryEvidenceKey = "new post",
+            headline = "", subheading = "", shortDescription = "", summaryGenerated = false,
+            aiGeneratedAt = 0L, providerUsed = BriefProviderUsed.TEMPLATE)
+        BriefStore.write(context, current)
+        val expected = BriefEditorialSummary.from(current, strings)
+        assertTrue(expected.body.contains(strings.text(R.string.brief_summary_post_standout)))
+        assertEquals(expected, BriefStore.presentation(context, account, current)?.summary())
+        assertEquals(expected, BriefStore.presentation(context, account)?.summary())
+        instrumentation.runOnMainSync {
+            val widget = TwidgetBriefWidget.createViews(context, 0, 352, 175, account, current)
+                .apply(context, FrameLayout(context))
+            assertTrue(widget.findViewById<View>(android.R.id.background).contentDescription.toString().contains(expected.title))
+        }
+        assertFalse(BriefStore.read(context, account)!!.summaryGenerated)
+    }
+
+    @Test fun newEvidenceAfterRetryUsesCurrentFactsWithoutClaimingGeneration() = withAccount { account ->
+        val old = snapshot(account).copy(summaryEvidenceKey = "old")
+        val current = old.copy(summaryEvidenceKey = "changed", cards = emptyList(), headline = "",
+            subheading = "", shortDescription = "", providerUsed = BriefProviderUsed.TEMPLATE,
+            summaryGenerated = false, aiGeneratedAt = 0L)
+        BriefStore.write(context, current)
+        assertNull(BriefStore.presentation(context, account, current))
+        BriefStore.write(context, old)
+        BriefStore.resetAi(context, account)
+        BriefStore.write(context, current)
+        val expected = BriefEditorialSummary.from(current, strings)
+        assertNotEquals(old.headline, expected.title)
+        assertEquals(expected, BriefStore.presentation(context, account, current)?.summary())
+        assertEquals(expected, BriefStore.presentation(context, account)?.summary())
+        assertFalse(BriefGenerationCadence.isCovered(context, current))
+        assertFalse(BriefStore.read(context, account)!!.hasGeneratedNarrative)
+    }
+
     @Test fun expiredCopySurvivesRebuildsFailedAttemptsAndRestartWithoutSuppressingFreshGeneration() = withAccount { account ->
         val success = snapshot(account)
         BriefStore.write(context, success)

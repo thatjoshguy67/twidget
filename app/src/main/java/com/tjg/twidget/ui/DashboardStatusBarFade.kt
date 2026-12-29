@@ -16,12 +16,30 @@ internal object DashboardStatusBarFade {
         val fade = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(surface, surface and 0x00ffffff)).apply { alpha = 0 }
         root.overlay.add(fade)
+        val extraPx = (16 * root.resources.displayMetrics.density).toInt()
+        var cachedTop = -1
+        var insetsDirty = true
+        var lastWidth = -1
+        var lastHeight = -1
+        var lastAlpha = 0
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> insetsDirty = true }
         root.viewTreeObserver.addOnPreDrawListener {
-            val top = ViewCompat.getRootWindowInsets(root)?.getInsets(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())?.top ?: 0
-            val height = top + (16 * root.resources.displayMetrics.density).toInt()
-            fade.setBounds(0, 0, root.width, height)
-            fade.alpha = if (top > 0 && scrolled()) 255 else 0
+            if (insetsDirty || cachedTop < 0) {
+                cachedTop = ViewCompat.getRootWindowInsets(root)?.getInsets(
+                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())?.top ?: 0
+                insetsDirty = false
+            }
+            val height = cachedTop + extraPx
+            if (lastWidth != root.width || lastHeight != height) {
+                lastWidth = root.width
+                lastHeight = height
+                fade.setBounds(0, 0, lastWidth, lastHeight)
+            }
+            val nextAlpha = if (cachedTop > 0 && scrolled()) 255 else 0
+            if (lastAlpha != nextAlpha) {
+                lastAlpha = nextAlpha
+                fade.alpha = nextAlpha
+            }
             true
         }
     }

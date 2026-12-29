@@ -312,7 +312,7 @@ internal class MainDashboardBinder(
             .mapNotNull(DashboardCardType::fromId)
             .filter { !it.requiresAnalyticsImport() || editModeController.hasAnalyticsImport() }
             .filter { it != DashboardCardType.MILESTONE || isDefaultAccount(account) }
-        nativeCards.submit(account, cards, editModeController.editMode)
+        nativeCards.submit(account, cards, editModeController.editMode, cardSignatures(account, snapshot, fullHistory, cards))
 
         activity.syncController.updateRefreshIndicator()
         if (refreshRemote) {
@@ -379,7 +379,7 @@ internal class MainDashboardBinder(
             renderSnapshot?.todayDeltaOrNull({ it.followersKnown }) { it.followers }, span, reusableContent)
         card == DashboardCardType.TOP_FOLLOWERS -> createTopFollowersCard(account)
         card in POST_CARD_TYPES -> activity.postAnalyticsBinder.createGridCard(card, account)
-        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory)
+        card.size == DashboardCardSize.CHART -> createChartCard(card, account, stats, chartHistory, span)
         card == DashboardCardType.MILESTONE -> createBriefCard(stats, account)
         card == DashboardCardType.DAILY_STREAK -> createStreakCard(stats)
         card == DashboardCardType.FOLLOWER_RATIO || card == DashboardCardType.AUDIENCE_BALANCE ->
@@ -455,7 +455,7 @@ internal class MainDashboardBinder(
 
     private fun createBriefCard(stats: ProfileStats, account: String): View {
         val root = inflateCard(R.layout.brief_dashboard_card)
-        updateBriefCardData(root, account)
+        updateBriefCardData(root, account, rebuildAsync = true)
         bindBriefGeneration(root, BriefHomeRefresh.showsAnimation(activity))
         root.setOnClickListener {
             if (!editModeController.editMode && isDefaultAccount(account)) {
@@ -492,8 +492,22 @@ internal class MainDashboardBinder(
         return null
     }
 
-    private fun updateBriefCardData(root: View, account: String) {
-        val snapshot = BriefEngine.rebuild(activity, account)
+    private fun updateBriefCardData(root: View, account: String, rebuildAsync: Boolean = false) {
+        val cached = BriefStore.read(activity, account)
+        val snapshot = cached ?: BriefEngine.rebuild(activity, account)
+        if (cached != null && rebuildAsync) {
+            com.tjg.twidget.core.AppExecutors.execute {
+                val updated = BriefEngine.rebuild(activity.applicationContext, account)
+                if (updated.generatedAt != cached.generatedAt ||
+                    updated.headline != cached.headline ||
+                    updated.subheading != cached.subheading ||
+                    updated.providerUsed != cached.providerUsed) {
+                    activity.runOnUiThread {
+                        if (!activity.isFinishing && !activity.isDestroyed) onBriefPresentationUpdated()
+                    }
+                }
+            }
+        }
         val presentation = BriefStore.presentation(activity, account, snapshot)
         val summary = presentation?.summary() ?: BriefHomeCardCopy.empty(activity)
         val heroType = presentation?.heroType ?: BriefCardType.SUMMARY
@@ -841,57 +855,70 @@ internal class MainDashboardBinder(
         account: String,
         stats: ProfileStats,
         chartHistory: List<HistorySample>,
+        span: Int,
     ): View {
-        val (layoutRes, valueId, deltaId, chartId, value, known, selector) = when (card) {
-            DashboardCardType.FOLLOWING -> ChartBinding(
-                R.layout.metric_card_following,
-                R.id.following_value,
-                R.id.following_delta,
-                R.id.following_chart,
+        val (value, known, selector) = when (card) {
+            DashboardCardType.FOLLOWING -> Triple(
                 if (stats.followingKnown) fullCount(stats.followingsCount) else "—",
-                { it.followingKnown },
-            ) { it.following }
-            DashboardCardType.POSTS -> ChartBinding(
-                R.layout.metric_card_posts,
-                R.id.posts_value,
-                R.id.posts_delta,
-                R.id.posts_chart,
+                { s: HistorySample -> s.followingKnown },
+                { s: HistorySample -> s.following },
+            )
+            DashboardCardType.POSTS -> Triple(
                 if (stats.postsKnown) fullCount(stats.statusesCount) else "—",
-                { it.postsKnown },
-            ) { it.posts }
-            DashboardCardType.LIKES -> ChartBinding(
-                R.layout.metric_card_likes,
-                R.id.likes_value,
-                R.id.likes_delta,
-                R.id.likes_chart,
+                { s: HistorySample -> s.postsKnown },
+                { s: HistorySample -> s.posts },
+            )
+            DashboardCardType.LIKES -> Triple(
                 if (stats.likesKnown) fullCount(stats.likeCount) else "—",
-                { it.likesKnown },
-            ) { it.likes }
+                { s: HistorySample -> s.likesKnown },
+                { s: HistorySample -> s.likes },
+            )
             else -> error("Compact cards do not have chart layouts.")
         }
-        return inflateCard(layoutRes).also { root ->
-            root.findViewById<TextView>(R.id.metric_label).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-            root.findViewById<TextView>(R.id.dashboard_graph_heading).typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(activity, 600)
-            bindMetric(
-                root,
-                card,
-                valueId,
-                deltaId,
-                chartId,
-                value,
-                renderSnapshot?.todayDeltaOrNull(known, selector),
-                chartHistory,
-                known,
-                selector,
-            )
+        val delta = renderSnapshot?.todayDeltaOrNull(known, selector)
+        return inflateCard(R.layout.metric_card_small_stat).apply {
+            setTag(R.id.dashboard_stat_detail_compact, null)
+            setTag(R.id.dashboard_stat_detail_expanded, null)
+            setTag(R.id.dashboard_stat_expanded, span == 2)
+            val labelView = findViewById<TextView>(R.id.metric_label).apply { setText(card.labelRes) }
+            findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_value).apply {
+                text = value
+                configure(56f, 100, minimumWidth = 85)
+                com.tjg.twidget.ui.TwidgetFonts.setRole(this, com.tjg.twidget.ui.TwidgetFonts.Role.DASHBOARD_VALUE)
+            }
+            findViewById<TextView>(R.id.stat_detail).apply {
+                text = if (value == "—" || delta == null) "—" else TwidgetStore.signedNumber(delta)
+                setTextColor(activity.getColor(when {
+                    delta == null || delta == 0L -> R.color.oneui_text_secondary
+                    delta < 0 -> R.color.metric_red
+                    else -> R.color.dashboard_count_delta
+                }))
+                visibility = View.VISIBLE
+            }
+            val chart = MetricChartView(activity).apply {
+                compactCardInsets = true
+                seriesColor = activity.getColor(card.trendColor)
+                setData(chartHistory, selector, known)
+                showSideTrend()
+            }
+            findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context).apply {
+                removeAllViews()
+                addView(chart, android.widget.LinearLayout.LayoutParams(-1, -1))
+            }
+            contentDescription = listOfNotNull(
+                labelView.text,
+                if (value == "—") activity.getString(R.string.milestone_unavailable) else value,
+                if (value == "—") null else delta?.let { TwidgetStore.signedNumber(it) }
+                    ?: activity.getString(R.string.comparison_pending),
+            ).joinToString(". ")
             if (METRIC_HISTORY_DRILL_DOWN_ENABLED) {
                 val openHistory = {
                     if (!editModeController.editMode) {
                         activity.startActivity(MetricChartActivity.intent(activity, account, card.id))
                     }
                 }
-                root.setOnClickListener { openHistory() }
-                root.findViewById<MetricChartView>(chartId)?.onChartTapListener = openHistory
+                setOnClickListener { openHistory() }
+                chart.onChartTapListener = openHistory
             }
         }
     }
@@ -922,6 +949,7 @@ internal class MainDashboardBinder(
                 com.tjg.twidget.ui.SeslSurfaceHighlight.remove(next)
                 wrapper.addView(next, contentIndex, FrameLayout.LayoutParams(-1, -1))
             }
+            next.setTag(R.id.dashboard_design_applied_size, null)
         }
         if (card == DashboardCardType.MILESTONE && refreshContent) settleBriefHeight(wrapper)
         updateCardEditing(wrapper, card)
@@ -1164,8 +1192,7 @@ internal class MainDashboardBinder(
             setOnClickListener { editModeController.removeDashboardCard(card.id) }
         }
 
-    private fun fullCount(value: Long): String =
-        NumberFormat.getIntegerInstance(AppLocales.applicationLocale()).format(value)
+    private fun fullCount(value: Long): String = AppLocales.integer(value)
 
     private fun bindMetric(
         root: View,
@@ -1409,6 +1436,75 @@ internal class MainDashboardBinder(
 
     private fun decimal(value: Double, suffix: String): String =
         String.format(AppLocales.applicationLocale(), "%.1f%s", value, suffix)
+
+    private fun cardSignatures(
+        account: String,
+        snapshot: TwidgetStore.AccountSnapshot,
+        fullHistory: List<HistorySample>,
+        cards: List<DashboardCardType>,
+    ): Map<DashboardCardType, Int> {
+        val stats = snapshot.stats
+        val statsSig = java.util.Objects.hash(
+            stats.syncedAt, stats.followersCount, stats.followersKnown,
+            stats.followingsCount, stats.followingKnown, stats.statusesCount, stats.postsKnown,
+            stats.likeCount, stats.likesKnown, stats.isPrivate, stats.isVerified,
+        )
+        val historySig = java.util.Objects.hash(
+            fullHistory.size,
+            fullHistory.firstOrNull()?.timestamp,
+            fullHistory.lastOrNull()?.timestamp,
+            fullHistory.lastOrNull()?.followers,
+            fullHistory.lastOrNull()?.following,
+            fullHistory.lastOrNull()?.posts,
+            fullHistory.lastOrNull()?.likes,
+        )
+        val analytics = activity.analytics
+        val analyticsSig = java.util.Objects.hash(
+            analytics?.cachedAt, analytics?.postsAnalyzed, analytics?.bangerComplete,
+            analytics?.banger?.url, analytics?.best?.url, analytics?.worst?.url,
+            activity.syncController.postsFailed,
+        )
+        val imported = activity.importedAnalytics
+        val importedSig = java.util.Objects.hash(imported.size, imported.lastOrNull()?.date)
+        val streakSig by lazy {
+            val s = ActivityClient.snapshot(activity, account)
+            val days = com.tjg.twidget.data.DailyStreakStore.activeDays(activity, account).size
+            java.util.Objects.hash(s.streak, s.activeToday, s.lastActiveDay, s.longestStreak, days)
+        }
+        val topFollowersSig by lazy {
+            val tf = com.tjg.twidget.followers.TopFollowersStore.read(activity, account)
+            java.util.Objects.hash(tf.completedAt, tf.complete, tf.scanned, tf.top.size)
+        }
+        val briefSig by lazy {
+            val b = BriefStore.read(activity, account)
+            java.util.Objects.hash(
+                b?.generatedAt, b?.headline, b?.subheading, b?.providerUsed,
+                BriefHomeRefresh.showsAnimation(activity),
+            )
+        }
+        val interactionSig by lazy {
+            val inter = com.tjg.twidget.analytics.InteractionStore.all(activity, account)
+            java.util.Objects.hash(inter.daily.size, inter.daily.lastOrNull()?.date)
+        }
+        return cards.associateWith { card ->
+            val span = editModeController.cardSpan(card)
+            when {
+                card in INTERACTION_CARDS -> java.util.Objects.hash(span, interactionSig, importedSig)
+                card == DashboardCardType.TOP_FOLLOWERS -> java.util.Objects.hash(span, topFollowersSig)
+                card in POST_CARD_TYPES -> java.util.Objects.hash(span, analyticsSig)
+                card == DashboardCardType.MILESTONE -> java.util.Objects.hash(span, briefSig, statsSig, streakSig)
+                card == DashboardCardType.DAILY_STREAK -> java.util.Objects.hash(span, streakSig)
+                card == DashboardCardType.ENGAGEMENT_RATE ||
+                    card == DashboardCardType.AVG_VIEWS ||
+                    card == DashboardCardType.TOTAL_VIEWS ||
+                    card == DashboardCardType.AVG_ENGAGEMENTS ||
+                    card == DashboardCardType.MEDIAN_ENGAGEMENTS ||
+                    card == DashboardCardType.LIKES_PER_POST -> java.util.Objects.hash(span, analyticsSig, importedSig)
+                card.requiresAnalyticsImport() -> java.util.Objects.hash(span, importedSig)
+                else -> java.util.Objects.hash(span, statsSig, historySig)
+            }
+        }
+    }
 
     private companion object {
         private const val EDIT_BORDER_TAG = "dashboard_edit_border"

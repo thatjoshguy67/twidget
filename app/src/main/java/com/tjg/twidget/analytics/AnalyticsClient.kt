@@ -48,9 +48,20 @@ object AnalyticsClient {
     private const val MAX_TWITTERAPIS_PAGES = 5
     private const val WEEK_MS = 7 * 24 * 60 * 60 * 1000L
 
+    private data class CachedParsedAnalytics(val raw: String, val parsed: PostAnalytics)
+    private val parsedCache = HashMap<String, CachedParsedAnalytics>()
+
     fun cached(context: Context, username: String): PostAnalytics? {
-        val raw = prefs(context).getString(key(context, username), null) ?: return null
-        val parsed = runCatching { NetworkResponseParsers.parseBridgeAnalytics(JSONObject(raw)) }.getOrNull() ?: return null
+        val cacheKey = key(context, username)
+        val raw = prefs(context).getString(cacheKey, null) ?: run {
+            synchronized(parsedCache) { parsedCache.remove(cacheKey) }
+            return null
+        }
+        val parsed = synchronized(parsedCache) {
+            parsedCache[cacheKey]?.takeIf { it.raw == raw }?.parsed
+        } ?: (runCatching { NetworkResponseParsers.parseBridgeAnalytics(JSONObject(raw)) }.getOrNull() ?: return null).also {
+            synchronized(parsedCache) { parsedCache[cacheKey] = CachedParsedAnalytics(raw, it) }
+        }
         val latest = BangerClient.cached(context, username) ?: return parsed
         return parsed.copy(
             banger = latest.post ?: parsed.banger,

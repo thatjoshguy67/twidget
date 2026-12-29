@@ -40,6 +40,10 @@ internal object DashboardStatContext {
         val compactDetail = root.findViewById<TextView>(R.id.stat_detail)?.text ?: ""
         root.setTag(R.id.dashboard_stat_detail_compact, compactDetail)
         root.setTag(R.id.dashboard_stat_detail_expanded, compactDetail)
+        if (!expanded) {
+            panel.removeAllViews()
+            return
+        }
         fun footerContext(value: String) {
             root.setTag(R.id.dashboard_stat_detail_expanded, listOf(compactDetail, value).filter { it.isNotBlank() }.joinToString("\n"))
         }

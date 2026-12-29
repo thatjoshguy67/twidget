@@ -80,8 +80,14 @@ object AppLocales {
         return context.createConfigurationContext(config)
     }
 
-    fun integer(value: Long, locale: Locale = applicationLocale()): String =
-        NumberFormat.getIntegerInstance(locale).format(value)
+    private val cachedIntegerFormat = ThreadLocal<Pair<Locale, NumberFormat>>()
+
+    fun integer(value: Long, locale: Locale = applicationLocale()): String {
+        val cached = cachedIntegerFormat.get()
+        val format = if (cached != null && cached.first == locale) cached.second
+        else NumberFormat.getIntegerInstance(locale).also { cachedIntegerFormat.set(locale to it) }
+        return format.format(value)
+    }
 
     fun date(value: java.time.LocalDate, locale: Locale = applicationLocale()): String =
         value.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))

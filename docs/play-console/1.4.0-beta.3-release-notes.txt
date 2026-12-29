@@ -2,7 +2,7 @@
 Twidget 1.4 Beta 3
 • If FxTwitter can’t find your account, Twidget can use vxTwitter to verify your @handle.
 • Keep your last known posting streak when recent posts are missing.
-• Your Brief can retry temporary failures and recover incomplete responses.
+• Your Brief retries temporary failures. The widget and Dashboard card stay in sync with it.
 • Remove buttons stay inside cards in Edit Mode.
 • Keep your place in the About credits when folding your phone.
 • Edit the suggested title before sending a problem report.
@@ -12,7 +12,7 @@ Twidget 1.4 Beta 3
 Twidget 1.4 Beta 3
 • Findet FxTwitter dein Konto nicht, kann Twidget deinen @Namen über vxTwitter prüfen.
 • Fehlen aktuelle Beiträge, bleibt deine letzte bekannte Serie erhalten.
-• Bei vorübergehenden Fehlern oder unvollständigen Antworten kann dein Briefing es erneut versuchen.
+• Dein Briefing versucht es bei Fehlern erneut. Widget und Dashboard bleiben synchron.
 • Im Bearbeitungsmodus bleiben die Schaltflächen zum Entfernen innerhalb der Karten.
 • Beim Falten bleibt deine Leseposition in den Credits erhalten.
 • Du kannst den Titel einer Fehlermeldung bearbeiten.
@@ -22,7 +22,7 @@ Twidget 1.4 Beta 3
 Twidget 1.4 bêta 3
 • Si FxTwitter ne trouve pas ton compte, Twidget peut vérifier ton @pseudo via vxTwitter.
 • Ta série de publications est conservée si des posts récents manquent.
-• Ton Brief peut réessayer après une erreur temporaire ou une réponse incomplète.
+• Ton Brief peut réessayer après une panne. Le widget et le tableau de bord restent à jour.
 • Les boutons de suppression restent dans les cartes en mode édition.
 • Tu gardes ta position dans les crédits en pliant ton téléphone.
 • Tu peux modifier le titre proposé avant d’envoyer un signalement.
@@ -32,7 +32,7 @@ Twidget 1.4 bêta 3
 Twidget 1.4 beta 3
 • Si FxTwitter no encuentra tu cuenta, Twidget puede verificar tu @usuario con vxTwitter.
 • Se conserva tu última racha conocida si faltan publicaciones recientes.
-• Tu Resumen puede volver a intentarlo tras un fallo temporal o una respuesta incompleta.
+• Tu Resumen reintenta los fallos temporales y se sincroniza con el widget y el panel.
 • Los botones para quitar tarjetas quedan dentro de ellas al editar.
 • Al plegar el móvil mantienes tu posición en los créditos.
 • Puedes editar el título sugerido antes de enviar un informe.
@@ -42,7 +42,7 @@ Twidget 1.4 beta 3
 Twidget 1.4 beta 3
 • Si FxTwitter no troba el teu compte, Twidget pot verificar el teu @usuari amb vxTwitter.
 • Si falten publicacions recents, es conserva la darrera ratxa coneguda.
-• El teu resum pot tornar-ho a provar després d’un error temporal o una resposta incompleta.
+• El resum ho torna a provar si hi ha errors temporals i se sincronitza amb el giny i el tauler.
 • Els botons per treure targetes es mantenen dins de les targetes en editar-les.
 • En plegar el mòbil mantens la posició als crèdits.
 • Pots editar el títol suggerit abans d’enviar un informe.
@@ -52,7 +52,7 @@ Twidget 1.4 beta 3
 Twidget 1.4 bèta 3
 • Als FxTwitter je account niet vindt, kan Twidget je @gebruikersnaam via vxTwitter controleren.
 • Je laatst bekende reeks blijft behouden als recente berichten ontbreken.
-• Jouw Overzicht kan het opnieuw proberen bij een tijdelijke fout of een onvolledig antwoord.
+• Jouw Overzicht probeert het opnieuw bij tijdelijke fouten en blijft gelijk aan de widget en het dashboard.
 • Verwijderknoppen blijven tijdens het bewerken binnen de kaarten.
 • Bij het dichtvouwen behoud je je plek in de credits.
 • Je kunt de voorgestelde titel van een probleemmelding aanpassen.
@@ -62,7 +62,7 @@ Twidget 1.4 bèta 3
 Twidget 1.4 Beta 3
 • Nếu FxTwitter không tìm thấy tài khoản, Twidget có thể xác minh @tên_người_dùng qua vxTwitter.
 • Giữ chuỗi ngày đăng bài gần nhất khi thiếu bài đăng mới.
-• Tóm tắt của bạn có thể thử lại khi gặp lỗi tạm thời hoặc nhận phản hồi chưa đầy đủ.
+• Tóm tắt của bạn có thể thử lại khi gặp lỗi tạm thời và đồng bộ với tiện ích và bảng điều khiển.
 • Nút xóa nằm gọn trong thẻ ở chế độ chỉnh sửa.
 • Giữ vị trí đọc trong phần ghi công khi gập điện thoại.
 • Bạn có thể sửa tiêu đề gợi ý trước khi gửi báo cáo sự cố.

@@ -17,6 +17,7 @@ Beta 3 focuses on keeping your account, posting streak and Brief up to date when
 
 ### Your Brief
 
+- The widget and Dashboard card now stay in sync with your Brief when you reopen it or refresh your stats. This fixes cases where both said your Brief was unavailable even though you could read it.
 - Twidget can ask your AI provider to complete an incomplete response and retry a temporary failure. When you hit a usage limit, it waits before trying again.
 - Animated dots stay visible around Dashboard and Brief cards without covering the top edge of cards and chips.
 

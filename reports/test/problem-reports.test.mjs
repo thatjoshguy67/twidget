@@ -448,3 +448,26 @@ test("emergency pause holds new reports and cannot be bypassed by approval", asy
   assert.deepEqual(await (await app.post(data)).json(), { reference: "GH-987" });
   assert.equal(app.issues.length, 1);
 });
+
+test("dashboard and Brief recovery steps render without private payloads", async t => {
+  const { post, issues } = await setup(t);
+  const data = form();
+  const events = [
+    { event: "HTTP", operation: "VX_TIMELINE", status: 200, maxMs: 42 },
+    { event: "HTTP", operation: "BRIDGE_FOLLOWERS", status: 429, maxMs: 100, retrySeconds: 23 },
+    { event: "BRIDGE_COOLDOWN", operation: "BRIDGE_ACTIVITY", retrySeconds: 17 },
+    { event: "FOLLOWERS_CACHE" }, { event: "BRIEF_RETRY" }, { event: "BRIEF_REPAIR" },
+    { event: "BRIEF_REPAIR_FAILED" }, { event: "BRIEF_COOLDOWN", retrySeconds: 60 },
+    { event: "BRIEF_CLOUD_FAILURE", reason: "QUOTA" },
+  ].map((entry, at) => ({ at, count: 1, ...entry, message: "private prompt" }));
+  data.set("publicDiagnostics", JSON.stringify({ ...diagnostics(), events }));
+  assert.equal((await post(data)).status, 201);
+  const rendered = issues[0].diagnostics;
+  assert.match(rendered, /vxTwitter timeline · HTTP 200/);
+  assert.match(rendered, /HTTP 429 .*retry in 23 s/);
+  assert.match(rendered, /skipped during cooldown · Server activity · retry in 17 s/);
+  assert.match(rendered, /Top Followers used the last completed ranking/);
+  assert.match(rendered, /Brief repair still incomplete/);
+  assert.match(rendered, /Brief cloud request failed · quota/);
+  assert.doesNotMatch(rendered, /private|prompt|secret/);
+});

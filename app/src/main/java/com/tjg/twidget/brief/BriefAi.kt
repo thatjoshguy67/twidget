@@ -737,6 +737,7 @@ internal object GeminiCloudBriefProvider {
                 val failure = initial.failure
                 onRawResponse?.invoke("Initial response rejected:\n$initialText")
                 onDiagnostic?.invoke("CLOUD · validation failed · requesting one repair · reason=$failure")
+                ReportLog.record(ReportLog.Event.BRIEF_REPAIR)
                 val repairSource = initial.snapshot?.let(BriefIncrementalPolicy::pending) ?: source
                 val repairedText = requestText(cloudNumericRepairPrompt(repairSource, strings), "repair")
                 val repaired = BriefAiCardResponse.apply(repairSource, repairedText, BriefProviderUsed.CLOUD, strings)
@@ -744,6 +745,7 @@ internal object GeminiCloudBriefProvider {
                     initial.snapshot?.let { BriefIncrementalPolicy.merge(it, result) } ?: result
                 }?.takeIf { it.hasPartialNarrative } ?: initial.snapshot?.takeIf { it.hasPartialNarrative }
                 if (snapshot?.hasGeneratedNarrative != true) {
+                    ReportLog.record(ReportLog.Event.BRIEF_REPAIR_FAILED)
                     onRawResponse?.invoke("Repair response rejected:\n$repairedText")
                     onDiagnostic?.invoke("CLOUD · repair rejected · appliedCards=${repaired.appliedCards} · reason=${repaired.failure ?: "incomplete narrative"}")
                 } else {
@@ -753,7 +755,9 @@ internal object GeminiCloudBriefProvider {
             }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            onFailure(reviewFailure(error))
+            val reason = reviewFailure(error)
+            ReportLog.record(ReportLog.Event.BRIEF_CLOUD_FAILURE, reason)
+            onFailure(reason)
             val detail = when (error) {
                 is BriefReviewException -> error.reason.name
                 is HttpTransport.HttpException -> "HTTP ${error.code}"

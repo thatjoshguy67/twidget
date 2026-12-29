@@ -1,5 +1,6 @@
 package com.tjg.twidget.brief
 
+import com.tjg.twidget.core.ReportLog
 import com.tjg.twidget.core.HttpTransport
 import java.util.concurrent.TimeUnit
 
@@ -25,6 +26,7 @@ internal class BriefCloudCooldown(private val now: () -> Long = { TimeUnit.NANOS
         } catch (error: Exception) {
             if (reviewFailure(error) == BriefReviewFailure.QUOTA) {
                 val seconds = (error as? HttpTransport.HttpException)?.retryAfterSeconds ?: 60L
+                ReportLog.action(ReportLog.Event.BRIEF_COOLDOWN, secondsLeft = seconds.coerceIn(1L, 86400L))
                 synchronized(deadlines) {
                     val until = now() + seconds.coerceIn(1L, 86400L) * 1000
                     deadlines[scope] = maxOf(deadlines[scope] ?: until, until)
@@ -52,6 +54,7 @@ internal class BriefCloudRetry(private val pause: () -> Unit = { Thread.sleep(10
                 else -> false
             }
             if (retried || !transient) throw error
+            ReportLog.record(ReportLog.Event.BRIEF_RETRY)
             retried = true
             pause()
             return send()

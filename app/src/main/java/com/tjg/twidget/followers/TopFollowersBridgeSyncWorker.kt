@@ -1,6 +1,8 @@
 package com.tjg.twidget.followers
 
 import android.content.Context
+import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportLog
 import android.content.Intent
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -75,6 +77,23 @@ class TopFollowersBridgeSyncWorker(context: Context, params: WorkerParameters) :
 }
 
 internal object TopFollowersBridgeSync {
+    // Dashboard pulls need the ranking, not a forced re-download of every archive page.
+    fun refreshDashboard(context: Context, username: String): Boolean = dashboardRanking(
+        refresh = { refresh(context, username, notifyChanges = false) },
+        cached = { TopFollowersStore.read(context, username) },
+    )
+
+    internal fun dashboardRanking(refresh: () -> TopFollowersState?, cached: () -> TopFollowersState): Boolean =
+        try {
+            refresh()?.complete == true
+        } catch (error: HttpTransport.HttpException) {
+            if (error.code != 429) throw error
+            val previous = cached()
+            if (!previous.complete || previous.top.isEmpty() || previous.completedAt <= 0) throw error
+            ReportLog.action(ReportLog.Event.FOLLOWERS_CACHE)
+            true
+        }
+
     fun refresh(
         context: Context,
         username: String,

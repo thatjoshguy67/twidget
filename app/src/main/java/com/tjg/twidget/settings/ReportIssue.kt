@@ -62,8 +62,10 @@ internal enum class ReportSite(private val area: ReportArea, @param:StringRes pr
         context.startActivity(Intent(context, ReportProblemActivity::class.java).apply {
             putExtra("category", area.ordinal)
             putExtra("title", context.getString(R.string.report_issue_at, location))
-            putExtra("body", message + "\n\n")
-            putExtra("origin", "$name / ${context.resources.getResourceEntryName(reason)}")
+            val origin = "$name / ${context.resources.getResourceEntryName(reason)}"
+            val summary = if (crash == null) "$message\n\n[$origin]" else message
+            putExtra("body", summary + "\n\n")
+            putExtra("origin", origin)
             if (crash != null) putExtra("crash", crash)
         })
     }

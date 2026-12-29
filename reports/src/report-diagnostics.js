@@ -5,11 +5,20 @@ const operations = new Map(Object.entries({
   BRIDGE_BACKFILL: "Server backfill", BRIDGE_PROFILE: "Server profile",
   BRIDGE_HISTORY: "Server history", BRIDGE_FOLLOWERS: "Server followers",
   BRIDGE_INSTALLATION: "Server installation", FX_PROFILE: "FxTwitter profile",
-  FX_TIMELINE: "FxTwitter timeline", X_PROFILE: "X profile", X_API: "X API",
+  FX_TIMELINE: "FxTwitter timeline", VX_TIMELINE: "vxTwitter timeline", X_PROFILE: "X profile", X_API: "X API",
   TWITTERAPIS_PROFILE: "TwitterAPIs profile", TWITTERAPIS_TIMELINE: "TwitterAPIs timeline",
   TWITTERAPIS_CONVERSATION: "TwitterAPIs conversation", AI_CONTEXT: "AI context",
   GEMINI_BRIEF: "Gemini brief", GEMINI_REVIEW: "Gemini review",
   OPENAI_AUTH: "OpenAI authentication", OPENAI_MODELS: "OpenAI models", OPENAI_GENERATE: "OpenAI generation",
+}));
+const recovery = new Map(Object.entries({
+  BRIDGE_COOLDOWN: "Bridge request skipped during cooldown",
+  FOLLOWERS_CACHE: "Top Followers used the last completed ranking",
+  BRIEF_RETRY: "Brief retry after transient provider failure",
+  BRIEF_COOLDOWN: "Brief provider quota cooldown",
+  BRIEF_REPAIR: "Brief validation failed, requested a repair",
+  BRIEF_REPAIR_FAILED: "Brief repair still incomplete",
+  BRIEF_CLOUD_FAILURE: "Brief cloud request failed",
 }));
 const events = [
   "START", "WIDGET_REFRESH", "WIDGET_RETRY", "AI_LOCAL_FAILURE", "AI_LOCAL", "AI_CLOUD", "AI_TEMPLATE",
@@ -65,9 +74,14 @@ function timeline(entries) {
       description = operation + " · " + status + limit + " · " +
         (count > 1 ? "max " : "") + number(e.maxMs, 0, 600000) + " ms";
     } else {
-      description = words(choice(e.event, events));
+      description = recovery.get(e.event) ?? words(choice(e.event, events));
+      if (e.event === "BRIDGE_COOLDOWN") {
+        check(operations.has(e.operation));
+        description += " · " + operations.get(e.operation);
+      }
       if (e.reason != null) description += " · " + words(choice(e.reason, reasons));
     }
+    if (e.retrySeconds != null) description += " · retry in " + number(e.retrySeconds, 0, 86400) + " s";
     return "+" + at + "s  " + description + (count > 1 ? " ×" + count : "");
   });
   if (counts.size) lines.unshift("Requests: " + [...counts].map(([key, count]) => key + " ×" + count).join(", "));

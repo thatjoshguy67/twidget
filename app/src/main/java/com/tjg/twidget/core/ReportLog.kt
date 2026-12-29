@@ -24,6 +24,7 @@ internal object ReportLog {
         REVIEW_START, REVIEW_SUCCESS, REVIEW_FAILURE, REVIEW_UNAVAILABLE, REVIEW_RETRY,
         DASHBOARD_OPEN, BRIEF_OPEN, REVIEW_OPEN, IMPORT_OPEN, IMPORT_FAILED, IMPORT_COMPLETE,
         REFRESH_START, REFRESH_SUCCESS, REFRESH_FAILED, HTTP,
+        BRIDGE_COOLDOWN, FOLLOWERS_CACHE, BRIEF_RETRY, BRIEF_COOLDOWN, BRIEF_REPAIR, BRIEF_REPAIR_FAILED, BRIEF_CLOUD_FAILURE,
     }
 
     enum class NetworkFailure { TIMEOUT, DNS, CONNECTION, TLS, INTERRUPTED, IO }
@@ -34,6 +35,7 @@ internal object ReportLog {
         val status: Int? = null,
         val failure: NetworkFailure? = null,
         val reason: BriefReviewFailure? = null,
+        val retrySeconds: Long? = null,
     )
 
     data class Group(val entry: Entry, val at: Long, val count: Int = 1, val maxMs: Long? = null)
@@ -62,7 +64,10 @@ internal object ReportLog {
 
     fun record(event: Event, reason: BriefReviewFailure? = null) = history.add(Entry(event, reason = reason), seconds())
 
-    fun http(operation: ReportOperation, started: Long, code: Int? = null, error: IOException? = null) {
+    fun action(action: Event, source: ReportOperation? = null, secondsLeft: Long? = null) =
+        history.add(Entry(action, source, retrySeconds = secondsLeft), seconds())
+
+    fun http(operation: ReportOperation, started: Long, code: Int? = null, error: IOException? = null, retrySeconds: Long? = null) {
         val failure = when (error) {
             null -> null
             is SocketTimeoutException -> NetworkFailure.TIMEOUT
@@ -72,7 +77,7 @@ internal object ReportLog {
             is InterruptedIOException -> NetworkFailure.INTERRUPTED
             else -> NetworkFailure.IO
         }
-        history.add(Entry(Event.HTTP, operation, code?.takeIf { it in 100..599 }, failure),
+        history.add(Entry(Event.HTTP, operation = operation, status = code?.takeIf { it in 100..599 }, failure = failure, retrySeconds = retrySeconds),
             seconds(), ((System.nanoTime() - started) / 1_000_000L).coerceIn(0, 600_000))
     }
 
@@ -80,6 +85,7 @@ internal object ReportLog {
         for ((entry, at, count, maxMs) in history.snapshot()) put(JSONObject().apply {
             put("at", at)
             put("event", entry.event.name)
+            entry.retrySeconds?.let { put("retrySeconds", it.coerceIn(0, 86400)) }
             put("count", count)
             entry.reason?.let { put("reason", it.name) }
             entry.operation?.let { put("operation", it.name) }

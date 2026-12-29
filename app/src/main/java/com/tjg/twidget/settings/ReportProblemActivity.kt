@@ -147,6 +147,8 @@ class ReportProblemActivity : EdgeToEdgeActivity() {
         val logs = form.findViewById<CardItemView>(R.id.report_logs)
         if (BuildConfig.DEBUG) logs.summary = getString(R.string.report_debug_logs)
         else if (intent.hasExtra("crash")) logs.summary = getString(R.string.report_crash_logs)
+        // Pin the event window before unrelated requests can displace the failure.
+        if (intent.hasExtra("origin")) selectedDiagnostics()
         bindLogConsent(logs)
         val bar = installFloatingButtons(toolbar, form, R.id.report_actions, R.menu.report_actions)
         val attach = bar.findViewById<View>(R.id.report_attach)

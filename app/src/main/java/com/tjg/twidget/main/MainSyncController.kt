@@ -157,8 +157,7 @@ internal class MainSyncController(
                     DashboardDataSource.POSTS -> { AnalyticsClient.refresh(context, account); true }
                     DashboardDataSource.ACTIVITY -> ActivityClient.refresh(context, account, reportFailure = true).activityComplete
                     DashboardDataSource.TOP_FOLLOWERS -> if (!TwidgetStore.settings(context).shareHistory) false else
-                        com.tjg.twidget.followers.TopFollowersBridgeSync.refresh(context, account,
-                            notifyChanges = false, forceArchiveRefresh = force)?.complete == true
+                        com.tjg.twidget.followers.TopFollowersBridgeSync.refreshDashboard(context, account)
                 }.also {
                     if (com.tjg.twidget.brief.BriefSettingsStore.enabled(context)) {
                         com.tjg.twidget.widget.TwidgetBriefWidget.updateAll(context)

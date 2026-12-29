@@ -15,11 +15,17 @@ internal object HttpTransport {
         System.setProperty("http.keepAlive", "true")
         System.setProperty("http.maxConnections", "8")
     }
+    private val bridgeCooldown = BridgeReadCooldown()
+    private val bridgeReads = setOf(ReportOperation.BRIDGE_HISTORY, ReportOperation.BRIDGE_FOLLOWERS,
+        ReportOperation.BRIDGE_PROFILE, ReportOperation.BRIDGE_ANALYTICS, ReportOperation.BRIDGE_ACTIVITY,
+        ReportOperation.BRIDGE_BACKFILL)
+
     data class Response(
         val code: Int,
         val body: String,
         val headers: Map<String, List<String>> = emptyMap(),
     ) {
+        val retrySeconds: Long? get() = headerValues("Retry-After").firstOrNull()?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
         fun headerValues(name: String): List<String> = headers.entries
             .firstOrNull { it.key.equals(name, ignoreCase = true) }
             ?.value.orEmpty()
@@ -58,6 +64,14 @@ internal object HttpTransport {
         readTimeoutMs: Int,
         userAgent: String?,
     ): Response {
+        val bridgeRead = method == "GET" && operation in bridgeReads
+        if (bridgeRead) {
+            val remaining = bridgeCooldown.remaining(url)
+            if (remaining > 0) {
+                ReportLog.action(ReportLog.Event.BRIDGE_COOLDOWN, operation, remaining)
+                throw HttpException(429, "Bridge read cooldown", remaining)
+            }
+        }
         val started = System.nanoTime()
         var connection: HttpURLConnection? = null
         var consumed = false
@@ -86,8 +100,10 @@ internal object HttpTransport {
             val stream = if (success) connection.inputStream else connection.errorStream
             val text = stream?.use { readUtf8(it, limit, deadline, truncate = !success) }.orEmpty()
             consumed = success
-            ReportLog.http(operation, started, code)
-            return Response(code, text, responseHeaders)
+            val response = Response(code, text, responseHeaders)
+            if (bridgeRead && code == 429) bridgeCooldown.observe(url, response)
+            ReportLog.http(operation, started, code, retrySeconds = response.retrySeconds)
+            return response
         } catch (failure: IOException) {
             ReportLog.http(operation, started, error = failure)
             throw failure
@@ -124,7 +140,7 @@ internal object HttpTransport {
     fun requireSuccess(response: Response, errorPrefix: String): String {
         if (response.code !in 200..299) {
             throw HttpException(response.code, "$errorPrefix HTTP ${response.code}: ${response.body.take(300)}",
-                response.headerValues("Retry-After").firstOrNull()?.trim()?.toLongOrNull()?.takeIf { it >= 0 })
+                response.retrySeconds)
         }
         return response.body
     }

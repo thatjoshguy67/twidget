@@ -44,4 +44,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Twidget"
 include(":app")
-include(":island-sdk")

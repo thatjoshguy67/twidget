@@ -519,7 +519,7 @@ internal class MainDrawerController(
         return false
     }
 
-    internal fun closeDrawerOnCompactScreens() {
+    private fun closeDrawerOnCompactScreens() {
         if (isPhoneDrawer) setDrawerOpen(false)
     }
 

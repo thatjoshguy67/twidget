@@ -61,7 +61,8 @@ internal enum class ReportSite(private val area: ReportArea, @param:StringRes pr
             ?: context.resources.getStringArray(R.array.report_areas)[area.ordinal]
         context.startActivity(Intent(context, ReportProblemActivity::class.java).apply {
             putExtra("category", area.ordinal)
-            putExtra("title", context.getString(R.string.report_issue_at, location))
+            // Only the resource-backed message reaches the title, never the snackbar's display override.
+            putExtra("title", reportIssueTitle(if (this@ReportSite == CRASH) null else location, message))
             val origin = "$name / ${context.resources.getResourceEntryName(reason)}"
             val summary = if (crash == null) "$message\n\n[$origin]" else message
             putExtra("body", summary + "\n\n")

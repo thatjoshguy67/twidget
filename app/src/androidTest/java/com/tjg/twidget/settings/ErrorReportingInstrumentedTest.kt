@@ -68,6 +68,7 @@ class ErrorReportingInstrumentedTest {
                 val body = composer.findViewById<EditText>(R.id.report_body)
                 assertTrue(title.text.contains(composer.resources.getStringArray(R.array.report_areas)[5]))
                 assertEquals(composer.getString(R.string.l10n_error_unknown) + "\n\n[SERVER / l10n_error_unknown]", body.text.toString().trim())
+                assertFalse(title.text.contains("example.invalid"))
                 assertFalse(composer.selectedDiagnostics()!!.contains("example.invalid"))
                 body.append("Steps to reproduce")
                 assertTrue(body.text.endsWith("Steps to reproduce"))
@@ -89,7 +90,11 @@ class ErrorReportingInstrumentedTest {
                 }
             }) { composer ->
                 assertEquals(0, ViewModelProvider(composer)[ReportDraft::class.java].category.value)
-                assertTrue(composer.findViewById<EditText>(R.id.report_title).text.contains(composer.getString(R.string.review_title)))
+                val title = composer.findViewById<EditText>(R.id.report_title)
+                assertEquals(reportIssueTitle(composer.getString(R.string.review_title),
+                    composer.getString(R.string.review_load_failed)), title.text.toString())
+                title.setText("Custom title")
+                assertEquals("Custom title", title.text.toString())
                 assertEquals(composer.getString(R.string.review_load_failed) + "\n\n[REVIEW / review_load_failed]",
                     composer.findViewById<EditText>(R.id.report_body).text.toString().trim())
                 assertEquals("REVIEW / review_load_failed", org.json.JSONObject(composer.selectedDiagnostics()!!).getString("origin"))

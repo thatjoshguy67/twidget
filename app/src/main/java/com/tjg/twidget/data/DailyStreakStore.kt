@@ -18,6 +18,8 @@ data class StreakSnapshot(
     val longestStreak: Int = 0,
     val previousLongestStreak: Int = 0,
     val activeDays: Set<String> = emptySet(),
+    // Display only. Never use a previous count for reminders or records.
+    val lastKnownStreak: Int? = null,
 )
 
 object DailyStreakStore {
@@ -41,13 +43,30 @@ object DailyStreakStore {
             val merged = existing + detected
             val latestDetected = timestamps.maxOrNull() ?: 0L
             val previousLatest = if (migrated) preferences.getLong(latestPostKey(accountKey), 0L) else 0L
+            val today = LocalDate.now()
+            val covered = migrated && preferences.getBoolean(completeKey(accountKey), false)
+            val previousCheck = preferences.getLong(checkedAtKey(accountKey), 0L)
+            val count = computeStreak(merged, today)
+            val savedCount = when {
+                count > 0 -> count
+                complete && coversYesterday(windowStartAt, checkedAt, today) -> 0
+                migrated && !preferences.contains(lastCountKey(accountKey)) ->
+                    previousCount(existing, previousCheck, covered)
+                else -> null
+            }
             preferences.edit()
                 .putString(accountKey, JSONArray(merged.sorted()).toString())
                 .putInt(versionKey(accountKey), DATA_VERSION)
                 .putLong(latestPostKey(accountKey), maxOf(previousLatest, latestDetected))
-                .putLong(windowStartKey(accountKey), windowStartAt)
-                .putLong(checkedAtKey(accountKey), checkedAt)
-                .putBoolean(completeKey(accountKey), complete)
+                .apply {
+                    // A partial feed adds positive days without replacing verified coverage.
+                    if (!covered || (complete && checkedAt >= previousCheck)) {
+                        putLong(windowStartKey(accountKey), windowStartAt)
+                        putLong(checkedAtKey(accountKey), checkedAt)
+                        putBoolean(completeKey(accountKey), complete)
+                    }
+                    if (savedCount != null) putInt(lastCountKey(accountKey), savedCount)
+                }
                 .apply()
             return merged
         }
@@ -66,7 +85,13 @@ object DailyStreakStore {
         val activeToday = todayKey in days
         val streak = computeStreak(days, today)
         val lastActiveDay = days.maxOrNull()
+        val checkedAt = preferences.getLong(checkedAtKey(accountKey), 0L)
+        val complete = currentVersion == DATA_VERSION && preferences.getBoolean(completeKey(accountKey), false)
+        val lastCount = if (currentVersion != DATA_VERSION || streak > 0) null else
+            preferences.getInt(lastCountKey(accountKey), -1).takeIf { it >= 0 }
+                ?: previousCount(days, checkedAt, complete)
         return StreakSnapshot(
+            lastKnownStreak = lastCount,
             streak = streak,
             activeToday = activeToday,
             activeDays = days,
@@ -75,9 +100,8 @@ object DailyStreakStore {
             previousLongestStreak = computeLongestStreak(days - todayKey),
             lastOriginalPostAt = preferences.getLong(latestPostKey(accountKey), 0L),
             activityWindowStartAt = preferences.getLong(windowStartKey(accountKey), 0L),
-            activityCheckedAt = preferences.getLong(checkedAtKey(accountKey), 0L),
-            activityComplete = currentVersion == DATA_VERSION &&
-                preferences.getBoolean(completeKey(accountKey), false),
+            activityCheckedAt = checkedAt,
+            activityComplete = complete,
         )
     }
 
@@ -92,6 +116,19 @@ object DailyStreakStore {
                 }
             }
         }.getOrDefault(emptySet())
+    }
+
+    // Upgrade existing installs from the days known at the last activity check.
+    internal fun previousCount(days: Set<String>, checkedAt: Long, complete: Boolean): Int? {
+        if (checkedAt <= 0) return null
+        val checkedDay = Instant.ofEpochMilli(checkedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        return computeStreak(days, checkedDay).takeIf { it > 0 || complete }
+    }
+
+    internal fun coversYesterday(start: Long, checkedAt: Long, today: LocalDate): Boolean {
+        val zone = ZoneId.systemDefault()
+        return start in 1..today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() &&
+            checkedAt >= today.atStartOfDay(zone).toInstant().toEpochMilli()
     }
 
     internal fun computeStreak(activeDays: Set<String>, today: LocalDate): Int {
@@ -128,6 +165,7 @@ object DailyStreakStore {
     private fun key(username: String) =
         username.trim().trimStart('@').lowercase(Locale.US)
 
+    private fun lastCountKey(accountKey: String) = "${accountKey}_last_count"
     private fun versionKey(accountKey: String) = "${accountKey}_version"
     private fun latestPostKey(accountKey: String) = "${accountKey}_latest_original_post"
     private fun windowStartKey(accountKey: String) = "${accountKey}_window_start"

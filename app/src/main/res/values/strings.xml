@@ -435,7 +435,7 @@
     <string name="onboarding_username_error">Enter a valid X username.</string>
     <string name="onboarding_account_not_found">We couldn’t find that X account. Check the handle and try again.</string>
     <string name="onboarding_account_check_failed">Couldn’t verify this handle right now. Please try again later.</string>
-    <string name="onboarding_handle_privacy">If FxTwitter can’t find your handle, Twidget sends it to vxTwitter, which also sees your IP address.</string>
+    <string name="onboarding_handle_privacy">If FxTwitter can’t find your account or load your streak, Twidget sends your handle to vxTwitter, which also sees your IP address.</string>
     <string name="onboarding_checking_account">Checking account…</string>
     <string name="continue_button">Continue</string>
     <string name="starting_twidget">Starting…</string>
@@ -1082,4 +1082,5 @@
     <string name="about_damanmikey_summary">Localised to Dutch and made local AI work on more devices via AICore</string>
     <string name="about_wigettagaming_title" translatable="false">WigettaGaming</string>
     <string name="about_wigettagaming_summary">Thank you for adding the Spanish and Catalan translations.</string>
+    <string name="streak_last_known">Last known</string>
 </resources>

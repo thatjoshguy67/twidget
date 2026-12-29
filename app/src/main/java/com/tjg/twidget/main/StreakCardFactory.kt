@@ -37,8 +37,11 @@ internal object StreakCardPolicy {
             snapshot.activityCheckedAt >= (if (day == today) start else end)
     }
 
+    fun displayCount(snapshot: StreakSnapshot, state: StreakCardState): Int? =
+        if (state == StreakCardState.UNKNOWN) snapshot.lastKnownStreak else snapshot.streak
+
     fun state(snapshot: StreakSnapshot, localTime: LocalTime = LocalTime.now()): StreakCardState = when {
-        snapshot.streak <= 0 && !covers(snapshot, java.time.LocalDate.now().minusDays(1)) -> StreakCardState.UNKNOWN
+        snapshot.streak <= 0 && !covers(snapshot, LocalDate.now().minusDays(1)) -> StreakCardState.UNKNOWN
         snapshot.streak <= 0 -> StreakCardState.REVIVE
         snapshot.activeToday && snapshot.longestStreak > 1 &&
             snapshot.streak >= snapshot.longestStreak &&
@@ -98,7 +101,9 @@ internal object StreakCardFactory {
         }
         panel.gravity = Gravity.CENTER_VERTICAL
         panel.addView(week, LinearLayout.LayoutParams(-1, -2))
-        val best = if (snapshot.longestStreak == 0 && StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN)
+        val best = if (StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN && snapshot.lastKnownStreak != null)
+            context.getString(R.string.streak_last_known)
+        else if (snapshot.longestStreak == 0 && StreakCardPolicy.state(snapshot) == StreakCardState.UNKNOWN)
             context.getString(R.string.streak_day_unknown)
         else "${context.getString(R.string.dashboard_best_streak)} ${snapshot.longestStreak}"
         root.setTag(R.id.dashboard_stat_detail_expanded, best)
@@ -141,14 +146,15 @@ internal object StreakCardFactory {
             android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val labelRes = label(state)
+        val count = StreakCardPolicy.displayCount(snapshot, state)
         val detail = detailOverride ?: when (state) {
             StreakCardState.SAFE, StreakCardState.RECORD -> context.getString(R.string.streak_safe_until_tomorrow)
             StreakCardState.NEEDS_ACTIVITY -> context.getString(R.string.streak_post_to_continue)
             StreakCardState.EXPIRING -> context.getString(R.string.streak_expiring_soon)
-            StreakCardState.UNKNOWN -> context.getString(R.string.streak_day_unknown)
+            StreakCardState.UNKNOWN -> context.getString(if (count == null) R.string.streak_day_unknown else R.string.streak_last_known)
             StreakCardState.REVIVE -> context.getString(R.string.streak_revive)
         }
-        val dayCount = snapshot.streak.coerceAtLeast(0)
+        val dayCount = count ?: 0
         val title = titleOverride
             ?: context.resources.getQuantityString(R.plurals.streak_days, dayCount, dayCount)
 
@@ -176,7 +182,7 @@ internal object StreakCardFactory {
             (findViewById<ImageView>(R.id.metric_platform_icon).layoutParams as LinearLayout.LayoutParams)
                 .marginEnd = dp(context, 6)
             findViewById<com.tjg.twidget.ui.CardValueTextView>(R.id.followers_value).apply {
-                text = if (state == StreakCardState.UNKNOWN) "—" else dayCount.toString()
+                text = count?.toString() ?: "—"
                 setPadding(0, 0, 0, 0)
                 configure(64f, 100, minimumWidth = 85)
                 setTextColor(if (night) Color.WHITE else Color.BLACK)
@@ -185,8 +191,9 @@ internal object StreakCardFactory {
                 text = if (state == StreakCardState.UNKNOWN) detail else if (dayCount == 0) context.getString(R.string.dashboard_streak_start) else context.resources.getQuantityString(R.plurals.dashboard_streak_days, dayCount)
                 setTextColor(context.getColor(R.color.oneui_text_secondary))
             }
-            contentDescription = if (state == StreakCardState.UNKNOWN)
+            contentDescription = if (count == null)
                 "${context.getString(R.string.dashboard_tweet_streak)}. $detail"
+            else if (state == StreakCardState.UNKNOWN) "${context.getString(R.string.dashboard_tweet_streak)}. $title. $detail"
             else "${context.getString(labelRes)}. $title. $detail"
         }
     }

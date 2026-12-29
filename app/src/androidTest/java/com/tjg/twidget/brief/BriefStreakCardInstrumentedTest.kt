@@ -37,6 +37,7 @@ class BriefStreakCardInstrumentedTest {
                 val fixtures = listOf(
                     StreakSnapshot(12, true, null, longestStreak = 120),
                     StreakSnapshot(120, true, null, longestStreak = 120),
+                    StreakSnapshot(0, false, null, lastKnownStreak = 42),
                     StreakSnapshot(12, false, null), StreakSnapshot(4, false, null), StreakSnapshot(0, false, null),
                     StreakSnapshot(0, false, null, activityComplete = true,
                         activityWindowStartAt = 1, activityCheckedAt = System.currentTimeMillis()),
@@ -59,7 +60,10 @@ class BriefStreakCardInstrumentedTest {
                     val panel = card.findViewById<android.widget.LinearLayout>(R.id.dashboard_stat_context)
                     val week = panel.getChildAt(0) as android.view.ViewGroup
                     val unknown = snapshot.streak == 0 && !snapshot.activityComplete
-                    assertEquals(if (unknown) "—" else snapshot.streak.toString(), value.text.toString())
+                    assertEquals(if (unknown) snapshot.lastKnownStreak?.toString() ?: "—" else snapshot.streak.toString(), value.text.toString())
+                    if (snapshot.lastKnownStreak != null) {
+                        assertEquals(context.getString(R.string.streak_last_known), label.text.toString())
+                    }
                     assertTrue("Count fits at $widthDp dp ($language)", value.paint.measureText(value.text.toString()) <= value.width + 1)
                     assertTrue(label.top >= value.bottom)
                     assertTrue(label.bottom <= card.height - card.paddingBottom)

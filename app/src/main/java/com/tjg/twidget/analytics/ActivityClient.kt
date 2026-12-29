@@ -66,7 +66,7 @@ object ActivityClient {
     fun snapshot(context: Context, username: String): StreakSnapshot =
         DailyStreakStore.snapshot(context, username.trim().trimStart('@'))
 
-    private data class OriginalActivity(
+    internal data class OriginalActivity(
         val timestamps: Set<Long>,
         val windowStartAt: Long,
         val checkedAt: Long,
@@ -78,7 +78,12 @@ object ActivityClient {
         val endpoint = TwidgetStore.bridgeEndpoint(settings)
         return when (settings.dataSource) {
             TwidgetStore.DATA_SOURCE_FXTWITTER -> ProviderFallback.directThenOptionalFallback(
-                direct = { fetchFxTwitterActivity(context, username, now) },
+                direct = {
+                    val id = TwidgetStore.currentStats(context, username).userId
+                    fxWithSample(now, { fetchFxTwitterActivity(username, id, now) }) {
+                        VxActivity.fetch(username, id, now - WEEK_MS, now)
+                    }
+                },
                 fallback = if (settings.shareHistory) ({ fetchBridgeActivity(context, username, endpoint, now) }) else null,
             )
             TwidgetStore.DATA_SOURCE_TWITTERAPIS -> ProviderFallback.directThenOptionalFallback(
@@ -128,9 +133,19 @@ object ActivityClient {
         return OriginalActivity(timestamps, timeline.windowStartAt, timeline.checkedAt, complete = !timeline.incomplete)
     }
 
-    private fun fetchFxTwitterActivity(context: Context, username: String, now: Long): OriginalActivity {
+    internal fun fxWithSample(
+        now: Long,
+        primary: () -> OriginalActivity,
+        sample: () -> Set<Long>,
+    ): OriginalActivity = ProviderFallback.directThenOptionalFallback(primary) {
+        val posts = sample()
+        check(posts.isNotEmpty())
+        OriginalActivity(posts, now - WEEK_MS, now, complete = false)
+    }
+
+    private fun fetchFxTwitterActivity(username: String, userId: String, now: Long): OriginalActivity {
         val timeline = WeeklyTimelineRepository.fxTwitter(
-            username, TwidgetStore.currentStats(context, username).userId, withReplies = false,
+            username, userId, withReplies = false,
         )
         val requested = username.lowercase(Locale.US)
         val timestamps = timeline.statuses.mapNotNull {

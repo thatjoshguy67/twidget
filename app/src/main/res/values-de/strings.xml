@@ -402,7 +402,7 @@
     <string name="onboarding_username_error">Gültigen X-Benutzernamen eingeben.</string>
     <string name="onboarding_account_not_found">Dieser X-Account wurde nicht gefunden. Überprüfe den Benutzernamen und versuche es erneut.</string>
     <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es später erneut.</string>
-    <string name="onboarding_handle_privacy">Wenn FxTwitter deinen Benutzernamen nicht findet, sendet Twidget ihn an vxTwitter. Dabei erhält vxTwitter auch deine IP-Adresse.</string>
+    <string name="onboarding_handle_privacy">Wenn FxTwitter dein Konto nicht findet oder deine Serie nicht laden kann, sendet Twidget deinen Benutzernamen an vxTwitter. Dabei sieht vxTwitter auch deine IP-Adresse.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>
     <string name="continue_button">Weiter</string>
     <string name="starting_twidget">Startet…</string>
@@ -1033,4 +1033,5 @@
     <string name="brief_api_key_dialog_body">Erstelle und kopiere einen API-Key in Google AI Studio und füge ihn hier ein. Dieser Schlüssel ermöglicht Tweet-Reviews in der Cloud sowie Cloud-Zusammenfassungen, wenn du sie für deinen Brief auswählst. In der <annotation link="privacy">Datenschutzerklärung</annotation> erfährst du, wie diese Daten verwendet und geschützt werden.</string>
     <string name="about_damanmikey_summary">Ins Niederländische übersetzt und lokale KI über AICore auf weiteren Geräten verfügbar gemacht</string>
     <string name="about_wigettagaming_summary">Danke für die spanische und katalanische Übersetzung.</string>
+    <string name="streak_last_known">Letzter Stand</string>
 </resources>

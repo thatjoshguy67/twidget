@@ -4,6 +4,28 @@ All notable changes to Twidget are documented here.
 
 ## [Unreleased]
 
+## [1.4.0-beta.3]
+
+Beta 3 focuses on keeping your account, posting streak and Brief up to date when a data source has trouble.
+
+### Accounts and Dashboard
+
+- Enter your @handle as usual. If FxTwitter can’t find your account, Twidget can now use vxTwitter to find and verify your profile.
+- When FxTwitter is unavailable, Twidget can also use recent public posts from vxTwitter to update your posting streak and weekly interactions. If there isn’t enough history to confirm a reset, you’ll keep your last known streak.
+- Top Followers can show the last completed ranking while the server asks Twidget to wait before refreshing.
+- Remove buttons now stay inside cards in Edit Mode, even on narrow screens.
+
+### Your Brief
+
+- Twidget can ask your AI provider to complete an incomplete response and retry a temporary failure. When you hit a usage limit, it waits before trying again.
+- Animated dots stay visible around Dashboard and Brief cards without covering the top edge of cards and chips.
+
+### Settings and problem reports
+
+- Keep your place in the About credits when you fold or unfold your phone.
+- Problem reports now suggest a more specific title that you can edit. Optional diagnostics include more detail about retries and recovery.
+- If you opt in to sharing media publicly, eligible reports can go straight to GitHub. Other moderation checks still apply.
+
 ## [1.4.0-beta.2]
 
 Beta 2 brings One UI Sans Flex to Twidget, adds interactive charts and makes it easier to report a problem right from the app.

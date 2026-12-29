@@ -405,7 +405,7 @@
     <string name="onboarding_username_error">Voer een geldige X-gebruikersnaam in.</string>
     <string name="onboarding_account_not_found">We konden dat X-account niet vinden. Controleer de gebruikersnaam en probeer het opnieuw.</string>
     <string name="onboarding_account_check_failed">Deze gebruikersnaam kon niet worden geverifieerd. Probeer het later opnieuw.</string>
-    <string name="onboarding_handle_privacy">Als FxTwitter je account niet vindt of je reeks niet kan laden, stuurt Twidget je gebruikersnaam naar vxTwitter. Ook je IP-adres is dan zichtbaar voor vxTwitter.</string>
+    <string name="onboarding_handle_privacy">Als FxTwitter je account of berichten niet kan laden, stuurt Twidget je gebruikersnaam naar vxTwitter. Ook je IP-adres is dan zichtbaar voor vxTwitter.</string>
     <string name="onboarding_checking_account">Account controleren…</string>
     <string name="continue_button">Doorgaan</string>
     <string name="starting_twidget">Starten…</string>
@@ -1058,4 +1058,5 @@
     <string name="analytics_historical_sample">Op basis van %1$d opgeslagen berichten en reacties</string>
     <string name="analytics_historical_originals">Op basis van %1$d opgeslagen originele berichten</string>
     <string name="streak_last_known">Laatste stand</string>
+    <string name="vx_sample_leader">Topbericht · steekproef</string>
 </resources>

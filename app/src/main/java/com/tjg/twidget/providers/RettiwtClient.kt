@@ -5,6 +5,7 @@ import com.tjg.twidget.bridge.BridgeLog
 import com.tjg.twidget.bridge.HistoryPool
 import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.core.ReportOperation
+import com.tjg.twidget.core.ProviderFallback
 import com.tjg.twidget.core.MetricProvenance
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.BridgeEndpoint
@@ -78,13 +79,17 @@ object RettiwtClient {
             }
         }
 
-        // FxTwitter source hits the public api.fxtwitter.com directly from the
-        // device. Sharing history is the bridge opt-in: with it enabled the
-        // bridge serves the shared history pool and stays available as a
-        // fallback; with it off the app talks to FxTwitter only.
+        // Both public profile providers work independently of shared history.
         if (settings.dataSource == TwidgetStore.DATA_SOURCE_FXTWITTER) {
             try {
-                return finalize(FxTwitterClient.fetchProfile(username, userId), username)
+                val profile = ProviderFallback.directThenOptionalFallback(
+                    direct = { FxTwitterClient.fetchProfile(username, userId) },
+                    fallback = {
+                        val feed = VxTwitterClient.feed(username, userId)
+                        VxTwitterClient.profile(feed, TwidgetStore.currentStats(context, username), System.currentTimeMillis())
+                    },
+                )
+                return finalize(profile, username)
             } catch (error: Exception) {
                 if (!settings.shareHistory) throw error
                 lastError = error

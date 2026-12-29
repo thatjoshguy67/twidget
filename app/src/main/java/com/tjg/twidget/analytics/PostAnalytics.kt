@@ -97,7 +97,13 @@ data class PostAnalytics(
     val archiveCoverage: ArchiveCoverage = ArchiveCoverage(),
     val totalViewsKnown: Boolean = true,
     val totalEngagementsKnown: Boolean = true,
-)
+    /** Partial counters for the sample card, excluded from full engagement comparisons. */
+    val sampledPosts: List<PostSummary> = emptyList(),
+) {
+    val sampleLeader: PostSummary? get() = sampledPosts
+        .filter { it.likesKnown && it.repliesKnown && it.repostsKnown }
+        .maxByOrNull { it.likes + it.replies + it.reposts }
+}
 
 enum class TweetPerformanceDirection { STRONG, QUIET }
 

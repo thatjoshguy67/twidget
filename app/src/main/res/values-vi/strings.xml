@@ -483,7 +483,7 @@
     <string name="onboarding_account_not_found">Không tìm thấy tài khoản X đó. Hãy kiểm tra tên
         người dùng và thử lại.</string>
     <string name="onboarding_account_check_failed">Hiện không thể xác minh tên người dùng này. Vui lòng thử lại sau.</string>
-    <string name="onboarding_handle_privacy">Nếu FxTwitter không tìm thấy tài khoản hoặc không thể tải chuỗi ngày, Twidget sẽ gửi tên người dùng của bạn đến vxTwitter. Dịch vụ này cũng thấy địa chỉ IP của bạn.</string>
+    <string name="onboarding_handle_privacy">Nếu FxTwitter không tải được tài khoản hoặc bài đăng, Twidget sẽ gửi tên người dùng của bạn đến vxTwitter. Dịch vụ này cũng thấy địa chỉ IP của bạn.</string>
     <string name="onboarding_checking_account">Đang kiểm tra tài khoản…</string>
     <string name="continue_button">Tiếp tục</string>
     <string name="starting_twidget">Đang khởi động…</string>
@@ -1256,4 +1256,5 @@
         trên nhiều thiết bị hơn qua AICore</string>
     <string name="about_wigettagaming_summary">Cảm ơn bạn đã thêm bản dịch tiếng Tây Ban Nha và tiếng Catalan.</string>
     <string name="streak_last_known">Lần gần nhất</string>
+    <string name="vx_sample_leader">Bài hàng đầu · mẫu</string>
 </resources>

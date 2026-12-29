@@ -183,6 +183,7 @@ internal object NetworkResponseParsers {
             cachedAt = json.optLong("cachedAt", System.currentTimeMillis()),
             medianLikes = benchmarks.optDouble("medianLikes", 0.0),
             medianReplies = benchmarks.optDouble("medianReplies", 0.0),
+            sampledPosts = parseBridgePosts(json.optJSONArray("sampledPosts")).take(50),
             recentPosts = parseBridgePosts(json.optJSONArray("recentPosts")),
             reviewPosts = parseBridgePosts(json.optJSONArray("reviewPosts")).take(10),
             historicalPosts = parseBridgePosts(json.optJSONArray("historicalPosts")).take(2000),

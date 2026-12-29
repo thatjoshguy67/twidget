@@ -30,7 +30,7 @@ internal object HistoricalPostArchive {
                 .sortedByDescending { it.timestamp }
             AnalyticsClient.analyticsFromPosts(account, weekly.followers, recent.size, true,
                 recent.filterNot { it.isReply }, recent, maxOf(weekly.cachedAt, root.optLong("updatedAt")))
-                .copy(banger = weekly.banger, bangerComplete = weekly.bangerComplete, bangerPostsScanned = weekly.bangerPostsScanned)
+                .copy(sampledPosts = weekly.sampledPosts, banger = weekly.banger, bangerComplete = weekly.bangerComplete, bangerPostsScanned = weekly.bangerPostsScanned)
         }
         return updated.copy(historicalPosts = history, historicalCheckedAt = checkedAt, archiveCoverage = coverage(root))
             .let { it.copy(reviewPosts = ReviewPostRetention.merge(it, weekly)) }

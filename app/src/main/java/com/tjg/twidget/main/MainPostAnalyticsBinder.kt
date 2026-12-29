@@ -63,7 +63,9 @@ internal class MainPostAnalyticsBinder(
                     else -> emptyPostAnalyticsCard(account, R.string.all_time_banger)
                 }
             }
-            DashboardCardType.BEST_POST -> data?.best?.takeIf { it.interactionsKnown }?.let { post ->
+            DashboardCardType.BEST_POST -> data?.sampleLeader?.let { post ->
+                postAnalyticsCard(activity.getString(R.string.vx_sample_leader), post, account)
+            } ?: data?.best?.takeIf { it.interactionsKnown }?.let { post ->
                 val only = data.postsAnalyzed == 1 && data.recentReplies.isEmpty() && !data.isSampled &&
                     data.recentPosts.singleOrNull()?.identity == post.identity
                 postAnalyticsCard(activity.getString(if (only) R.string.only_post else R.string.best_post), post, account)

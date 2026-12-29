@@ -1336,6 +1336,7 @@ internal class MainDashboardBinder(
     private fun coverage(posts: Int, days: Int): String = when {
         days > 0 && posts > 0 -> activity.getString(R.string.mixed_coverage, posts, days)
         days > 0 -> activity.getString(R.string.csv_coverage, days)
+        posts > 0 && activity.analytics?.isSampled == true -> activity.getString(R.string.analytics_posts_replies_coverage, posts)
         posts > 0 -> activity.getString(R.string.post_coverage, posts)
         activity.analytics == null -> activity.syncController.postStatus()
         else -> activity.getString(R.string.stats_empty)

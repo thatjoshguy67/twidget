@@ -400,7 +400,7 @@
     <string name="onboarding_username_error">Introdueix un nom d\'usuari d\'X vàlid.</string>
     <string name="onboarding_account_not_found">No hem pogut trobar aquest compte d\'X. Comprova el nom d\'usuari i torna-ho a provar.</string>
     <string name="onboarding_account_check_failed">No s’ha pogut verificar el nom d’usuari. Torna-ho a provar més tard.</string>
-    <string name="onboarding_handle_privacy">Si FxTwitter no troba el teu compte o no pot carregar la ratxa, Twidget envia el teu nom d’usuari a vxTwitter, que també veu la teva adreça IP.</string>
+    <string name="onboarding_handle_privacy">Si FxTwitter no pot carregar el teu compte o les publicacions, Twidget envia el teu nom d’usuari a vxTwitter, que també veu la teva adreça IP.</string>
     <string name="onboarding_checking_account">Comprovant compte…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciant…</string>
@@ -1070,4 +1070,5 @@
     <string name="about_damanmikey_summary">Traducció al neerlandès i compatibilitat de la IA local amb més dispositius mitjançant AICore</string>
     <string name="about_wigettagaming_summary">Gràcies per afegir les traduccions al castellà i al català.</string>
     <string name="streak_last_known">Últim recompte</string>
+    <string name="vx_sample_leader">Millor publicació · mostra</string>
 </resources>

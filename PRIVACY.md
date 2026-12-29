@@ -66,7 +66,7 @@ X/Twitter username to one or more of the following, depending on the selected
 source and fallback configuration:
 
 - FxTwitter/FxEmbed;
-- vxTwitter for fallback account ID lookups and recent posting activity;
+- vxTwitter for fallback account ID lookups, public profile stats and recent posts;
 - the maintainer-operated Twidget bridge;
 - a bridge URL configured by the user;
 - X's official API using credentials supplied by the user; or
@@ -77,8 +77,9 @@ the public handle directly to vxTwitter, which also receives your IP address.
 Twidget checks the returned account ID against the current FxTwitter profile
 before asking you to confirm. This lookup does not require or enable shared history.
 
-When FxTwitter is selected and its posting activity request fails, Twidget also
-sends the public handle to vxTwitter to check recent original posts. This
+When FxTwitter is selected and profile or post requests fail, Twidget also
+sends the public handle to vxTwitter to retrieve public profile counts, recent
+posts and replies, and their likes, replies and repost counts. This
 request exposes your IP address to vxTwitter even if shared history is off.
 Twidget sends no API key or login credentials with this request.
 

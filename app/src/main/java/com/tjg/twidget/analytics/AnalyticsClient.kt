@@ -16,6 +16,7 @@ import com.tjg.twidget.core.ProviderFallback
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.providers.FxTwitterClient
+import com.tjg.twidget.providers.VxTwitterClient
 import com.tjg.twidget.providers.TwitterApisClient
 import com.tjg.twidget.providers.TwitterApisTimelinePage
 import com.tjg.twidget.core.json
@@ -92,11 +93,18 @@ object AnalyticsClient {
         val settings = TwidgetStore.settings(context)
         val endpoint = TwidgetStore.bridgeEndpoint(settings)
         val weeklyAttempt = runCatching { when (settings.dataSource) {
-            TwidgetStore.DATA_SOURCE_FXTWITTER -> ProviderFallback.directThenOptionalFallback(
-                direct = { if (settings.shareHistory) fetchBridge(context, clean, endpoint)
-                    else fetchFxTwitter(clean, TwidgetStore.currentStats(context, clean).userId) },
-                fallback = if (settings.shareHistory) ({ fetchFxTwitter(clean, TwidgetStore.currentStats(context, clean).userId) }) else null,
-            )
+            TwidgetStore.DATA_SOURCE_FXTWITTER -> {
+                val id = TwidgetStore.currentStats(context, clean).userId
+                ProviderFallback.directThenOptionalFallback(direct = {
+                    if (!settings.shareHistory) fetchFxTwitter(clean, id)
+                    else ProviderFallback.directThenOptionalFallback(
+                        direct = { fetchBridge(context, clean, endpoint, requireFresh = true) },
+                        fallback = { fetchFxTwitter(clean, id) },
+                    )
+                }) {
+                    VxActivity.weekly(VxTwitterClient.feed(clean, id), clean, id, previous, System.currentTimeMillis())
+                }
+            }
             TwidgetStore.DATA_SOURCE_TWITTERAPIS -> ProviderFallback.directThenOptionalFallback(
                 direct = { fetchTwitterApis(context, clean) },
                 fallback = { fetchBridge(context, clean, endpoint) },
@@ -128,10 +136,18 @@ object AnalyticsClient {
         }.getOrElse { previous?.historicalPosts.orEmpty() } else emptyList()
         val weekly = weeklyAttempt.getOrElse { error ->
             if (history.isEmpty()) throw error
+            if (settings.dataSource == TwidgetStore.DATA_SOURCE_FXTWITTER && previous != null) {
+                // Keep the last successful observation time so a failed refresh remains retryable.
+                val start = System.currentTimeMillis() - WEEK_MS
+                val rows = (previous.recentPosts + previous.recentReplies).filter { it.timestamp >= start }
+                return@getOrElse analyticsFromPosts(clean, previous.followers, previous.statusesInspected, true,
+                    rows.filterNot { it.isReply }, rows, previous.cachedAt)
+                    .copy(sampledPosts = previous.sampledPosts.filter { it.timestamp >= start })
+            }
             // Archive counters can still feed general cards while a weekly read
             // is unavailable; old posts never become this week's winners.
             analyticsFromPosts(clean, TwidgetStore.currentStats(context, clean).followersCount, 0, true,
-                emptyList(), cachedAt = System.currentTimeMillis())
+                emptyList(), cachedAt = if (settings.dataSource == TwidgetStore.DATA_SOURCE_FXTWITTER) 0L else System.currentTimeMillis())
         }
         val analytics = weekly.copy(
             historicalPosts = history,
@@ -146,6 +162,10 @@ object AnalyticsClient {
             .let { it.copy(reviewPosts = ReviewPostRetention.merge(it, previous)) }
         val result = TwidgetStore.withAccountGeneration(context, clean, generation) {
             if (TwidgetStore.settings(context).dataSource == settings.dataSource) {
+                if (settings.dataSource == TwidgetStore.DATA_SOURCE_FXTWITTER) {
+                    val current = cached(context, clean)
+                    if (current != null && current.cachedAt > analytics.cachedAt) return@withAccountGeneration current
+                }
                 writeWithObservations(context, clean, analytics)
                 InteractionStore.recordAnalytics(context, clean, analytics)
             }
@@ -201,10 +221,12 @@ object AnalyticsClient {
         prefs(context).edit().putString(cacheKey, encoded.toString()).apply()
     }
 
-    private fun fetchBridge(context: Context, username: String, endpoint: BridgeEndpoint): PostAnalytics {
+    private fun fetchBridge(context: Context, username: String, endpoint: BridgeEndpoint, requireFresh: Boolean = false): PostAnalytics {
         val encoded = URLEncoder.encode(username, StandardCharsets.UTF_8.name())
         val body = read("${endpoint.url}/analytics/$encoded", endpoint.token, logContext = context)
-        return NetworkResponseParsers.parseBridgeAnalytics(JSONObject(body))
+        val data = JSONObject(body)
+        if (requireFresh) check(data.optJSONObject("analyticsMetadata")?.optBoolean("stale") != true)
+        return NetworkResponseParsers.parseBridgeAnalytics(data)
     }
 
     private fun fetchTwitterApis(context: Context, username: String): PostAnalytics {
@@ -648,6 +670,7 @@ object AnalyticsClient {
             a.best?.let { put("best", serializePost(it)) }
             a.worst?.let { put("worst", serializePost(it)) }
             a.banger?.let { put("banger", serializePost(it)) }
+            if (a.sampledPosts.isNotEmpty()) put("sampledPosts", JSONArray(a.sampledPosts.map(::serializePost)))
             put("recentPosts", JSONArray(a.recentPosts.map(::serializePost)))
             put("recentReplies", JSONArray(a.recentReplies.map(::serializePost)))
             put("reviewPosts", JSONArray(a.reviewPosts.map(::serializePost)))

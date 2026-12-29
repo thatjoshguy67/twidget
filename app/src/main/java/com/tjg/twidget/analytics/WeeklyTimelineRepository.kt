@@ -25,6 +25,7 @@ internal object WeeklyTimelineRepository {
 
     fun invalidateCompleted(username: String) {
         val suffix = ":${username.trim().trimStart('@').lowercase(Locale.US)}"
+        com.tjg.twidget.providers.VxTwitterClient.invalidateCompleted(username)
         cache.invalidateCompleted { it.endsWith(suffix) }
     }
 

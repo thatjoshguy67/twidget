@@ -129,6 +129,23 @@ class PostingStreakTimelineTest {
         }
     }
 
+    @Test fun firstStreakOutageCanRecoverFromWeeklyPostsWithoutInventingCoverage() {
+        val now = System.currentTimeMillis()
+        val original = AnalyticsClient.parseFxPost(post(123, 1)).copy(observedAt = now - 1000)
+        val weekly = AnalyticsClient.analyticsFromPosts("Example", 10, 1, true, listOf(original), cachedAt = now)
+        val invalid = listOf(original.copy(isReply = true), original.copy(replyToId = "42"),
+            original.copy(conversationId = "42"), original.copy(authorUserName = "other"),
+            original.copy(url = "https://x.com/other/status/123"), original.copy(observedAt = now + 1),
+            original.copy(timestamp = now - 8 * 86_400_000L), original.copy(observedAt = 0))
+        val recovered = ActivityClient.cachedOriginals(weekly, "example", now)!!
+        assertEquals(setOf(original.timestamp), recovered.timestamps)
+        assertEquals(now - 1000, recovered.checkedAt)
+        assertFalse(recovered.complete)
+        assertNull(ActivityClient.cachedOriginals(weekly.copy(recentPosts = invalid), "example", now))
+        assertNull(ActivityClient.cachedOriginals(weekly.copy(userName = "other"), "example", now))
+        assertNull(ActivityClient.cachedOriginals(null, "example", now))
+    }
+
     @Test fun missingResultsAreNotAnEmptyWeek() {
         assertThrows(org.json.JSONException::class.java) {
             WeeklyTimelineRepository.readFxTimeline("example", "12", false) { "{}" }

@@ -34,7 +34,15 @@ object ActivityClient {
                     DailyStreakStore.snapshot(context, clean)
                 }
                 // Never advance coverage or overwrite the last observation on an outage.
-                recentFallback(saved, now)?.let { snapshot -> return snapshot }
+                val failedAt = System.currentTimeMillis()
+                recentFallback(saved, failedAt)?.let { snapshot -> return snapshot }
+                // The first streak check can fail even after weekly analytics succeeded.
+                // Reuse positive evidence only, retaining its original observation time.
+                if (TwidgetStore.settings(context).dataSource == TwidgetStore.DATA_SOURCE_FXTWITTER) {
+                    cachedOriginals(AnalyticsClient.cached(context, clean), clean, failedAt)?.let { partial ->
+                        return@getOrElse partial
+                    }
+                }
             }
             if (reportFailure) throw it
             OriginalActivity(emptySet(), now - WEEK_MS, now, complete = false)
@@ -52,8 +60,26 @@ object ActivityClient {
             prefs(context).edit().putLong("attempt_$key", now).apply {
                 if (activity.complete) putLong(key, now)
             }.apply()
-            DailyStreakStore.snapshot(context, clean)
+            val snapshot = DailyStreakStore.snapshot(context, clean)
+            if (activity.complete) snapshot else snapshot.copy(activityComplete = false)
         }
+    }
+
+    internal fun cachedOriginals(data: PostAnalytics?, username: String, now: Long): OriginalActivity? {
+        if (data == null || !data.userName.equals(username, ignoreCase = true)) return null
+        val start = now - WEEK_MS
+        val originals = data.recentPosts.filter { post ->
+            val id = post.url.substringBefore('?').substringAfterLast('/')
+            post.authorUserName.equals(username, ignoreCase = true) &&
+                post.url.contains("/$username/status/", ignoreCase = true) &&
+                id.isNotEmpty() && id.all { it in '0'..'9' } &&
+                !post.isReply && post.replyToId.isBlank() &&
+                (post.conversationId.isBlank() || post.conversationId == id) &&
+                post.timestamp in start..now && post.observedAt in post.timestamp..now
+        }
+        if (originals.isEmpty()) return null
+        return OriginalActivity(originals.mapTo(mutableSetOf()) { it.timestamp }, start,
+            originals.maxOf { it.observedAt }, complete = false)
     }
 
     internal fun recentFallback(saved: StreakSnapshot, now: Long): StreakSnapshot? =

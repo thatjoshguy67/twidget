@@ -85,6 +85,44 @@ class PostingStreakTimelineTest {
         }
     }
 
+    @Test fun timeoutRetriesOneSmallPageAndOnlyConfirmsOwnOriginals() {
+        var calls = 0
+        val now = System.currentTimeMillis()
+        val failure = assertThrows(java.net.SocketTimeoutException::class.java) {
+            ActivityClient.fxWithSample(now, { throw java.net.SocketTimeoutException() }) {
+                throw HttpTransport.HttpException(500, "unavailable")
+            }
+        }
+        val partial = ActivityClient.retryFxTimeout(failure, "example", "12", now) { url ->
+            calls++
+            assertTrue(url.endsWith("id%3A12/statuses?count=20"))
+            page(listOf(post(1, 1), post(2, 2).put("replying_to", "someone"),
+                post(3, 3).put("reposted_by", "example"), post(4, 8),
+                post(5, 2).put("author", JSONObject().put("screen_name", "other"))), "more")
+        }
+        assertEquals(1, calls)
+        assertFalse(partial.complete)
+        assertEquals(setOf(AnalyticsClient.fxTimestamp(post(1, 1))), partial.timestamps)
+    }
+
+    @Test fun emptyOrFailedRetryPreservesTimeoutAndRespectsCancellationAndBackoff() {
+        val timeout = java.net.SocketTimeoutException()
+        for (response in listOf(page(emptyList()), "{}", "bad json", page(listOf(post(1, 1).put("replying_to", "someone"))))) {
+            assertSame(timeout, assertThrows(Exception::class.java) {
+                ActivityClient.retryFxTimeout(timeout, "example", "", System.currentTimeMillis()) { response }
+            })
+        }
+        for (failure in listOf(HttpTransport.HttpException(429, "limited"), HttpTransport.HttpException(504, "wait", 30),
+                HttpTransport.HttpException(500, "unavailable"))) {
+            assertSame(failure, assertThrows(Exception::class.java) {
+                ActivityClient.retryFxTimeout(failure, "example", "", 1) { throw AssertionError("unexpected request") }
+            })
+        }
+        assertThrows(java.util.concurrent.CancellationException::class.java) {
+            ActivityClient.retryFxTimeout(timeout, "example", "", 1) { throw java.util.concurrent.CancellationException() }
+        }
+    }
+
     @Test fun temporaryOutageCanReuseRecentEvidenceWithoutRefreshingCoverage() {
         val saved = StreakSnapshot(3, true, today.toString(), activityCheckedAt = 100, activityComplete = true)
         assertEquals(saved.copy(activityComplete = false), ActivityClient.recentFallback(saved, 200))

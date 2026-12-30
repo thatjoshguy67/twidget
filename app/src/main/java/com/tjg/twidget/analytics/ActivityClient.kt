@@ -10,6 +10,7 @@ import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.DailyStreakStore
 import com.tjg.twidget.data.StreakSnapshot
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.providers.FxTwitterClient
 import com.tjg.twidget.providers.TwitterApisClient
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -42,6 +43,14 @@ object ActivityClient {
                     cachedOriginals(AnalyticsClient.cached(context, clean), clean, failedAt)?.let { partial ->
                         return@getOrElse partial
                     }
+                    if (reportFailure) {
+                        val id = TwidgetStore.currentStats(context, clean).userId
+                        return@getOrElse retryFxTimeout(it, clean, id, failedAt) { url ->
+                            HttpTransport.requireSuccess(HttpTransport.get(
+                                ReportOperation.FX_TIMELINE, url, connectTimeoutMs = 1_500, readTimeoutMs = 3_000,
+                            ), "FxTwitter timeline")
+                        }
+                    }
                 }
             }
             if (reportFailure) throw it
@@ -62,6 +71,36 @@ object ActivityClient {
             }.apply()
             val snapshot = DailyStreakStore.snapshot(context, clean)
             if (activity.complete) snapshot else snapshot.copy(activityComplete = false)
+        }
+    }
+
+    // A small first page can still arrive when the full timeline times out.
+    // Never paginate this retry or infer inactivity from a sample.
+    internal fun retryFxTimeout(
+        failure: Throwable, username: String, userId: String, now: Long, read: (String) -> String,
+    ): OriginalActivity {
+        val timedOut = failure is java.net.SocketTimeoutException ||
+            (failure is HttpTransport.HttpException && (failure.code == 408 || failure.code == 504) &&
+                failure.retryAfterSeconds == null)
+        if (!timedOut || Thread.currentThread().isInterrupted) throw failure
+        return try {
+            val root = JSONObject(read(FxTwitterClient.timelineUrl(username, userId, count = 20)))
+            check(root.optInt("code", 200) == 200)
+            val results = root.getJSONArray("results")
+            val start = now - WEEK_MS
+            val requested = username.lowercase(Locale.US)
+            val originals = buildSet {
+                for (index in 0 until results.length()) {
+                    val post = results.optJSONObject(index) ?: continue
+                    fxActivityTimestamp(post, requested, start, now)?.let(::add)
+                }
+            }
+            check(originals.isNotEmpty())
+            OriginalActivity(originals, start, now, complete = false)
+        } catch (error: Exception) {
+            if (error is java.util.concurrent.CancellationException || error is InterruptedException ||
+                Thread.currentThread().isInterrupted) throw error
+            throw failure
         }
     }
 

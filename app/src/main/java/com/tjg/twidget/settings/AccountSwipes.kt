@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.recyclerview.widget.SeslSwipeListAnimator
 import com.tjg.twidget.R
+import kotlin.math.abs
 
 internal data class SwipeAccount(val username: String, val isDefault: Boolean)
 
@@ -17,15 +18,16 @@ internal fun attachAccountSwipes(list: RecyclerView, perform: (String, AccountPo
         setTint(Color.WHITE)
         setBounds(0, 0, intrinsicWidth, intrinsicHeight)
     }
+    val swipe = SeslSwipeListAnimator.SwipeConfiguration().apply {
+        drawableLeftToRight = icon(R.drawable.ic_settings_star)
+        colorLeftToRight = 0xFFFFB800.toInt()
+        textLeftToRight = ""
+        drawableRightToLeft = icon(R.drawable.ic_settings_delete)
+        colorRightToLeft = 0xFFE53935.toInt()
+        textRightToLeft = ""
+    }
     val animator = SeslSwipeListAnimator(list, context).apply {
-        setSwipeConfiguration(SeslSwipeListAnimator.SwipeConfiguration().apply {
-            drawableLeftToRight = icon(R.drawable.ic_settings_star)
-            colorLeftToRight = 0xFFFFB800.toInt()
-            textLeftToRight = context.getString(R.string.set_as_default)
-            drawableRightToLeft = icon(R.drawable.ic_settings_delete)
-            colorRightToLeft = 0xFFE53935.toInt()
-            textRightToLeft = context.getString(R.string.delete)
-        })
+        setSwipeConfiguration(swipe)
     }
     fun ViewHolder.account() = itemView.findViewById<View>(R.id.swipe_account)
         ?.getTag(R.id.swipe_account) as? SwipeAccount
@@ -40,7 +42,20 @@ internal fun attachAccountSwipes(list: RecyclerView, perform: (String, AccountPo
 
         override fun onChildDraw(c: Canvas, recyclerView: RecyclerView, viewHolder: ViewHolder,
             dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean) {
-            animator.doMoveAction(c, viewHolder.itemView, dX, isCurrentlyActive)
+            val row = viewHolder.itemView
+            val width = abs(dX).coerceAtMost(row.width.toFloat())
+            val start = if (dX > 0) row.left.toFloat() else row.right - width
+            val icon = if (dX > 0) swipe.drawableLeftToRight else swipe.drawableRightToLeft
+            swipe.drawablePadding = ((width - requireNotNull(icon).bounds.width()) / 2).toInt()
+            // SESL normally fades the entire row over a full-width action background.
+            val checkpoint = c.save()
+            try {
+                c.clipRect(start, row.top.toFloat(), start + width, row.bottom.toFloat())
+                animator.doMoveAction(c, row, dX, isCurrentlyActive)
+            } finally {
+                c.restoreToCount(checkpoint)
+            }
+            row.alpha = 1f
         }
 
         override fun clearView(recyclerView: RecyclerView, viewHolder: ViewHolder) {

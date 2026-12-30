@@ -106,13 +106,21 @@ class NoticesActivity : FoldablePopOverActivity() {
             for ((label, releases) in publishedSections(notices, installed)) {
                 content.addView(section(label))
                 if (releases.isEmpty()) {
-                    content.addView(card().apply { addView(titleText(getString(R.string.about_version, installed))) })
+                    content.addView(card().apply { addView(versionTitle("v$installed")) })
                 } else {
                     releases.forEach { content.addView(noticeCard(it)) }
                 }
             }
         }
         TwidgetFonts.applyTo(content)
+    }
+
+    private fun versionTitle(value: String) = TextView(this).apply {
+        text = value
+        textSize = 18f
+        includeFontPadding = false
+        setTextColor(getColor(R.color.oneui_text_primary))
+        TwidgetFonts.setRole(this, TwidgetFonts.Role.CODE)
     }
 
     private fun noticeCard(notice: ReleaseNotice): View = card().apply {
@@ -133,13 +141,7 @@ class NoticesActivity : FoldablePopOverActivity() {
         addView(LinearLayout(this@NoticesActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(this@NoticesActivity).apply {
-                text = notice.title.removePrefix("Twidget ")
-                textSize = 18f
-                includeFontPadding = false
-                setTextColor(getColor(R.color.oneui_text_primary))
-                TwidgetFonts.setRole(this, TwidgetFonts.Role.CODE)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(versionTitle(notice.title.removePrefix("Twidget ")), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (notice.prerelease || notice.upcoming) {
                 addView(TextView(this@NoticesActivity).apply {
                     NoticeReleaseBadge.bind(this, notice)
@@ -219,8 +221,10 @@ class NoticesActivity : FoldablePopOverActivity() {
 
 internal fun publishedSections(notices: List<ReleaseNotice>, installed: String): List<Pair<Int, List<ReleaseNotice>>> = buildList {
     val published = notices.filterNot { it.upcoming }
-    val latest = published.firstOrNull { !it.prerelease } ?: published.firstOrNull()
     val version = AppVersion.parse(installed)
+    val preferBeta = version?.prereleaseLabel.equals("beta", true) ||
+        version?.prereleaseLabel.equals("debug", true) || installed.contains("-dev.")
+    val latest = published.firstOrNull { it.prerelease == preferBeta } ?: published.firstOrNull()
     val current = published.firstOrNull { version != null && AppVersion.parse(it.tag) == version }
     if (latest != null) {
         val label = if (current === latest) R.string.notices_latest_current else R.string.notices_latest_version

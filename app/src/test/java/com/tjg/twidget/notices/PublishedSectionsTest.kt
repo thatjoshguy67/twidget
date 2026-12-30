@@ -13,11 +13,12 @@ class PublishedSectionsTest {
     private val releases = listOf(latest, older, beta)
 
     @Test fun installedBetaIsPromotedAboveHistory() {
+        val newer = release("v1.4.0-beta.3")
         assertEquals(listOf(
-            R.string.notices_latest_version to listOf(latest),
+            R.string.notices_latest_version to listOf(newer),
             R.string.notices_current_version to listOf(beta),
-            R.string.notices_older_releases to listOf(older),
-        ), publishedSections(releases, "1.4.0-beta.2"))
+            R.string.notices_older_releases to listOf(latest, older),
+        ), publishedSections(listOf(newer) + releases, "1.4.0-beta.2"))
     }
 
     @Test fun latestInstalledAppearsOnce() {
@@ -30,6 +31,13 @@ class PublishedSectionsTest {
         val preview = latest.copy(upcoming = true)
         val sections = publishedSections(listOf(preview) + releases, "1.5.0-debug.42")
         assertEquals(listOf(R.string.notices_latest_version, R.string.notices_current_version, R.string.notices_older_releases), sections.map { it.first })
-        assertEquals(releases, sections.flatMap { it.second })
+        assertEquals(listOf(beta, latest, older), sections.flatMap { it.second })
+    }
+
+    @Test fun stagingAndStablePreferTheirOwnChannel() {
+        val feed = listOf(beta, latest, older)
+        assertEquals(listOf(beta), publishedSections(feed, "1.4.0-dev.20261230.1134").first().second)
+        assertEquals(listOf(latest), publishedSections(feed, "1.4.0").first().second)
+        assertEquals(R.string.notices_latest_current, publishedSections(feed, "1.4.0-beta.2").first().first)
     }
 }

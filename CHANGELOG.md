@@ -4,14 +4,28 @@ All notable changes to Twidget are documented here.
 
 ## [Unreleased]
 
+## [1.4.0-beta.4]
+
+Beta 4 makes it quicker to add accounts, switch your main account and import X Analytics.
+
 ### Accounts
 
+- Long-press a profile in Top followers to add it to Twidget.
+- Long-press an account in the navigation rail to import X Analytics, open account settings or remove the account from Twidget.
+- In Accounts, swipe right towards the yellow star to set your main account. Swipe left towards the red bin to remove an account. Twidget asks you to confirm before removing it.
 - When you add an account, Twidget checks more than one source if needed. You can keep shared history off.
-- If Twidget can’t find a handle, it can suggest a close spelling from X or your saved Top Followers. Check the photo, display name and handle before you choose the suggestion. Connection errors still give you the option to report a problem.
+- If Twidget can’t find a handle, it can suggest a close spelling from X or your saved Top followers. Check the photo, display name and handle before you choose. You can still report connection problems.
 
-### Widgets
+### Dashboard and widgets
 
-- On One UI, see-through widgets set to System now check your wallpaper and keep the light or dark look that’s readable on it. Text no longer turns black on a dark wallpaper, and the widget updates when you change the wallpaper.
+- New dashboards put your follower count, posting streak and Top followers near the top. Reset your layout to try it on an existing account. Your saved layout stays as it is until you reset it.
+- If recent posts won’t load, Twidget can use original posts saved on your device to confirm your posting streak, even on the first check.
+- On One UI, see-through widgets set to System now choose light or dark text to suit your wallpaper and update when you change it. Thanks, @fahadalijaved!
+
+### Notices
+
+- After any upcoming preview, you’ll see the latest beta if you’re on a beta, or the latest stable release if you’re on stable. Your version and older releases follow. If you’re on the latest version, you’ll see it once.
+- Headings and bold text are heavier so you can scan release notes more easily.
 
 ## [1.4.0-beta.3]
 

@@ -13,6 +13,7 @@ internal object OnboardingProfileLookup {
         savedId: String,
         bridge: (String) -> ProfileStats?,
         direct: (String, String) -> ProfileStats = FxTwitterClient::fetchProfile,
+        followerId: String = "",
     ): ProfileStats {
         val username = OnboardingHandleInput.normalize(handle)
         require(OnboardingHandleInput.isValid(username))
@@ -32,7 +33,8 @@ internal object OnboardingProfileLookup {
             throw error
         }
         check(OnboardingHandleInput.sameAccount(profile.userName, username) &&
-            numericId.matches(profile.userId) && (savedId.isEmpty() || savedId == profile.userId)) {
+            numericId.matches(profile.userId) && (savedId.isEmpty() || savedId == profile.userId) &&
+            (!numericId.matches(followerId) || followerId == profile.userId)) {
             "X account identity changed."
         }
         check(profile.followersKnown && profile.followingKnown && profile.postsKnown &&

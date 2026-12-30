@@ -13,6 +13,7 @@ import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -21,9 +22,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.ancestors
 import androidx.core.widget.TextViewCompat
 import com.tjg.twidget.R
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.main.DashboardCardGesture
 import com.tjg.twidget.main.MainActivity
 import com.tjg.twidget.settings.SettingsCategoryActivity
 import com.tjg.twidget.settings.SettingsPage
@@ -172,6 +175,16 @@ internal class TopFollowersCardBinder(
             TwidgetStore.compactNumber(follower.followers),
         )
         setOnClickListener { openXProfile(follower.username) }
+        bindTopFollowerMenu(activity, follower)
+        // The wrapper schedules its hold first. In edit mode it intercepts down before it reaches us.
+        setOnTouchListener { row, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                row.ancestors.filterIsInstance<View>().firstNotNullOfOrNull {
+                    it.getTag(R.id.dashboard_card_gesture) as? DashboardCardGesture
+                }?.cancel()
+            }
+            false
+        }
         addView(LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(12), 0)

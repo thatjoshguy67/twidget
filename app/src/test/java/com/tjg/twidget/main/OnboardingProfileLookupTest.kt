@@ -14,6 +14,13 @@ class OnboardingProfileLookupTest {
         "followersCount":12,"followingsCount":3,"statusesCount":0,
         "historyUserId":"123","history":[{"ts":123,"followers":12}]}"""
 
+    @Test fun rankedFollowerMustStillOwnTheHandle() {
+        assertEquals(live, OnboardingProfileLookup.resolve("example", "", { live }, followerId = "123"))
+        assertThrows(IllegalStateException::class.java) {
+            OnboardingProfileLookup.resolve("example", "", { live }, followerId = "456")
+        }
+    }
+
     @Test fun completeBridgeProfileNeedsNoSecondLookup() {
         for (source in listOf("rettiwt", "fxtwitter", "twitterapis")) {
             val result = OnboardingProfileLookup.resolve(" @Example ", "123", { handle ->

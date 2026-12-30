@@ -202,6 +202,8 @@
     <string name="widget_tap_action">Aktion beim Antippen</string>
     <string name="account">Account</string>
     <string name="accounts">Accounts</string>
+    <string name="add_to_twidget">Zu Twidget hinzufügen</string>
+    <string name="already_in_twidget">Bereits in Twidget</string>
     <string name="add_account">Account hinzufügen</string>
     <string name="default_account">Standard-Account</string>
     <string name="widget_account">Widget-Account</string>

@@ -199,6 +199,8 @@
     <string name="widget_tap_action">Acción al tocar el widget</string>
     <string name="account">Cuenta</string>
     <string name="accounts">Cuentas</string>
+    <string name="add_to_twidget">Añadir a Twidget</string>
+    <string name="already_in_twidget">Ya está en Twidget</string>
     <string name="add_account">Añadir cuenta</string>
     <string name="default_account">Cuenta predeterminada</string>
     <string name="widget_account">Cuenta del widget</string>

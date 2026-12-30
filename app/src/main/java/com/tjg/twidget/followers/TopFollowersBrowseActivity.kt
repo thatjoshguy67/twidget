@@ -76,7 +76,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
             }
             setOnRefreshListener { refreshFollowers(showOutcome = true) }
         }
-        adapter = FollowerAdapter { openProfile(it.username) }
+        adapter = FollowerAdapter(this) { openProfile(it.username) }
         listView.layoutManager = LinearLayoutManager(this).apply {
             initialPrefetchItemCount = 0
         }
@@ -397,6 +397,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private class FollowerAdapter(
+        private val activity: TopFollowersBrowseActivity,
         private val onClick: (TopFollower) -> Unit,
     ) : ListAdapter<RankedTopFollower, FollowerAdapter.Holder>(DIFF), android.widget.SectionIndexer {
         private val checkpoints get() = followerCheckpointPositions(itemCount)
@@ -412,7 +413,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_top_follower_row, parent, false)
-            return Holder(view, onClick)
+            return Holder(view, activity, onClick)
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -436,6 +437,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
 
         class Holder(
             itemView: View,
+            private val activity: TopFollowersBrowseActivity,
             private val onClick: (TopFollower) -> Unit,
         ) : RecyclerView.ViewHolder(itemView) {
             init {
@@ -482,6 +484,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
                 count.text = TwidgetStore.compactNumber(follower.followers)
                 divider.visibility = if (showDivider) View.VISIBLE else View.INVISIBLE
                 itemView.setOnClickListener { onClick(follower) }
+                itemView.bindTopFollowerMenu(activity, follower)
                 loadAvatarIfVisible()
             }
 
@@ -515,6 +518,7 @@ class TopFollowersBrowseActivity : FoldablePopOverActivity() {
                 clearAvatar()
                 boundFollower = null
                 itemView.setOnClickListener(null)
+                itemView.setOnLongClickListener(null)
             }
 
             private fun TopFollower.identity(): String =

@@ -125,7 +125,13 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         setupBackButton()
         setupPermissionRows()
         setupShareHistoryCheckbox()
+        val initialHandle = if (savedInstanceState == null && addAccountMode && step == STEP_PROFILE) {
+            intent.getStringExtra(EXTRA_USERNAME)?.let(OnboardingHandleInput::normalize)
+                ?.takeIf(OnboardingHandleInput::isValid)
+        } else null
+        if (initialHandle != null) findViewById<EditText>(R.id.username_input).setText(initialHandle)
         renderStep(animate = false, firstVisit = savedInstanceState == null)
+        if (initialHandle != null) submitProfile()
     }
 
     private fun setupWelcomeScreen() {
@@ -390,7 +396,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         input.isEnabled = step == STEP_PROFILE
         if (step == STEP_PROFILE) {
             input.requestFocus()
-            input.post { imm.showSoftInput(input, 0) }
+            input.post { if (!isStarting && step == STEP_PROFILE) imm.showSoftInput(input, 0) }
         } else {
             imm.hideSoftInputFromWindow(input.windowToken, 0)
         }
@@ -645,6 +651,9 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         hideUsernameError()
         isStarting = true
         updateButtons()
+        val followerId = if (addAccountMode && OnboardingHandleInput.sameAccount(
+                username, intent.getStringExtra(EXTRA_USERNAME).orEmpty()
+            )) intent.getStringExtra(EXTRA_USER_ID).orEmpty() else ""
         val generation = ++asyncGeneration
         AppExecutors.execute(onRejected = {
             postUiIfCurrent(generation) {
@@ -658,7 +667,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 val settings = TwidgetStore.settings(this)
                 OnboardingProfileLookup.resolve(username, pinnedId, bridge = { handle ->
                     RettiwtClient.onboardingProfile(settings, handle)
-                })
+                }, followerId = followerId)
             }
             val missing = onboardingAccountIsMissing(result.exceptionOrNull())
             val suggestion = if (missing && addAccountMode) runCatching {
@@ -1005,6 +1014,8 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             .takeIf(OnboardingHandleInput::isValid)
 
     companion object {
+        const val EXTRA_USER_ID = "com.tjg.twidget.extra.USER_ID"
+        const val EXTRA_USERNAME = "com.tjg.twidget.extra.USERNAME"
         const val EXTRA_ADD_ACCOUNT = "com.tjg.twidget.extra.ADD_ACCOUNT"
         const val EXTRA_SHOW_WIDGET_STEP = "com.tjg.twidget.extra.SHOW_WIDGET_STEP"
         private const val STEP_OVERVIEW = 0

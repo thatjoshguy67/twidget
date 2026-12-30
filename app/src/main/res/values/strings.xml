@@ -212,6 +212,8 @@
     <string name="widget_tap_action">Widget tap action</string>
     <string name="account">Account</string>
     <string name="accounts">Accounts</string>
+    <string name="add_to_twidget">Add to Twidget</string>
+    <string name="already_in_twidget">Already in Twidget</string>
     <string name="add_account">Add account</string>
     <string name="default_account">Default account</string>
     <string name="widget_account">Widget account</string>

@@ -204,6 +204,8 @@
     <string name="widget_tap_action">Actie bij tikken op widget</string>
     <string name="account">Account</string>
     <string name="accounts">Accounts</string>
+    <string name="add_to_twidget">Toevoegen aan Twidget</string>
+    <string name="already_in_twidget">Al in Twidget</string>
     <string name="add_account">Account toevoegen</string>
     <string name="default_account">Standaardaccount</string>
     <string name="widget_account">Widgetaccount</string>

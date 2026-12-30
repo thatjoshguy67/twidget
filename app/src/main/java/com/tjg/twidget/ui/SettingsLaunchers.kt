@@ -42,9 +42,11 @@ fun Activity.startSettingsSubActivity(intent: Intent) {
     startLeftSidePopOverActivity(intent)
 }
 
-fun Activity.startAddAccountActivity() {
+fun Activity.startAddAccountActivity(username: String? = null, userId: String? = null) {
     startLeftSidePopOverActivity(
         Intent(this, OnboardingActivity::class.java)
             .putExtra(OnboardingActivity.EXTRA_ADD_ACCOUNT, true)
+            .putExtra(OnboardingActivity.EXTRA_USERNAME, username)
+            .putExtra(OnboardingActivity.EXTRA_USER_ID, userId)
     )
 }

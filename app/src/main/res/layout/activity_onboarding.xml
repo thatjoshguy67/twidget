@@ -201,17 +201,6 @@
                         android:textSize="30sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/profile_subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:fontFamily="sec"
-                        android:gravity="center"
-                        android:text="@string/onboarding_handle_privacy"
-                        android:textColor="?android:textColorSecondary"
-                        android:textSize="14sp" />
-
                     <FrameLayout android:id="@+id/profile_identity_host" android:padding="0dp" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="40dp" android:background="@drawable/onboarding_identity_card" android:clipToOutline="true">
                     <EditText
                         android:id="@+id/username_input"
@@ -256,11 +245,10 @@
                         android:textSize="14sp"
                         android:visibility="gone" />
                     <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/username_report"
+                        android:id="@+id/username_action"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/report_issue"
                         android:textAllCaps="false"
                         android:visibility="gone" />
 

@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import android.Manifest
 import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -659,6 +660,13 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                     RettiwtClient.onboardingProfile(settings, handle)
                 })
             }
+            val missing = onboardingAccountIsMissing(result.exceptionOrNull())
+            val suggestion = if (missing && addAccountMode) runCatching {
+                val accounts = TwidgetStore.accounts(this)
+                val known = accounts.asSequence().flatMap { TopFollowersStore.read(this, it).top }
+                    .filter { it.id.isNotBlank() }.map { it.username }
+                OnboardingHandleInput.suggestion(username, known, accounts)
+            }.getOrNull() else null
             postUiIfCurrent(generation) {
                 isStarting = false
                 updateButtons()
@@ -668,8 +676,13 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                         accountSession.candidate = result.getOrThrow()
                         goToStep(STEP_CONFIRM)
                     }
-                    onboardingAccountIsMissing(error) -> showUsernameError(R.string.onboarding_account_not_found)
-                    else -> showUsernameError(R.string.onboarding_account_check_failed)
+                    missing -> showMissingHandle(username, suggestion)
+                    else -> {
+                        showUsernameError(R.string.onboarding_account_check_failed)
+                        showUsernameAction(getString(R.string.report_issue)) {
+                            ReportSite.ACCOUNTS.open(this, R.string.onboarding_account_check_failed)
+                        }
+                    }
                 }
             }
         }
@@ -747,7 +760,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             addAccountMode -> R.string.add_account
             else -> R.string.onboarding_profile_title
         })
-        findViewById<View>(R.id.profile_subtitle).visibility = if (confirm) View.INVISIBLE else View.VISIBLE
         findViewById<View>(R.id.share_history_option).visibility =
             if (!confirm && shouldShowOnboardingHistoryOption(addAccountMode)) View.VISIBLE else View.GONE
         if (confirm) accountSession.candidate?.let { stats ->
@@ -903,11 +915,39 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
     }
 
-    private fun showUsernameError(messageRes: Int) {
-        findViewById<View>(R.id.username_report).apply {
-            visibility = View.VISIBLE
-            setOnClickListener { ReportSite.ACCOUNTS.open(context, messageRes) }
+    private fun showMissingHandle(username: String, suggestion: String?) {
+        showUsernameError(R.string.onboarding_account_not_found)
+        if (suggestion != null) {
+            showUsernameAction(getString(R.string.onboarding_did_you_mean, suggestion)) {
+                findViewById<EditText>(R.id.username_input).apply {
+                    setText(suggestion)
+                    setSelection(text.length)
+                    requestFocus()
+                }
+            }
+        } else {
+            showUsernameAction(getString(R.string.onboarding_search_x)) {
+                val search = Uri.parse("https://x.com/search").buildUpon()
+                    .appendQueryParameter("q", username).appendQueryParameter("f", "user").build()
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, search))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.import_no_browser, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
+    }
+
+    private fun showUsernameAction(label: String, action: () -> Unit) {
+        findViewById<AppCompatButton>(R.id.username_action).apply {
+            text = label
+            visibility = View.VISIBLE
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun showUsernameError(messageRes: Int) {
+        hideUsernameError()
         findViewById<TextView>(R.id.username_error).apply {
             text = getString(messageRes)
             visibility = View.VISIBLE
@@ -915,7 +955,10 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     }
 
     private fun hideUsernameError() {
-        findViewById<View>(R.id.username_report).visibility = View.GONE
+        findViewById<View>(R.id.username_action).apply {
+            visibility = View.GONE
+            setOnClickListener(null)
+        }
         findViewById<TextView>(R.id.username_error).visibility = View.GONE
     }
 

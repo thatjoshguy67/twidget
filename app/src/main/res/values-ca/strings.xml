@@ -398,9 +398,10 @@
     <string name="x_api_secret">Secret de l\'API d\'X</string>
     <string name="onboarding_username_label">Nom d\'usuari d\'X</string>
     <string name="onboarding_username_error">Introdueix un nom d\'usuari d\'X vàlid.</string>
-    <string name="onboarding_account_not_found">No hem pogut trobar aquest compte d\'X. Comprova el nom d\'usuari i torna-ho a provar.</string>
+    <string name="onboarding_account_not_found">No hem trobat aquest compte. Comprova que el nom d’usuari estigui ben escrit.</string>
+    <string name="onboarding_did_you_mean">Volies dir @%1$s?</string>
+    <string name="onboarding_search_x">Cerca a X</string>
     <string name="onboarding_account_check_failed">No s’ha pogut verificar el nom d’usuari. Torna-ho a provar més tard.</string>
-    <string name="onboarding_handle_privacy">El pont veu el teu nom d’usuari i la teva adreça IP. Consulta X amb Rettiwt i, si cal, prova FxTwitter i després TwitterAPIs. L’historial compartit és opcional.</string>
     <string name="onboarding_checking_account">Comprovant compte…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciant…</string>

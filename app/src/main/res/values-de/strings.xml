@@ -400,9 +400,10 @@
     <string name="x_api_secret">X-API-Secret</string>
     <string name="onboarding_username_label">X Benutzername</string>
     <string name="onboarding_username_error">Gültigen X-Benutzernamen eingeben.</string>
-    <string name="onboarding_account_not_found">Dieser X-Account wurde nicht gefunden. Überprüfe den Benutzernamen und versuche es erneut.</string>
+    <string name="onboarding_account_not_found">Wir konnten dieses Konto nicht finden. Prüfe die Schreibweise des Nutzernamens.</string>
+    <string name="onboarding_did_you_mean">Meintest du @%1$s?</string>
+    <string name="onboarding_search_x">Auf X suchen</string>
     <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es später erneut.</string>
-    <string name="onboarding_handle_privacy">Die Bridge sieht deinen Nutzernamen und deine IP-Adresse. Sie prüft X über Rettiwt und versucht es bei Bedarf mit FxTwitter und dann mit TwitterAPIs. Der geteilte Verlauf ist optional.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>
     <string name="continue_button">Weiter</string>
     <string name="starting_twidget">Startet…</string>

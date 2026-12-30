@@ -6,7 +6,8 @@ All notable changes to Twidget are documented here.
 
 ### Accounts
 
-- When you add an account, Twidget checks your handle with Rettiwt first. If that fails, it tries FxTwitter and then TwitterAPIs. You can keep shared history off.
+- When you add an account, Twidget checks more than one source if needed. You can keep shared history off.
+- If Twidget can’t find a handle, you can search for it on X or tap a close spelling suggested from your saved Top Followers. Connection errors still give you the option to report a problem.
 
 ### Widgets
 

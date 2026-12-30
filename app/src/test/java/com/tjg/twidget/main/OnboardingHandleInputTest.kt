@@ -30,6 +30,25 @@ class OnboardingHandleInputTest {
         }
     }
 
+    @Test fun oneNearbySpellingCanBeOfferedButNeverCountsAsTheSameAccount() {
+        val known = sequenceOf("@Example", "EXAMPLE", "other_name")
+        for (typo in listOf("exampel", "exanple", "exampl", "exmple", "examplee", "eexample")) {
+            assertEquals(typo, "example", OnboardingHandleInput.suggestion(typo, known, emptyList()))
+            assertFalse(OnboardingHandleInput.sameAccount(typo, "example"))
+        }
+    }
+
+    @Test fun skipAmbiguousSavedInvalidShortAndDistantSuggestions() {
+        fun suggest(vararg names: String) =
+            OnboardingHandleInput.suggestion("example", names.asSequence(), listOf("@ExampLe1"))
+        assertNull(suggest("example1"))
+        assertNull(suggest("example", "examp-e", "exmapel", "examples123"))
+        assertNull(suggest("example2", "example3"))
+        assertNull(OnboardingHandleInput.suggestion("user", sequenceOf("user1"), emptyList()))
+        assertNull(OnboardingHandleInput.suggestion("user1", sequenceOf("user"), emptyList()))
+        assertNull(suggest())
+    }
+
     @Test fun lookupNormalizationDoesNotDependOnThePhoneLocale() {
         val original = Locale.getDefault()
         try {

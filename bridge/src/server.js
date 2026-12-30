@@ -136,6 +136,7 @@ const lookupOnboardingProfile = onboardingLookup({
   fxBaseUrl: fxApiBaseUrl,
   apiKey: onboardingDailyLimit ? twitterApisApiKey : "",
   reservePaid: async () => (await onboardingBudget.take("global")).count <= onboardingDailyLimit,
+  onFailure: outcomes => console.warn("Account lookup failed", JSON.stringify(outcomes)),
 });
 const historyRepository = await createHistoryRepository();
 const followerContext = followerEventService(historyRepository);

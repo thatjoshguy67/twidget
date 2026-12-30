@@ -397,9 +397,10 @@
     <string name="x_api_secret">Secreto de la API de X</string>
     <string name="onboarding_username_label">Nombre de usuario de X</string>
     <string name="onboarding_username_error">Introduce un nombre de usuario de X válido.</string>
-    <string name="onboarding_account_not_found">No pudimos encontrar esa cuenta de X. Comprueba el nombre de usuario e inténtalo de nuevo.</string>
+    <string name="onboarding_account_not_found">No encontramos esa cuenta. Comprueba que el nombre de usuario esté bien escrito.</string>
+    <string name="onboarding_did_you_mean">¿Querías decir @%1$s?</string>
+    <string name="onboarding_search_x">Buscar en X</string>
     <string name="onboarding_account_check_failed">No se pudo verificar este usuario. Vuelve a intentarlo más tarde.</string>
-    <string name="onboarding_handle_privacy">El puente ve tu usuario y tu dirección IP. Consulta X mediante Rettiwt y, si hace falta, prueba FxTwitter y después TwitterAPIs. Compartir el historial es opcional.</string>
     <string name="onboarding_checking_account">Comprobando cuenta…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciando…</string>

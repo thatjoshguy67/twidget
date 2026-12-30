@@ -478,10 +478,10 @@
     <string name="x_api_secret">Mã bí mật X API</string>
     <string name="onboarding_username_label">Tên người dùng X</string>
     <string name="onboarding_username_error">Nhập tên người dùng X hợp lệ.</string>
-    <string name="onboarding_account_not_found">Không tìm thấy tài khoản X đó. Hãy kiểm tra tên
-        người dùng và thử lại.</string>
+    <string name="onboarding_account_not_found">Không tìm thấy tài khoản này. Hãy kiểm tra lại cách viết tên người dùng.</string>
+    <string name="onboarding_did_you_mean">Có phải ý bạn là @%1$s?</string>
+    <string name="onboarding_search_x">Tìm trên X</string>
     <string name="onboarding_account_check_failed">Hiện không thể xác minh tên người dùng này. Vui lòng thử lại sau.</string>
-    <string name="onboarding_handle_privacy">Cầu nối nhận tên người dùng và địa chỉ IP của bạn. Cầu nối kiểm tra X qua Rettiwt, rồi thử FxTwitter và TwitterAPIs nếu cần. Bạn có thể chọn chia sẻ lịch sử hoặc không.</string>
     <string name="onboarding_checking_account">Đang kiểm tra tài khoản…</string>
     <string name="continue_button">Tiếp tục</string>
     <string name="starting_twidget">Đang khởi động…</string>

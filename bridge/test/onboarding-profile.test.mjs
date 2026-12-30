@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { onboardingLookup } from "../src/onboarding-profile.js";
 
 const id = "1806359170830172162";
@@ -8,20 +9,23 @@ const fx = { id, screen_name: "Example", followers: 10, following: 4, tweets: 0 
 const paid = { id, username: "Example", followers_count: 10, following_count: 4, tweet_count: 0,
   favourites_count: 15, protected: false, name: "Profile", profile_image_url: "https://pbs.twimg.com/a.jpg" };
 
-function fixture({ first = guest, second = fx, third = paid, key = "test-key", budget = true } = {}) {
+function fixture({ first = guest, second = fx, third = paid, key = "test-key", budget = true, fxDelay = 0 } = {}) {
   const calls = [];
+  const failures = [];
   function result(value) {
     if (value instanceof Error) throw value;
     return value;
   }
   const lookup = onboardingLookup({
     apiKey: key,
+    onFailure: outcomes => failures.push(outcomes),
     getGuest: async name => { calls.push("guest:" + name); return result(first); },
     reservePaid: async () => { calls.push("reserve"); return result(budget); },
-    fetchImpl: async (url, { headers }) => {
+    fetchImpl: async (url, { headers, signal }) => {
       calls.push(url.host);
       const isFx = url.host === "api.fxtwitter.com";
       if (isFx) {
+        if (fxDelay) await delay(fxDelay, undefined, { signal });
         assert.equal(headers.Authorization, undefined);
         assert.equal(url.pathname, "/2/profile/example");
       } else {
@@ -33,7 +37,7 @@ function fixture({ first = guest, second = fx, third = paid, key = "test-key", b
       return Response.json({ user: value });
     },
   });
-  return { lookup, calls };
+  return { lookup, calls, failures };
 }
 
 test("guest profile is sufficient, with no fabricated privacy or like count", async () => {
@@ -93,6 +97,22 @@ test("only consistent missing results produce a not-found response", async () =>
     await assert.rejects(fixture({ first: null, second: 404, third }).lookup("example"), /profile_unavailable/);
   }
   await assert.rejects(fixture({ first: new Error("timeout"), second: 404, third: 404 }).lookup("example"), /profile_unavailable/);
+});
+
+test("a five-second FxTwitter 404 still counts toward a confirmed miss", async () => {
+  const { lookup, failures } = fixture({ first: null, second: 404, fxDelay: 5000, third: 404 });
+  assert.equal(await lookup("example"), null);
+  assert.deepEqual(failures, [{ rettiwt: "missing", fxtwitter: "missing", twitterapis: "missing" }]);
+});
+
+test("diagnostics distinguish a timeout from a miss without exposing provider errors", async () => {
+  const timeout = new DOMException("sensitive request URL", "TimeoutError");
+  const mixed = fixture({ first: null, second: timeout, third: 404 });
+  await assert.rejects(mixed.lookup("example"), /profile_unavailable/);
+  assert.deepEqual(mixed.failures, [{ rettiwt: "missing", fxtwitter: "timeout", twitterapis: "missing" }]);
+  const offline = fixture({ first: new Error("sensitive handle"), second: 429, budget: false });
+  await assert.rejects(offline.lookup("example"), /profile_unavailable/);
+  assert.deepEqual(offline.failures, [{ rettiwt: "unavailable", fxtwitter: 429, twitterapis: "budget_exhausted" }]);
 });
 
 test("coalesce concurrent attempts by handle and discard completed results", async () => {

@@ -433,9 +433,10 @@
     <string name="x_api_secret">X API secret</string>
     <string name="onboarding_username_label">X username</string>
     <string name="onboarding_username_error">Enter a valid X username.</string>
-    <string name="onboarding_account_not_found">We couldn’t find that X account. Check the handle and try again.</string>
+    <string name="onboarding_account_not_found">We couldn’t find that account. Check the spelling of the handle.</string>
+    <string name="onboarding_did_you_mean">Did you mean @%1$s?</string>
+    <string name="onboarding_search_x">Search on X</string>
     <string name="onboarding_account_check_failed">Couldn’t verify this handle right now. Please try again later.</string>
-    <string name="onboarding_handle_privacy">Your bridge sees your handle and IP address. It checks X via Rettiwt, then tries FxTwitter and TwitterAPIs if needed. Shared history is optional.</string>
     <string name="onboarding_checking_account">Checking account…</string>
     <string name="continue_button">Continue</string>
     <string name="starting_twidget">Starting…</string>

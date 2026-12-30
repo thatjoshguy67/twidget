@@ -82,7 +82,7 @@ open class TwidgetWidget : AppWidgetProvider() {
             } else {
                 layoutModeForAosp(artworkWidth, artworkHeight)
             }
-            val widgetSettings = TwidgetStore.widgetSettings(context, appWidgetId)
+            val widgetSettings = TwidgetStore.widgetSettings(context, appWidgetId).onWallpaper(context, brief = false)
             val account = widgetSettings.accountUsername.ifBlank { TwidgetStore.settings(context).username }
             val snapshot = TwidgetStore.accountSnapshot(context, account)
             val stats = snapshot.stats

@@ -87,7 +87,8 @@ class TwidgetBriefWidget : AppWidgetProvider() {
         ): RemoteViews {
             val views = linkedMapOf<SizeF, RemoteViews>()
             var bytes = 0L
-            val variants = widgetArtworkVariants(BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id)))
+            val variants = widgetArtworkVariants(BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id))
+                .onWallpaper(context, brief = true))
             val budget = remoteViewsBitmapBudget(context, BITMAP_BUDGET)
             fun add(key: SizeF, width: Int, height: Int) {
                 val settings = TwidgetStore.widgetSettings(context, id)
@@ -125,6 +126,7 @@ class TwidgetBriefWidget : AppWidgetProvider() {
         ): RemoteViews {
             val oneRow = height <= 110
             val settings = BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id))
+                .onWallpaper(context, brief = true)
             val localizedContext = com.tjg.twidget.core.AppLocales.wrap(context, settings.language)
             val strings = BriefStrings.from(context, settings.language)
             val presentation = BriefStore.presentation(context, account, snapshot, strings)

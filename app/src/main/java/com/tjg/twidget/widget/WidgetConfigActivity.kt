@@ -451,6 +451,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             if (isBriefWidget && briefDynamic && briefBackgroundEnabled) TwidgetStore.COLOR_MODE_SYSTEM else colorMode,
             if (fontFamily == widgetStyle.defaultFont) style.defaultFont else fontFamily, showDelta, language, style,
             containedFooter, briefDynamic, briefPrimaryColor, briefSecondaryColor, briefBackgroundEnabled)
+            .onWallpaper(this, brief = isBriefWidget)
 
         if (isLockWidget) {
             preview.background = null
@@ -509,7 +510,7 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         // Match the live widget's resolved color mode. The old tint-color
         // shortcut treated System/Dark as a light card whenever the stored
         // tint happened to be white, leaving white artwork with no contrast.
-        val darkPreview = isDarkPreview()
+        val darkPreview = widgetUsesDarkTheme(previewSettings.colorMode)
         preview.background = GradientDrawable().apply {
             cornerRadius = homePreviewRadius(previewSpec)
             setColor(WidgetColors.resolve(this@WidgetConfigActivity, previewSettings, darkPreview).background)
@@ -656,7 +657,6 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         finish()
     }
 
-    private fun isDarkPreview(): Boolean = widgetUsesDarkTheme(colorMode)
     private fun homePreviewSpec(style: WidgetStyle = widgetStyle): HomePreviewSpec {
         val options = if (appWidgetId > 0) AppWidgetManager.getInstance(this).getAppWidgetOptions(appWidgetId) else Bundle()
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE

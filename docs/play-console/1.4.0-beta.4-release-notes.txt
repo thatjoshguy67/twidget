@@ -1,69 +1,76 @@
 <en-GB>
 Twidget 1.4 Beta 4
-• Long-press a profile in Top followers to add it, or an account in the navigation rail to import X Analytics.
-• In Accounts, swipe right to make an account your main one or left to remove it.
-• Mistyped a handle? Twidget can suggest a match.
-• Try the new Dashboard layout by resetting yours.
-• Notices shows the latest beta first for beta users.
-• See-through widgets on One UI keep text readable when your wallpaper changes.
+• Long-press a profile in Top followers to add it or a sidebar account for quick actions.
+• In Accounts, swipe right to set your main account or left to remove one.
+• Twidget checks multiple sources and suggests similar handles when adding accounts.
+• New accounts get a new Dashboard layout.
+• Saved posts can confirm your streak.
+• On One UI, transparent widgets adapt to your wallpaper.
+• Notices highlights your version and the latest stable or beta release.
 </en-GB>
 
 <de-DE>
 Twidget 1.4 Beta 4
-• Halte einen Top-Follower gedrückt, um ihn hinzuzufügen, oder ein Konto in der Seitenleiste, um X Analytics zu importieren.
-• Wische unter Konten nach rechts, um ein Hauptkonto festzulegen, oder nach links, um ein Konto zu entfernen.
-• Bei Tippfehlern schlägt Twidget passende Profile vor.
-• Setze das Dashboard zurück, um das neue Layout zu testen.
-• Beta-Nutzer sehen die neueste Beta zuerst.
-• Transparente Widgets bleiben auf One UI bei Hintergrundwechseln lesbar.
+• Lange drücken, um Top-Follower hinzuzufügen oder Kontoaktionen in der Seitenleiste zu öffnen.
+• In Konten nach rechts wischen, um das Hauptkonto zu wählen, nach links zum Entfernen.
+• Twidget prüft mehrere Quellen und schlägt ähnliche Nutzernamen vor.
+• Neues Dashboard-Layout für neue Konten.
+• Gespeicherte Posts können die Serie bestätigen.
+• Widget-Text passt sich unter One UI dem Hintergrund an.
+• Versionshinweise zeigen deine und die neueste stabile oder Beta-Version.
 </de-DE>
 
 <fr-FR>
 Twidget 1.4 bêta 4
-• Appuie longuement sur un abonné du classement pour l’ajouter ou sur un compte du volet latéral pour importer X Analytics.
-• Dans Comptes, balaie vers la droite pour définir le compte principal ou vers la gauche pour retirer un compte.
-• Twidget suggère des profils en cas de faute de frappe.
-• Réinitialise le tableau de bord pour essayer la nouvelle disposition.
-• Sur le canal bêta, la dernière bêta apparaît en tête.
-• Les widgets transparents restent lisibles sur One UI.
+• Appui long pour ajouter un abonné du classement ou gérer un compte du volet latéral.
+• Dans Comptes, balaie à droite pour choisir le compte principal ou à gauche pour le retirer.
+• Twidget consulte plusieurs sources et suggère des pseudos proches.
+• Nouvelle disposition pour les nouveaux comptes.
+• Les posts en cache peuvent confirmer ta série.
+• Sur One UI, les widgets s’adaptent au fond d’écran.
+• Les annonces indiquent ta version et la dernière version stable ou bêta.
 </fr-FR>
 
 <es-ES>
 Twidget 1.4 beta 4
-• Mantén pulsado uno de tus mejores seguidores para añadirlo o una cuenta de la barra lateral para importar X Analytics.
-• En Cuentas, desliza a la derecha para elegir la cuenta principal o a la izquierda para quitarla.
-• Twidget sugiere perfiles si escribes mal el usuario.
-• Restablece el panel para probar el nuevo diseño.
-• Si usas la beta, verás primero la beta más reciente en Avisos.
-• Los widgets transparentes siguen siendo legibles en One UI al cambiar el fondo.
+• Mantén pulsado un perfil de Mejores seguidores para añadirlo o una cuenta de la barra lateral para ver acciones rápidas.
+• En Cuentas, desliza a la derecha para elegir la principal o a la izquierda para quitarla.
+• Twidget consulta varias fuentes y sugiere nombres similares.
+• Nuevo panel para cuentas nuevas.
+• Los posts guardados pueden confirmar tu racha.
+• En One UI, los widgets se adaptan al fondo.
+• Avisos destaca tu versión y la última estable o beta.
 </es-ES>
 
 <ca>
 Twidget 1.4 beta 4
-• Mantén premut un dels teus millors seguidors per afegir-lo o un compte de la barra lateral per importar X Analytics.
-• A Comptes, llisca cap a la dreta per triar el compte principal o cap a l’esquerra per treure’l.
-• Twidget suggereix perfils si escrius malament el nom d’usuari.
-• Restableix el tauler per provar el disseny nou.
-• Si fas servir la beta, veuràs primer la beta més recent a Avisos.
-• A One UI, els ginys transparents continuen sent llegibles en canviar el fons.
+• Mantén premut un perfil de Millors seguidors per afegir-lo o un compte de la barra lateral per veure accions ràpides.
+• A Comptes, llisca a la dreta per triar el principal o a l’esquerra per treure’l.
+• Twidget consulta diverses fonts i suggereix noms similars.
+• Nou tauler per als comptes nous.
+• Els posts desats poden confirmar la ratxa.
+• A One UI, els ginys s’adapten al fons.
+• Avisos destaca la teva versió i l’última estable o beta.
 </ca>
 
 <nl-NL>
 Twidget 1.4 bèta 4
-• Houd een topvolger ingedrukt om die toe te voegen of een account in de zijbalk om X Analytics te importeren.
-• Veeg in Accounts naar rechts om je hoofdaccount te kiezen of naar links om een account te verwijderen.
-• Bij een typefout stelt Twidget profielen voor.
-• Zet het dashboard terug om de nieuwe indeling te proberen.
-• In de bèta zie je de nieuwste bèta bovenaan in Meldingen.
-• Op One UI blijven transparante widgets leesbaar als je de achtergrond wijzigt.
+• Houd een topvolger ingedrukt om die toe te voegen of een zijbalkaccount voor snelle acties.
+• Veeg in Accounts naar rechts om je hoofdaccount te kiezen of naar links om het te verwijderen.
+• Twidget checkt meer bronnen en stelt vergelijkbare namen voor.
+• Nieuwe dashboardindeling voor nieuwe accounts.
+• Opgeslagen posts kunnen je reeks bevestigen.
+• One UI-widgets passen zich aan je achtergrond aan.
+• In Meldingen zie je jouw versie en de nieuwste stabiele of bètaversie.
 </nl-NL>
 
 <vi>
 Twidget 1.4 Beta 4
-• Nhấn giữ một người theo dõi hàng đầu để thêm họ hoặc một tài khoản trên thanh bên để nhập dữ liệu X Analytics.
-• Trong Tài khoản, vuốt sang phải để chọn tài khoản chính hoặc sang trái để xóa tài khoản khỏi Twidget.
-• Twidget gợi ý hồ sơ nếu bạn nhập sai tên người dùng.
-• Đặt lại bảng điều khiển để thử bố cục mới.
-• Nếu dùng bản beta, bạn sẽ thấy bản beta mới nhất ở đầu mục Thông báo phát hành.
-• Tiện ích trong suốt trên One UI vẫn dễ đọc khi bạn đổi hình nền.
+• Nhấn giữ người theo dõi hàng đầu để thêm họ hoặc tài khoản trên thanh bên để mở tác vụ nhanh.
+• Trong Tài khoản, vuốt phải để đặt làm tài khoản chính hoặc vuốt trái để gỡ.
+• Twidget kiểm tra nhiều nguồn và gợi ý tên người dùng gần giống.
+• Bố cục mới cho tài khoản mới.
+• Bài đăng đã lưu có thể xác nhận chuỗi ngày đăng bài.
+• Trên One UI, tiện ích thích ứng với hình nền.
+• Thông báo phát hành làm nổi bật bản đang dùng và bản ổn định hoặc beta mới nhất.
 </vi>

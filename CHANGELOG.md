@@ -6,26 +6,26 @@ All notable changes to Twidget are documented here.
 
 ## [1.4.0-beta.4]
 
-Beta 4 makes it quicker to add accounts, switch your main account and import X Analytics.
+Fixed some outstanding issues and added some quality of life changes.
 
 ### Accounts
 
 - Long-press a profile in Top followers to add it to Twidget.
-- Long-press an account in the navigation rail to import X Analytics, open account settings or remove the account from Twidget.
-- In Accounts, swipe right towards the yellow star to set your main account. Swipe left towards the red bin to remove an account. Twidget asks you to confirm before removing it.
-- When you add an account, Twidget checks more than one source if needed. You can keep shared history off.
-- If Twidget can’t find a handle, it can suggest a close spelling from X or your saved Top followers. Check the photo, display name and handle before you choose. You can still report connection problems.
+- Long-press an account in the navigation rail to make some quick changes, like deleting an account.
+- In Settings > Accounts, you can swipe right towards the yellow star to set your main account, or swipe left towards the red bin to remove an account.
+- If Twidget can’t find a handle, it can suggest a close spelling from X or your saved Top followers. Check the photo, display name and handle before you choose.
+- Fixed errors when adding accounts. Twidget now checks multiple sources for the added account.
 
 ### Dashboard and widgets
 
-- New dashboards put your follower count, posting streak and Top followers near the top. Reset your layout to try it on an existing account. Your saved layout stays as it is until you reset it.
+- New default layout for newly added accounts.
 - If recent posts won’t load, Twidget can use original posts saved on your device to confirm your posting streak, even on the first check.
 - On One UI, see-through widgets set to System now choose light or dark text to suit your wallpaper and update when you change it. Thanks, @fahadalijaved!
 
-### Notices
+### Other
 
-- After any upcoming preview, you’ll see the latest beta if you’re on a beta, or the latest stable release if you’re on stable. Your version and older releases follow. If you’re on the latest version, you’ll see it once.
-- Headings and bold text are heavier so you can scan release notes more easily.
+- Tweaked text formatting inside Notices.
+- Highlights your current installed version inside Notices, as well as the latest stable or beta build.
 
 ## [1.4.0-beta.3]
 

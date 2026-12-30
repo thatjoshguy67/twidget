@@ -361,6 +361,14 @@
         </receiver>
 
         <receiver
+            android:name=".widget.WidgetWallpaperReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.sec.android.intent.action.WALLPAPER_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".widget.WidgetRefreshReceiver"
             android:exported="false" />
 

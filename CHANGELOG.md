@@ -4,6 +4,10 @@ All notable changes to Twidget are documented here.
 
 ## [Unreleased]
 
+### Widgets
+
+- On One UI, see-through widgets set to System now check your wallpaper and keep the light or dark look that’s readable on it. Text no longer turns black on a dark wallpaper, and the widget updates when you change the wallpaper.
+
 ## [1.4.0-beta.3]
 
 Beta 3 focuses on keeping your account, posting streak and Brief up to date when a data source has trouble.

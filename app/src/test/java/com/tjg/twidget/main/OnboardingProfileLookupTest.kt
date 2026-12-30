@@ -84,18 +84,19 @@ class OnboardingProfileLookupTest {
             OnboardingProfileLookup.resolve("example", "", { null },
                 { _, _ -> throw HttpTransport.HttpException(404, "missing") })
         }
-        assertFalse(onboardingAccountIsMissing(error))
+        assertFalse(error is RettiwtClient.MissingProfile)
     }
 
     @Test fun noRetriesAfterIdentityConflictRateLimitOrExhaustedChain() {
         for ((code, reason) in listOf(409 to "profile_identity_mismatch", 429 to "rate_limited",
             404 to "profile_not_found", 502 to "profile_fetch_failed")) {
-            val error = assertThrows(HttpTransport.HttpException::class.java) {
+            val error = assertThrows(IllegalStateException::class.java) {
                 OnboardingProfileLookup.resolve("example", "", {
                     RettiwtClient.onboardingResponse(HttpTransport.Response(code, """{"error":"$reason"}"""))
                 }, { _, _ -> live })
             }
-            assertEquals(code == 404, onboardingAccountIsMissing(error))
+            if (code == 404) assertTrue((error as RettiwtClient.MissingProfile).suggestions.isEmpty())
+            else assertEquals(code, (error as HttpTransport.HttpException).code)
         }
     }
 

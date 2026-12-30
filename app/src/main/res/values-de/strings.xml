@@ -403,7 +403,7 @@
     <string name="onboarding_username_label">X Benutzername</string>
     <string name="onboarding_username_error">Gültigen X-Benutzernamen eingeben.</string>
     <string name="onboarding_account_not_found">Wir konnten dieses Konto nicht finden. Prüfe die Schreibweise des Nutzernamens.</string>
-    <string name="onboarding_did_you_mean">Meintest du @%1$s?</string>
+    <string name="onboarding_did_you_mean">Meintest du…?</string>
     <string name="onboarding_search_x">Auf X suchen</string>
     <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es später erneut.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>

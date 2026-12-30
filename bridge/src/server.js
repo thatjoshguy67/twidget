@@ -129,6 +129,8 @@ const topFollowersPerIpDailyLimiter = redisClient
   ? new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:rate:top-followers-ip-daily", windowMs: 24 * 60 * 60 * 1000 })
   : new LocalFixedWindowLimiter({ windowMs: 24 * 60 * 60 * 1000, maxKeys: maxTrackedIps });
 const onboardingDailyLimit = envInteger("ONBOARDING_TWITTERAPIS_DAILY_LIMIT", 100, 0, 100000);
+const onboardingSuggestions = (process.env.ONBOARDING_X_SUGGESTIONS ??
+  (process.env.RAILWAY_ENVIRONMENT_NAME === "staging" ? "1" : "0")) === "1";
 const onboardingBudget = redisClient
   ? new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:rate:onboarding-paid", windowMs: 86400000 })
   : new LocalFixedWindowLimiter({ windowMs: 86400000, maxKeys: 1 });
@@ -454,10 +456,11 @@ app.post("/onboarding/profile", express.json({ limit: "1kb" }), async (req, res)
     return res.status(400).json({ error: "invalid_username" });
   }
   try {
-    const profile = process.env.TEST_MOCK_UPSTREAM === "1"
-      ? { ...mockProfile(username), profileSource: "mock" }
-      : await withUpstreamSlot(() => lookupOnboardingProfile(username));
-    if (!profile) return res.status(404).json({ error: "profile_not_found" });
+    const suggest = onboardingSuggestions && req.body.suggestions === true;
+    const { profile, suggestions } = process.env.TEST_MOCK_UPSTREAM === "1"
+      ? { profile: { ...mockProfile(username), profileSource: "mock" } }
+      : await withUpstreamSlot(() => lookupOnboardingProfile(username, suggest));
+    if (!profile) return res.status(404).json({ error: "profile_not_found", suggestions });
     res.json(profileResponse(profile, { fetchedAt: Date.now(), ttlMs: cacheTtlMs, cacheStatus: "miss" }));
   } catch (error) {
     if (!sendIdentityConflict(res, error)) sendUpstreamFailure(res, "profile_fetch_failed", error);

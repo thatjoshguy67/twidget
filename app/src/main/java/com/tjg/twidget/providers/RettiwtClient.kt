@@ -10,6 +10,7 @@ import com.tjg.twidget.core.MetricProvenance
 import com.tjg.twidget.core.NetworkResponseParsers
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.ProfileStats
+import com.tjg.twidget.data.ProfileSuggestion
 import com.tjg.twidget.data.TwidgetSettings
 import com.tjg.twidget.data.TwidgetStore
 import java.net.URLEncoder
@@ -207,11 +208,11 @@ object RettiwtClient {
 
     // This route verifies a candidate only. It never opts the account into
     // shared history or forwards personal X / TwitterAPIs keys.
-    internal fun onboardingProfile(settings: TwidgetSettings, username: String): ProfileStats? {
+    internal fun onboardingProfile(settings: TwidgetSettings, username: String, suggest: Boolean): ProfileStats? {
         val endpoint = TwidgetStore.bridgeEndpoint(settings)
         val response = HttpTransport.post(
             ReportOperation.BRIDGE_PROFILE, "${endpoint.url}/onboarding/profile",
-            org.json.JSONObject().put("username", username).toString(),
+            org.json.JSONObject().put("username", username).put("suggestions", suggest).toString(),
             headers = buildMap {
                 put("Content-Type", "application/json")
                 if (endpoint.token.isNotBlank()) put("Authorization", "Bearer ${endpoint.token}")
@@ -221,10 +222,26 @@ object RettiwtClient {
         return onboardingResponse(response)
     }
 
+    internal class MissingProfile(val suggestions: List<ProfileSuggestion>) : IllegalStateException("Profile not found")
+
     internal fun onboardingResponse(response: HttpTransport.Response): ProfileStats? {
         if (response.code == 404 || response.code in 500..504) {
-            val reason = runCatching { org.json.JSONObject(response.body).optString("error") }.getOrNull()
-            if (reason != "profile_not_found" && reason != "profile_fetch_failed") return null
+            val error = runCatching { org.json.JSONObject(response.body) }.getOrNull()
+            if (response.code == 404) {
+                if (error?.optString("error") != "profile_not_found") return null
+                val users = error.optJSONArray("suggestions") ?: throw MissingProfile(emptyList())
+                val suggestions = (0 until minOf(20, users.length())).mapNotNull { index ->
+                    val user = users.optJSONObject(index) ?: return@mapNotNull null
+                    ProfileSuggestion.from(
+                        user.opt("id") as? String ?: return@mapNotNull null,
+                        user.opt("username") as? String ?: return@mapNotNull null,
+                        (user.opt("name") as? String).orEmpty(),
+                        (user.opt("avatar") as? String).orEmpty(),
+                    )
+                }
+                throw MissingProfile(suggestions)
+            }
+            if (error?.optString("error") != "profile_fetch_failed") return null
         }
         val body = HttpTransport.requireSuccess(response, "Account lookup")
         return checkNotNull(parseOnboardingProfile(body)) { "Incomplete account response." }

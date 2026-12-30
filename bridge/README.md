@@ -305,6 +305,7 @@ controls include:
 - `TOP_FOLLOWERS_PUBLISH_TOKEN` — trusted shared-ranking writer credential for an otherwise public bridge.
 - `TWITTERAPIS_API_KEY` — server-only key used for opted-in follower scans and last-resort profile lookups during account setup.
 - `ONBOARDING_TWITTERAPIS_DAILY_LIMIT` caps paid setup attempts per 24-hour window (default 100, 0 disables). The budget is shared across replicas with Redis. Without Redis it applies per process and resets on restart.
+- `ONBOARDING_X_SUGGESTIONS` (1 or 0) defaults on only in Railway staging. When clients include `"suggestions":true` in the setup request and all providers report a miss for a handle of at least five characters, the bridge can spend one additional call from that same budget on X People search. The 404 response includes an optional `suggestions` array of ranked accounts with ID, handle, display name and profile image URL. An unavailable search leaves the 404 intact.
 - `TOP_FOLLOWERS_FRESH_HOURS`, `TOP_FOLLOWERS_REFRESH_HOURS`, `TOP_FOLLOWERS_RETENTION_DAYS` — immediate request reuse, head-check/retry cadence, and permanent deletion windows (see cadence details above).
 - `TOP_FOLLOWERS_FULL_SCAN_DAYS` — full-scan interval (default `7`, range `1–90`).
 - `TOP_FOLLOWERS_HEAD_CHECK`, `TOP_FOLLOWERS_HEAD_ROWS`, `TOP_FOLLOWERS_OVERLAP_ROWS` — daily partial checks (`1` by default), growth buffer/minimum rows (`100`), and consecutive known-follower overlap (`100`).

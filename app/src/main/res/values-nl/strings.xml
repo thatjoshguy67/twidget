@@ -406,7 +406,7 @@
     <string name="onboarding_username_label">X-gebruikersnaam</string>
     <string name="onboarding_username_error">Voer een geldige X-gebruikersnaam in.</string>
     <string name="onboarding_account_not_found">We konden dit account niet vinden. Controleer de spelling van de gebruikersnaam.</string>
-    <string name="onboarding_did_you_mean">Bedoelde je @%1$s?</string>
+    <string name="onboarding_did_you_mean">Bedoelde je…?</string>
     <string name="onboarding_search_x">Zoeken op X</string>
     <string name="onboarding_account_check_failed">Deze gebruikersnaam kon niet worden geverifieerd. Probeer het later opnieuw.</string>
     <string name="onboarding_checking_account">Account controleren…</string>

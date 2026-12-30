@@ -1,5 +1,6 @@
 package com.tjg.twidget.main
 
+import com.tjg.twidget.data.ProfileSuggestion
 import java.util.Locale
 
 /** X handles are case-insensitive identities; misspellings must not resolve to a different account. */
@@ -16,16 +17,23 @@ internal object OnboardingHandleInput {
         return handle.matches(normalized) && normalized == normalize(second)
     }
 
-    // Only offer a unique, nearby spelling. Never use this for identity checks.
-    fun suggestion(input: String, candidates: Sequence<String>, saved: List<String>): String? {
+    // Use X's ordering for People results. Local matches have no ranking,
+    // so require a unique spelling there. Neither source establishes identity.
+    fun profileSuggestion(
+        input: String,
+        candidates: Sequence<ProfileSuggestion>,
+        saved: List<String>,
+        ranked: List<ProfileSuggestion>,
+    ): ProfileSuggestion? {
         val typed = normalize(input)
         if (!handle.matches(typed) || typed.length < 5) return null
         val existing = saved.map(::normalize).toSet()
-        return candidates.map(::normalize)
-            .filter { handle.matches(it) && it.length >= 5 && it !in existing }
-            .distinct()
-            .filter { oneEditApart(typed, it) }
-            .singleOrNull()
+        fun close(profile: ProfileSuggestion): Boolean {
+            val name = normalize(profile.username)
+            return name.length >= 5 && handle.matches(name) && name !in existing && oneEditApart(typed, name)
+        }
+        return ranked.firstOrNull(::close)
+            ?: candidates.filter(::close).distinctBy { normalize(it.username) }.singleOrNull()
     }
 
     private fun oneEditApart(a: String, b: String): Boolean {

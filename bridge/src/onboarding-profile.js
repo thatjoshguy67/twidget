@@ -29,6 +29,35 @@ async function guest(username) {
 export function onboardingLookup({ fxBaseUrl, apiKey, reservePaid, fetchImpl = fetch, getGuest = guest, onFailure }) {
   const inFlight = new Map();
 
+  async function search(username, deadline) {
+    // Keep time for the 404 to reach Android even when People search stalls.
+    if (deadline - Date.now() < 1000 || !await reservePaid()) return [];
+    const timeout = Math.min(2500, deadline - Date.now());
+    if (timeout <= 0) return [];
+    const url = new URL("https://api.twitterapis.com/twitter/user/search");
+    url.searchParams.set("query", username);
+    url.searchParams.set("fields", "username,id,name,profile_image_url,profile_image_url_https");
+    url.searchParams.set("count", "20");
+    const response = await fetchImpl(url, {
+      headers: { Accept: "application/json", "User-Agent": "Twidget Bridge", Authorization: "Bearer " + apiKey },
+      signal: AbortSignal.timeout(timeout), redirect: "error",
+    });
+    if (!response.ok) return [];
+    const { users } = await response.json();
+    if (!Array.isArray(users)) return [];
+    // Preserve People ranking. Android filters by spelling and saved accounts.
+    return users.slice(0, 20)
+      .filter(u => validId(u?.id) && validHandle(u.username) && u.username.toLowerCase() !== username)
+      .map(u => {
+        const avatar = u.profile_image_url || u.profile_image_url_https;
+        return {
+          id: u.id, username: u.username,
+          name: typeof u.name === "string" && u.name.trim() ? u.name.trim().slice(0, 100) : u.username,
+          avatar: typeof avatar === "string" && avatar.startsWith("https://pbs.twimg.com/") ? avatar : "",
+        };
+      });
+  }
+
   async function lookup(username) {
     const providers = [
       ["rettiwt", async () => {
@@ -106,10 +135,23 @@ export function onboardingLookup({ fxBaseUrl, apiKey, reservePaid, fetchImpl = f
     throw new Error("profile_unavailable");
   }
 
-  return async handle => {
+  return async (handle, suggest = false) => {
     if (!validHandle(handle)) throw new Error("invalid_username");
     const key = handle.toLowerCase();
-    if (!inFlight.has(key)) inFlight.set(key, lookup(key).finally(() => inFlight.delete(key)));
-    return inFlight.get(key);
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = { profile: lookup(key), deadline: Date.now() + 16500, callers: 0 };
+      inFlight.set(key, pending);
+    }
+    pending.callers++;
+    try {
+      const profile = await pending.profile;
+      if (profile || !suggest || !apiKey || key.length < 5) return { profile };
+      // A failed or over-budget search must never change a confirmed miss.
+      pending.search ??= search(key, pending.deadline).catch(() => []);
+      return { profile, suggestions: await pending.search };
+    } finally {
+      if (--pending.callers === 0) inFlight.delete(key);
+    }
   };
 }

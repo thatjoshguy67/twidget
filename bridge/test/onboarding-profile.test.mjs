@@ -16,7 +16,7 @@ function fixture({ first = guest, second = fx, third = paid, key = "test-key", b
     if (value instanceof Error) throw value;
     return value;
   }
-  const lookup = onboardingLookup({
+  const check = onboardingLookup({
     apiKey: key,
     onFailure: outcomes => failures.push(outcomes),
     getGuest: async name => { calls.push("guest:" + name); return result(first); },
@@ -37,7 +37,7 @@ function fixture({ first = guest, second = fx, third = paid, key = "test-key", b
       return Response.json({ user: value });
     },
   });
-  return { lookup, calls, failures };
+  return { lookup: async handle => (await check(handle)).profile, calls, failures };
 }
 
 test("guest profile is sufficient, with no fabricated privacy or like count", async () => {
@@ -123,4 +123,58 @@ test("coalesce concurrent attempts by handle and discard completed results", asy
   assert.equal(calls.filter(k => k === "reserve").length, 1);
   await lookup("example");
   assert.equal(calls.filter(k => k === "reserve").length, 2);
+});
+
+function people({ first = null, infoStatus = 404, budget = 2, searchStatus = 200, users = [], key = "key" } = {}) {
+  const requests = [];
+  const check = onboardingLookup({
+    apiKey: key, getGuest: async () => first, reservePaid: async () => budget-- > 0,
+    fetchImpl: async (url, { headers, redirect }) => {
+      if (url.hostname === "api.fxtwitter.com") return new Response(null, { status: 404 });
+      if (url.pathname === "/twitter/user/info") return new Response(null, { status: infoStatus });
+      requests.push([url.href, headers.Authorization, redirect]);
+      if (users instanceof Error) throw users;
+      return Response.json({ users }, { status: searchStatus });
+    },
+  });
+  return { check, requests };
+}
+
+test("one People search per concurrent miss returns only ranked identities and safe avatars", async () => {
+  const { check, requests } = people({ users: [
+    { id, username: "Example", name: "Example Name", bio: "not returned", profile_image_url: "https://pbs.twimg.com/a.png" },
+    { id, username: "exampel" }, { id, username: "not valid" }, null, { username: "no_id" },
+    { id: "124", username: "Exampel2", profile_image_url: "https://pbs.twimg.com.evil.test/a" },
+  ] });
+  const [a, b, legacy] = await Promise.all([check("Exampel", true), check("exampel", true), check("exampel")]);
+  assert.deepEqual(a, { profile: null, suggestions: [
+    { id, username: "Example", name: "Example Name", avatar: "https://pbs.twimg.com/a.png" },
+    { id: "124", username: "Exampel2", name: "Exampel2", avatar: "" },
+  ] });
+  assert.deepEqual(b, a);
+  assert.deepEqual(legacy, { profile: null });
+  assert.deepEqual(requests, [[
+    "https://api.twitterapis.com/twitter/user/search?query=exampel&fields=username%2Cid%2Cname%2Cprofile_image_url%2Cprofile_image_url_https&count=20", "Bearer key", "error",
+  ]]);
+});
+
+test("skip People search for success, short input, older clients, no key, depleted budget and uncertainty", async () => {
+  for (const [options, name, enabled] of [[{ first: guest }, "example", true], [{}, "abcd", true],
+    [{}, "example", false], [{ key: "" }, "example", true], [{ budget: 1 }, "example", true]]) {
+    const { check, requests } = people(options);
+    const result = await check(name, enabled);
+    assert.equal(result.profile?.userId ?? null, options.first?.id ?? null);
+    assert.deepEqual(requests, []);
+  }
+  const { check, requests } = people({ infoStatus: 503 });
+  await assert.rejects(check("example", true), /profile_unavailable/);
+  assert.deepEqual(requests, []);
+});
+
+test("search failures preserve the missing result", async () => {
+  for (const options of [{ searchStatus: 429 }, { users: new Error("offline") }, { users: {} }]) {
+    const { check, requests } = people(options);
+    assert.deepEqual(await check("example", true), { profile: null, suggestions: [] });
+    assert.equal(requests.length, 1);
+  }
 });

@@ -405,7 +405,7 @@
     <string name="onboarding_username_label">Nom d\'utilisateur X</string>
     <string name="onboarding_username_error">Saisis un nom d\'utilisateur X valide.</string>
     <string name="onboarding_account_not_found">Nous n’avons pas trouvé ce compte. Vérifie l’orthographe du nom d’utilisateur.</string>
-    <string name="onboarding_did_you_mean">Tu voulais dire @%1$s ?</string>
+    <string name="onboarding_did_you_mean">Tu voulais dire… ?</string>
     <string name="onboarding_search_x">Rechercher sur X</string>
     <string name="onboarding_account_check_failed">Impossible de vérifier ce nom d’utilisateur pour le moment. Réessaie plus tard.</string>
     <string name="onboarding_checking_account">Vérification du compte…</string>

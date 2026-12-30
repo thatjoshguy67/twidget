@@ -43,8 +43,8 @@ import androidx.core.app.NotificationManagerCompat
 import com.tjg.twidget.R
 import com.tjg.twidget.settings.ReportSite
 import com.tjg.twidget.core.AppExecutors
-import com.tjg.twidget.core.HttpTransport
 import com.tjg.twidget.providers.RettiwtClient
+import com.tjg.twidget.data.ProfileSuggestion
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.followers.TopFollowersBridgeCache
 import com.tjg.twidget.followers.TopFollowersStore
@@ -238,6 +238,9 @@ class OnboardingActivity : EdgeToEdgeActivity() {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!s.toString().equals(accountSession.selectedSuggestion?.username, ignoreCase = true)) {
+                        accountSession.selectedSuggestion = null
+                    }
                     if (step == STEP_PROFILE && isStarting) {
                         // An older request must never confirm or reject the edited handle.
                         asyncGeneration++
@@ -653,7 +656,10 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         updateButtons()
         val followerId = if (addAccountMode && OnboardingHandleInput.sameAccount(
                 username, intent.getStringExtra(EXTRA_USERNAME).orEmpty()
-            )) intent.getStringExtra(EXTRA_USER_ID).orEmpty() else ""
+            )) intent.getStringExtra(EXTRA_USER_ID).orEmpty()
+            else accountSession.selectedSuggestion?.takeIf {
+                OnboardingHandleInput.sameAccount(username, it.username)
+            }?.id.orEmpty()
         val generation = ++asyncGeneration
         AppExecutors.execute(onRejected = {
             postUiIfCurrent(generation) {
@@ -666,15 +672,15 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 val pinnedId = TwidgetStore.currentStats(this, username).userId
                 val settings = TwidgetStore.settings(this)
                 OnboardingProfileLookup.resolve(username, pinnedId, bridge = { handle ->
-                    RettiwtClient.onboardingProfile(settings, handle)
+                    RettiwtClient.onboardingProfile(settings, handle, suggest = pinnedId.isBlank() && followerId.isBlank())
                 }, followerId = followerId)
             }
-            val missing = onboardingAccountIsMissing(result.exceptionOrNull())
-            val suggestion = if (missing && addAccountMode) runCatching {
-                val accounts = TwidgetStore.accounts(this)
+            val missing = result.exceptionOrNull() as? RettiwtClient.MissingProfile
+            val suggestion = if (missing != null) runCatching {
+                val accounts = if (addAccountMode) TwidgetStore.accounts(this) else emptyList()
                 val known = accounts.asSequence().flatMap { TopFollowersStore.read(this, it).top }
-                    .filter { it.id.isNotBlank() }.map { it.username }
-                OnboardingHandleInput.suggestion(username, known, accounts)
+                    .mapNotNull { ProfileSuggestion.from(it.id, it.username, it.name, it.avatarUrl) }
+                OnboardingHandleInput.profileSuggestion(username, known, accounts, missing.suggestions)
             }.getOrNull() else null
             postUiIfCurrent(generation) {
                 isStarting = false
@@ -685,7 +691,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                         accountSession.candidate = result.getOrThrow()
                         goToStep(STEP_CONFIRM)
                     }
-                    missing -> showMissingHandle(username, suggestion)
+                    missing != null -> showMissingHandle(username, suggestion)
                     else -> {
                         showUsernameError(R.string.onboarding_account_check_failed)
                         showUsernameAction(getString(R.string.report_issue)) {
@@ -924,17 +930,22 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         }
     }
 
-    private fun showMissingHandle(username: String, suggestion: String?) {
-        showUsernameError(R.string.onboarding_account_not_found)
+    private fun showMissingHandle(username: String, suggestion: ProfileSuggestion?) {
         if (suggestion != null) {
-            showUsernameAction(getString(R.string.onboarding_did_you_mean, suggestion)) {
+            findViewById<View>(R.id.suggestion_group).visibility = View.VISIBLE
+            findViewById<TextView>(R.id.suggestion_name).text = suggestion.name
+            findViewById<TextView>(R.id.suggestion_handle).text = getString(R.string.account_handle, suggestion.username)
+            ProfileImageLoader.loadInto(this, findViewById(R.id.suggestion_avatar), suggestion.avatar)
+            findViewById<View>(R.id.suggestion_row).setOnClickListener {
                 findViewById<EditText>(R.id.username_input).apply {
-                    setText(suggestion)
+                    setText(suggestion.username)
+                    accountSession.selectedSuggestion = suggestion
                     setSelection(text.length)
                     requestFocus()
                 }
             }
         } else {
+            showUsernameError(R.string.onboarding_account_not_found)
             showUsernameAction(getString(R.string.onboarding_search_x)) {
                 val search = Uri.parse("https://x.com/search").buildUpon()
                     .appendQueryParameter("q", username).appendQueryParameter("f", "user").build()
@@ -964,6 +975,8 @@ class OnboardingActivity : EdgeToEdgeActivity() {
     }
 
     private fun hideUsernameError() {
+        findViewById<View>(R.id.suggestion_group).visibility = View.GONE
+        findViewById<View>(R.id.suggestion_row).setOnClickListener(null)
         findViewById<View>(R.id.username_action).apply {
             visibility = View.GONE
             setOnClickListener(null)
@@ -1027,9 +1040,6 @@ class OnboardingActivity : EdgeToEdgeActivity() {
         private const val STEP_DONE = 5
     }
 }
-
-internal fun onboardingAccountIsMissing(error: Throwable?): Boolean =
-    error is HttpTransport.HttpException && error.code == 404
 
 internal fun shouldShowOnboardingHistoryOption(addAccountMode: Boolean): Boolean = !addAccountMode
 

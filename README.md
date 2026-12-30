@@ -60,6 +60,8 @@ Track X followers, post performance and account growth from your Android home sc
 
 When adding an account, Twidget checks the handle through the bridge using Rettiwt, then FxTwitter and finally TwitterAPIs if needed. Setup requires a matching profile with an account ID and follower, following and post counts. This check is separate from sharing history.
 
+When every lookup reports a missing account, a bridge with suggestions enabled can search X’s People directory. Twidget suggests the first unsaved handle within one edit, then falls back to a unique local Top Followers match or Search on X. You still verify and confirm the corrected handle.
+
 After setup, Twidget can fetch stats a few ways.
 
 1. **FxTwitter** — a free public FxTwitter/FxEmbed API source called directly from the app for both profile stats and weekly tweet analytics/media. No credentials are needed. If profile or post requests fail, Twidget can use one public vxTwitter response for profile counts, posting streaks and a recent post sample. The sample ranks posts and replies by likes, replies and reposts. Views, quotes and bookmarks are unavailable from vxTwitter. Missing posts in that sample never reset a streak. The card shows the last known count when current activity is unavailable. Shared history is optional.

@@ -81,6 +81,13 @@ Twidget can contact FxTwitter directly, exposing your IP address to FxTwitter.
 This check runs even when shared history is off. It does not register the
 handle for shared history or upload account history or personal provider keys.
 
+If the account can’t be found and spelling suggestions are enabled, the
+bridge may use the same handle to search X’s People directory through
+TwitterAPIs. Twidget compares the handles on your device and can show the
+closest match’s display name, handle and profile picture. It uses the account
+ID to check that the same profile is returned when you continue. Saved accounts and Top Followers stay on your device for this
+comparison. Tapping a suggestion fills the field for you to review.
+
 When FxTwitter is selected and profile or post requests fail, Twidget also
 sends the public handle to vxTwitter to retrieve public profile counts, recent
 posts and replies, and their likes, replies and repost counts. This

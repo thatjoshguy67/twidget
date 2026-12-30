@@ -7,7 +7,7 @@ All notable changes to Twidget are documented here.
 ### Accounts
 
 - When you add an account, Twidget checks more than one source if needed. You can keep shared history off.
-- If Twidget can’t find a handle, you can search for it on X or tap a close spelling suggested from your saved Top Followers. Connection errors still give you the option to report a problem.
+- If Twidget can’t find a handle, it can suggest a close spelling from X or your saved Top Followers. Check the photo, display name and handle before you choose the suggestion. Connection errors still give you the option to report a problem.
 
 ### Widgets
 

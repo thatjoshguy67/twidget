@@ -61,7 +61,13 @@ open class TwidgetWidget : AppWidgetProvider() {
             LockScreenFollowerViews.updateAll(context)
         }
 
-        fun updateWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
+        fun updateWidget(
+            context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int,
+            wallpaperOnly: Boolean = false, shouldPublish: () -> Boolean = { true },
+        ) {
+            val storedSettings = TwidgetStore.widgetSettings(context, appWidgetId)
+            if (wallpaperOnly && !storedSettings.followsWallpaper(context, brief = false)) return
+            val widgetSettings = storedSettings.onWallpaper(context, brief = false)
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 360)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 260)
@@ -82,7 +88,6 @@ open class TwidgetWidget : AppWidgetProvider() {
             } else {
                 layoutModeForAosp(artworkWidth, artworkHeight)
             }
-            val widgetSettings = TwidgetStore.widgetSettings(context, appWidgetId).onWallpaper(context, brief = false)
             val account = widgetSettings.accountUsername.ifBlank { TwidgetStore.settings(context).username }
             val snapshot = TwidgetStore.accountSnapshot(context, account)
             val stats = snapshot.stats
@@ -169,7 +174,9 @@ open class TwidgetWidget : AppWidgetProvider() {
                     drawArtworkBackground = Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !TwidgetFonts.hasSystemOneUiSans,
                 )
             }
-            if (!widgetSizeOptionsMatch(options, appWidgetManager.getAppWidgetOptions(appWidgetId))) return
+            if (!shouldPublish() || !widgetSizeOptionsMatch(options, appWidgetManager.getAppWidgetOptions(appWidgetId))) return
+            if (wallpaperOnly && (TwidgetStore.widgetSettings(context, appWidgetId) != storedSettings ||
+                    storedSettings.onWallpaper(context, brief = false) != widgetSettings)) return
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 

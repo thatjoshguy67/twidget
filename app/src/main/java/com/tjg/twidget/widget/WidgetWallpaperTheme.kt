@@ -1,15 +1,22 @@
 package com.tjg.twidget.widget
 
 import android.content.BroadcastReceiver
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import com.tjg.twidget.core.AppExecutors
+import android.util.Log
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetWidgetSettings
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
 /** Below half opacity, more of the wallpaper than of the widget's own surface is behind the text. */
 private const val SEE_THROUGH_ALPHA = 128
@@ -26,9 +33,20 @@ private const val WALLPAPER_SETTLE_MS = 2_500L
 
 /** The look that's readable on the wallpaper, or "System" if the phone doesn't say. */
 internal fun wallpaperColorMode(darkText: List<Int>): String = when {
-    darkText.isEmpty() -> TwidgetStore.COLOR_MODE_SYSTEM
     1 in darkText -> TwidgetStore.COLOR_MODE_LIGHT
-    else -> TwidgetStore.COLOR_MODE_DARK
+    0 in darkText -> TwidgetStore.COLOR_MODE_DARK
+    // Treat missing and unknown vendor values alike. They aren't evidence of a dark wallpaper.
+    else -> TwidgetStore.COLOR_MODE_SYSTEM
+}
+
+internal fun wallpaperThemeEligible(colorMode: String, surfaceAlpha: Int): Boolean =
+    colorMode == TwidgetStore.COLOR_MODE_SYSTEM && surfaceAlpha < SEE_THROUGH_ALPHA
+
+internal fun TwidgetWidgetSettings.followsWallpaper(context: Context, brief: Boolean): Boolean {
+    if (colorMode != TwidgetStore.COLOR_MODE_SYSTEM) return false
+    val surface = if (brief) BriefWidgetDynamicBackground.surfaceColor(context, this, dark = false)
+        else WidgetColors.resolve(context, this, dark = false).background
+    return wallpaperThemeEligible(colorMode, Color.alpha(surface))
 }
 
 /**
@@ -36,9 +54,7 @@ internal fun wallpaperColorMode(darkText: List<Int>): String = when {
  * instead of light/dark mode. Only for drawing: never save the result.
  */
 internal fun TwidgetWidgetSettings.onWallpaper(context: Context, brief: Boolean): TwidgetWidgetSettings {
-    val surface = if (brief) BriefWidgetDynamicBackground.surfaceColor(context, this, dark = false)
-        else WidgetColors.resolve(context, this, dark = false).background
-    if (colorMode != TwidgetStore.COLOR_MODE_SYSTEM || Color.alpha(surface) >= SEE_THROUGH_ALPHA) return this
+    if (!followsWallpaper(context, brief)) return this
     return copy(colorMode = wallpaperColorMode(ONE_UI_DARK_TEXT.mapNotNull { name ->
         runCatching { Settings.System.getInt(context.contentResolver, name) }.getOrNull()
     }))
@@ -51,14 +67,55 @@ internal fun TwidgetWidgetSettings.onWallpaper(context: Context, brief: Boolean)
 class WidgetWallpaperReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != "com.sec.android.intent.action.WALLPAPER_CHANGED") return
+        val app = context.applicationContext
+        val manager = AppWidgetManager.getInstance(app)
+        if (WidgetWallpaperWorker.targets(app, manager).isEmpty()) return
+
+        // Keep the broadcast alive only until WorkManager persists the request,
+        // not through the settle delay, a network queue, or bitmap rendering.
         val result = goAsync()
-        Handler(Looper.getMainLooper()).postDelayed({
-            AppExecutors.execute(onRejected = { result.finish() }) {
-                try {
-                    TwidgetWidget.updateAll(context)
-                    TwidgetBriefWidget.updateAll(context)
-                } finally { result.finish() }
-            }
-        }, WALLPAPER_SETTLE_MS)
+        try {
+            val operation = WorkManager.getInstance(app).enqueueUniqueWork(
+                WidgetWallpaperWorker.WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequest.Builder(WidgetWallpaperWorker::class.java)
+                    .setInitialDelay(WALLPAPER_SETTLE_MS, TimeUnit.MILLISECONDS)
+                    .build(),
+            )
+            operation.result.addListener({ result.finish() }, Executor { it.run() })
+        } catch (failure: RuntimeException) {
+            Log.w("WidgetWallpaper", "Could not enqueue wallpaper redraw", failure)
+            result.finish()
+        }
+    }
+}
+
+/** One local, cancellable appearance pass after the last wallpaper or fold event. */
+class WidgetWallpaperWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val context = applicationContext
+        val manager = AppWidgetManager.getInstance(context)
+        for ((id, brief) in targets(context, manager)) {
+            if (isStopped) break
+            // Never refresh an account, rebuild a Brief, warm avatars, or touch a lock screen.
+            // A replaced worker must not publish the bitmap it was still rendering.
+            if (brief) TwidgetBriefWidget.updateWidget(context, manager, id, wallpaperOnly = true) { !isStopped }
+            else TwidgetWidget.updateWidget(context, manager, id, wallpaperOnly = true) { !isStopped }
+        }
+        return Result.success()
+    }
+
+    companion object {
+        internal const val WORK_NAME = "twidget_wallpaper_appearance"
+
+        internal fun targets(context: Context, manager: AppWidgetManager): List<Pair<Int, Boolean>> =
+            listOf(com.tjg.twidget.TwidgetWidget::class.java to false, TwidgetBriefWidget::class.java to true)
+                .flatMap { (provider, brief) ->
+                    manager.getAppWidgetIds(ComponentName(context, provider)).asIterable().mapNotNull { id ->
+                        val settings = TwidgetStore.widgetSettings(context, id)
+                        val effective = if (brief) BriefWidgetDynamicBackground.effectiveSettings(settings) else settings
+                        if (effective.followsWallpaper(context, brief)) id to brief else null
+                    }
+                }
     }
 }

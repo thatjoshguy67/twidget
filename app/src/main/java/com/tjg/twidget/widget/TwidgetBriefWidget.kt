@@ -20,6 +20,7 @@ import com.tjg.twidget.brief.BriefStore
 import com.tjg.twidget.brief.TwidgetBriefActivity
 import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.TwidgetStore
+import com.tjg.twidget.data.TwidgetWidgetSettings
 import com.tjg.twidget.followers.TopFollowersStore
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.TwidgetFonts
@@ -47,9 +48,17 @@ class TwidgetBriefWidget : AppWidgetProvider() {
                 .forEach { updateWidget(context, manager, it) }
         }
 
-        fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
+        fun updateWidget(
+            context: Context, manager: AppWidgetManager, id: Int,
+            wallpaperOnly: Boolean = false, shouldPublish: () -> Boolean = { true },
+        ) {
+            val storedSettings = TwidgetStore.widgetSettings(context, id)
+            val effectiveSettings = BriefWidgetDynamicBackground.effectiveSettings(storedSettings)
+            if (wallpaperOnly && !effectiveSettings.followsWallpaper(context, brief = true)) return
+            val settings = effectiveSettings.onWallpaper(context, brief = true)
             val account = TwidgetStore.settings(context).username
-            val snapshot = if (account.isNotBlank()) BriefEngine.rebuild(context, account) else null
+            val snapshot = if (account.isBlank()) null else if (wallpaperOnly) BriefStore.read(context, account)
+                else BriefEngine.rebuild(context, account)
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 352
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: 175
@@ -61,17 +70,23 @@ class TwidgetBriefWidget : AppWidgetProvider() {
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: minHeight
             } else minHeight
 
-            val celebration = com.tjg.twidget.main.MilestoneCelebration.widgetTrigger(context, account, id)
+            val celebration = if (wallpaperOnly) null
+                else com.tjg.twidget.main.MilestoneCelebration.widgetTrigger(context, account, id)
             val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !TwidgetFonts.hasSystemOneUiSans) {
-                responsiveViews(context, id, options, width, height, account, snapshot, celebration.show)
+                responsiveViews(context, id, options, width, height, account, snapshot, celebration?.show == true, settings)
             } else {
-                createViews(context, id, width, height, account, snapshot, celebration.show)
+                createViews(context, id, width, height, account, snapshot, celebration?.show == true, settings)
             }
-            if (!widgetSizeOptionsMatch(options, manager.getAppWidgetOptions(id))) return
+            if (!shouldPublish() || !widgetSizeOptionsMatch(options, manager.getAppWidgetOptions(id))) return
+            if (wallpaperOnly && (TwidgetStore.widgetSettings(context, id) != storedSettings ||
+                    effectiveSettings.onWallpaper(context, brief = true) != settings ||
+                    TwidgetStore.settings(context).username != account)) return
             manager.updateAppWidget(id, views)
-            com.tjg.twidget.main.MilestoneCelebration.recordWidgetTrigger(context, celebration)
-            BriefWidgetAppearanceSchedule.schedule(context)
-            warmAvatars(context, manager, id, account)
+            if (!wallpaperOnly) {
+                celebration?.let { com.tjg.twidget.main.MilestoneCelebration.recordWidgetTrigger(context, it) }
+                BriefWidgetAppearanceSchedule.schedule(context)
+                warmAvatars(context, manager, id, account)
+            }
         }
 
         @RequiresApi(Build.VERSION_CODES.S)
@@ -84,19 +99,18 @@ class TwidgetBriefWidget : AppWidgetProvider() {
             account: String,
             snapshot: com.tjg.twidget.brief.BriefSnapshot?,
             celebrate: Boolean,
+            settings: TwidgetWidgetSettings,
         ): RemoteViews {
             val views = linkedMapOf<SizeF, RemoteViews>()
             var bytes = 0L
-            val variants = widgetArtworkVariants(BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id))
-                .onWallpaper(context, brief = true))
+            val variants = widgetArtworkVariants(settings)
             val budget = remoteViewsBitmapBudget(context, BITMAP_BUDGET)
             fun add(key: SizeF, width: Int, height: Int) {
-                val settings = TwidgetStore.widgetSettings(context, id)
                 val textureCost = if (BriefWidgetDynamicBackground.enabled(settings)) BriefWidgetDynamicBackground.bytes(
                     dp(context, width), dp(context, height), BriefWidgetDynamicBackground.budget(budget, variants)) * variants else 0L
                 val cost = dp(context, width).toLong() * dp(context, height).toLong() * 4L * variants + textureCost
                 if (bytes + cost > budget || views.containsKey(key)) return
-                views[key] = createViews(context, id, width, height, account, snapshot, celebrate)
+                views[key] = createViews(context, id, width, height, account, snapshot, celebrate, settings)
                 bytes += cost
             }
             widgetSizes(options)
@@ -111,7 +125,7 @@ class TwidgetBriefWidget : AppWidgetProvider() {
                 add(SizeF(231f, 111f), 352, 175)
             }
             if (views.isEmpty()) views[SizeF(currentWidth.toFloat(), currentHeight.toFloat())] =
-                createViews(context, id, currentWidth, currentHeight, account, snapshot, celebrate)
+                createViews(context, id, currentWidth, currentHeight, account, snapshot, celebrate, settings)
             return RemoteViews(views)
         }
 
@@ -123,10 +137,10 @@ class TwidgetBriefWidget : AppWidgetProvider() {
             account: String,
             snapshot: com.tjg.twidget.brief.BriefSnapshot?,
             celebrate: Boolean = com.tjg.twidget.main.MilestoneCelebration.forceEnabled(context),
+            settings: TwidgetWidgetSettings = BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id))
+                .onWallpaper(context, brief = true),
         ): RemoteViews {
             val oneRow = height <= 110
-            val settings = BriefWidgetDynamicBackground.effectiveSettings(TwidgetStore.widgetSettings(context, id))
-                .onWallpaper(context, brief = true)
             val localizedContext = com.tjg.twidget.core.AppLocales.wrap(context, settings.language)
             val strings = BriefStrings.from(context, settings.language)
             val presentation = BriefStore.presentation(context, account, snapshot, strings)

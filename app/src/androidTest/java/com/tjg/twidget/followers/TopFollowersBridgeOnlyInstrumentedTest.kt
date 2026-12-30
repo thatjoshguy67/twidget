@@ -29,6 +29,32 @@ class TopFollowersBridgeOnlyInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
+    @Test fun actionFillAndOutlineMatchAtEnlargedFontScale() {
+        instrumentation.runOnMainSync {
+            val config = android.content.res.Configuration(context.resources.configuration).apply { fontScale = 1.3f }
+            val themed = android.view.ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_Twidget)
+            val density = themed.resources.displayMetrics.density
+            for (sharing in listOf(true, false)) {
+                val button = topFollowersAction(themed, sharing, android.graphics.Color.BLUE)
+                button.measure(View.MeasureSpec.makeMeasureSpec((344 * density).toInt(), View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec((60 * density).toInt(), View.MeasureSpec.EXACTLY))
+                button.layout(0, 0, button.measuredWidth, button.measuredHeight)
+                val bitmap = android.graphics.Bitmap.createBitmap(button.width, button.height, android.graphics.Bitmap.Config.ARGB_8888)
+                button.draw(android.graphics.Canvas(bitmap))
+                val outline = android.graphics.Outline()
+                button.outlineProvider.getOutline(button, outline)
+                val bounds = android.graphics.Rect()
+                assertTrue(outline.getRect(bounds))
+                assertEquals(android.graphics.Rect(0, 0, button.width, button.height), bounds)
+                assertEquals(bounds, button.background.bounds)
+                assertTrue(button.elevation > 0)
+                assertTrue(button.layout.height <= button.height)
+                assertEquals(android.graphics.Color.BLUE, bitmap.getPixel(button.width - 3, button.height / 2))
+                bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun backgroundScansOnlyNotifyForANewLeader() {
         val manager = context.getSystemService(NotificationManager::class.java)
         assumeTrue(manager.areNotificationsEnabled())

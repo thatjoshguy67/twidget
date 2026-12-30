@@ -1,5 +1,6 @@
 package com.tjg.twidget.followers
 
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -78,25 +79,8 @@ internal class TopFollowersCardBinder(
                 rightMargin = dp(16)
                 topMargin = dp(38)
             })
-            val action = com.tjg.twidget.ui.DashboardShadowLayout(activity, 28f, 9.5f, 4f).apply {
-                minimumWidth = dp(206)
-                addView(Button(activity).apply {
-                val shareHistory = TwidgetStore.settings(activity).shareHistory
-                text = activity.getString(when {
-                    shareHistory -> R.string.top_followers_find_with_bridge
-                    else -> R.string.top_followers_enable_shared_history
-                })
-                isAllCaps = false
-                textSize = 16f
-                minWidth = 0
-                minHeight = 0
-                includeFontPadding = false
-                setTextColor(Color.WHITE)
-                typeface = weightedTypeface(700)
-                setPadding(dp(24), dp(12), dp(24), dp(12))
-                stateListAnimator = null
-                elevation = 0f
-                background = rounded(accentColor, 28f)
+            val shareHistory = TwidgetStore.settings(activity).shareHistory
+            val action = topFollowersAction(activity, shareHistory, accentColor).apply {
                 setOnClickListener {
                     when {
                         shareHistory -> requestBridgeScan(account)
@@ -104,7 +88,6 @@ internal class TopFollowersCardBinder(
                     }
                 }
                 contentDescription = if (state.error.isBlank()) text else "${text}. ${state.error}"
-                }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             }
             addView(action, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(60)).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -292,4 +275,26 @@ internal class TopFollowersCardBinder(
     private val skeletonColor get() = activity.getColor(R.color.top_followers_skeleton)
     private val dividerColor get() = activity.getColor(R.color.oneui_divider)
     private val rippleColor get() = (primaryColor and 0x00FFFFFF) or 0x24000000
+}
+
+/** The native shadow follows the button outline, even when the label is narrower than its minimum width. */
+internal fun topFollowersAction(context: Context, shareHistory: Boolean, color: Int) = Button(context).apply {
+    val density = resources.displayMetrics.density
+    text = context.getString(if (shareHistory) R.string.top_followers_find_with_bridge else R.string.top_followers_enable_shared_history)
+    isAllCaps = false
+    textSize = 16f
+    minWidth = (206 * density).toInt()
+    minHeight = 0
+    includeFontPadding = false
+    setTextColor(Color.WHITE)
+    typeface = com.tjg.twidget.ui.TwidgetFonts.forApp(context, 700)
+    val inset = (24 * density).toInt()
+    setPadding(inset, 0, inset, 0)
+    gravity = Gravity.CENTER
+    stateListAnimator = null
+    elevation = 4 * density
+    background = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = 100 * density
+    }
 }

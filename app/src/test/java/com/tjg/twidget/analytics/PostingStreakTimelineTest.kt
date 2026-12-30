@@ -67,6 +67,68 @@ class PostingStreakTimelineTest {
         assertEquals(200, timeline.statuses.size)
     }
 
+    @Test fun interruptedStreakRetainsOnlyConfirmedOriginalsAndDoesNotProveAbsence() {
+        for (failure in listOf(HttpTransport.HttpException(500, "unavailable"), java.net.SocketTimeoutException())) {
+            val timeline = WeeklyTimelineRepository.readFxTimeline("example", "12", false) { url ->
+                if ("cursor=next" in url) throw failure
+                page(listOf(post(1, 1), post(2, 2).put("replying_to", "other")), "next")
+            }
+            assertTrue(timeline.incomplete)
+            val recovered = ActivityClient.fxWithSample(timeline.checkedAt, { throw failure }) {
+                ActivityClient.fxOriginals("example", timeline)
+            }
+            assertFalse(recovered.complete)
+            assertEquals(setOf(AnalyticsClient.fxTimestamp(post(1, 1))), recovered.timestamps)
+            assertSame(failure, assertThrows(Exception::class.java) {
+                WeeklyTimelineRepository.readFxTimeline("example", "12", false) { throw failure }
+            })
+        }
+    }
+
+    @Test fun temporaryOutageCanReuseRecentEvidenceWithoutRefreshingCoverage() {
+        val saved = StreakSnapshot(3, true, today.toString(), activityCheckedAt = 100, activityComplete = true)
+        assertEquals(saved.copy(activityComplete = false), ActivityClient.recentFallback(saved, 200))
+        assertNull(ActivityClient.recentFallback(saved, 3_600_101))
+        assertNull(ActivityClient.recentFallback(saved.copy(streak = 0, activityComplete = false), 200))
+        assertFalse(ActivityClient.isTemporaryFailure(HttpTransport.HttpException(403, "private")))
+        assertFalse(ActivityClient.isTemporaryFailure(HttpTransport.HttpException(429, "limited")))
+    }
+
+    @Test fun completedReadsNeverStartOrReviveInvalidatedRequests() {
+        val cache = com.tjg.twidget.core.SharedRequestCache<Int>(60_000)
+        assertNull(cache.existing("example", 0))
+        cache.get("example") {
+            assertNull(cache.existing("example", 0))
+            42
+        }
+        assertEquals(42, cache.existing("example", 0))
+        assertNull(cache.existing("other", 0))
+        cache.invalidateCompleted { true }
+        assertNull(cache.existing("example", 0))
+    }
+
+    @Test fun streakCanJoinASlowerAnalyticsRequestWithoutFetchingAgain() {
+        val cache = com.tjg.twidget.core.SharedRequestCache<Int>(60_000)
+        val started = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val worker = kotlin.concurrent.thread {
+            cache.get("example") {
+                started.countDown()
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                42
+            }
+        }
+        try {
+            assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertNull(cache.existing("example", 1))
+            release.countDown()
+            assertEquals(42, cache.existing("example", 4_000))
+        } finally {
+            release.countDown()
+            worker.join()
+        }
+    }
+
     @Test fun missingResultsAreNotAnEmptyWeek() {
         assertThrows(org.json.JSONException::class.java) {
             WeeklyTimelineRepository.readFxTimeline("example", "12", false) { "{}" }

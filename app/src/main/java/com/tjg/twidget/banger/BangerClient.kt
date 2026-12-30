@@ -7,6 +7,8 @@ import com.tjg.twidget.analytics.PostSummary
 import com.tjg.twidget.data.BridgeEndpoint
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.data.TwidgetSettings
+import com.tjg.twidget.core.HttpTransport
+import com.tjg.twidget.core.ReportOperation
 import com.tjg.twidget.core.NetworkResponseParsers
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -120,7 +122,7 @@ object BangerClient {
         for (pageIndex in 0 until if (complete || capped) 1 else PAGES_PER_REFRESH) {
             val url = com.tjg.twidget.providers.FxTwitterClient.timelineUrl(username, userId, PAGE_SIZE, cursor)
             val root = try {
-                JSONObject(AnalyticsClient.read(url, ""))
+                JSONObject(HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE, url), "FxTwitter timeline"))
             } catch (_: Exception) {
                 break
             }

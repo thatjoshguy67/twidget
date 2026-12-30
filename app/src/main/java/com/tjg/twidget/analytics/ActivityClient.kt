@@ -28,6 +28,14 @@ object ActivityClient {
         val generation = TwidgetStore.accountGeneration(context, clean)
         val now = System.currentTimeMillis()
         val activity = runCatching { fetchActivity(context, clean, now) }.getOrElse {
+            if (Thread.currentThread().isInterrupted || it is java.util.concurrent.CancellationException) throw it
+            if (isTemporaryFailure(it)) {
+                val saved = TwidgetStore.withAccountGeneration(context, clean, generation) {
+                    DailyStreakStore.snapshot(context, clean)
+                }
+                // Never advance coverage or overwrite the last observation on an outage.
+                recentFallback(saved, now)?.let { snapshot -> return snapshot }
+            }
             if (reportFailure) throw it
             OriginalActivity(emptySet(), now - WEEK_MS, now, complete = false)
         }
@@ -46,6 +54,18 @@ object ActivityClient {
             }.apply()
             DailyStreakStore.snapshot(context, clean)
         }
+    }
+
+    internal fun recentFallback(saved: StreakSnapshot, now: Long): StreakSnapshot? =
+        saved.takeIf {
+            it.activityCheckedAt > 0 && now - it.activityCheckedAt in 0..STALE_MS &&
+                (it.streak > 0 || it.activityComplete)
+        }?.copy(activityComplete = false)
+
+    internal fun isTemporaryFailure(error: Throwable): Boolean = when (error) {
+        is HttpTransport.HttpException -> error.code == 408 || error.code in 500..599
+        is java.net.SocketTimeoutException -> true
+        else -> false
     }
 
     fun isStale(context: Context, username: String): Boolean {
@@ -80,8 +100,12 @@ object ActivityClient {
             TwidgetStore.DATA_SOURCE_FXTWITTER -> ProviderFallback.directThenOptionalFallback(
                 direct = {
                     val id = TwidgetStore.currentStats(context, username).userId
-                    fxWithSample(now, { fetchFxTwitterActivity(username, id, now) }) {
-                        VxActivity.fetch(username, id, now - WEEK_MS, now)
+                    fxWithSample(now, { fetchFxTwitterActivity(username, id) }) {
+                        // Analytics may already have fetched the other feed. Only original
+                        // posts are evidence here, never the absence of posts among replies.
+                        val weekly = WeeklyTimelineRepository.existingFxAnalytics(username, id)
+                        val originals = weekly?.let { fxOriginals(username, it) }.orEmpty()
+                        originals.ifEmpty { VxActivity.fetch(username, id, now - WEEK_MS, now) }
                     }
                 },
                 fallback = if (settings.shareHistory) ({ fetchBridgeActivity(context, username, endpoint, now) }) else null,
@@ -143,15 +167,18 @@ object ActivityClient {
         OriginalActivity(posts, now - WEEK_MS, now, complete = false)
     }
 
-    private fun fetchFxTwitterActivity(username: String, userId: String, now: Long): OriginalActivity {
+    private fun fetchFxTwitterActivity(username: String, userId: String): OriginalActivity {
         val timeline = WeeklyTimelineRepository.fxTwitter(
             username, userId, withReplies = false,
         )
+        return OriginalActivity(fxOriginals(username, timeline), timeline.windowStartAt, timeline.checkedAt, complete = !timeline.incomplete)
+    }
+
+    internal fun fxOriginals(username: String, timeline: WeeklyTimelineRepository.Timeline): Set<Long> {
         val requested = username.lowercase(Locale.US)
-        val timestamps = timeline.statuses.mapNotNull {
+        return timeline.statuses.mapNotNull {
             fxActivityTimestamp(it, requested, timeline.windowStartAt, timeline.checkedAt)
         }.toSet()
-        return OriginalActivity(timestamps, timeline.windowStartAt, timeline.checkedAt, complete = !timeline.incomplete)
     }
 
     internal fun fxActivityTimestamp(

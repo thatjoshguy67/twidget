@@ -31,8 +31,14 @@ internal object WeeklyTimelineRepository {
 
     // Keep the handle last so a manual refresh invalidates both feeds. Replies
     // count toward the analytics sample but must not crowd out posting days.
+    private fun fxKey(username: String, userId: String, withReplies: Boolean) =
+        "fx:$withReplies:${FxTwitterClient.identity(username, userId)}:${username.lowercase(Locale.US)}"
+
+    fun existingFxAnalytics(username: String, userId: String): Timeline? =
+        cache.existing(fxKey(username, userId, withReplies = true), waitMillis = 4_000)
+
     fun fxTwitter(username: String, userId: String = "", withReplies: Boolean = true): Timeline =
-        cache.get("fx:$withReplies:${FxTwitterClient.identity(username, userId)}:${username.lowercase(Locale.US)}") {
+        cache.get(fxKey(username, userId, withReplies)) {
             readFxTimeline(username, userId, withReplies) { url ->
                 HttpTransport.requireSuccess(HttpTransport.get(ReportOperation.FX_TIMELINE, url), "FxTwitter timeline")
             }
@@ -52,10 +58,11 @@ internal object WeeklyTimelineRepository {
             val url = FxTwitterClient.timelineUrl(username, userId, ANALYTICS_PAGE_SIZE, cursor, withReplies)
             val body = try {
                 read(url)
-            } catch (error: HttpTransport.HttpException) {
-                // A reply timeline may advertise a continuation cursor which the
-                // upstream rejects. Keep the observed first page as sampled data.
-                if (error.code == 404 && cursor.isNotBlank() && statuses.isNotEmpty()) break
+            } catch (error: Exception) {
+                // Retain verified earlier pages without treating the gap as inactivity.
+                val missingCursor = error is HttpTransport.HttpException && error.code == 404
+                if (!Thread.currentThread().isInterrupted && cursor.isNotBlank() && statuses.isNotEmpty() &&
+                    (missingCursor || (!withReplies && ActivityClient.isTemporaryFailure(error)))) break
                 throw error
             }
             // A blank response or a missing results array cannot prove inactivity.

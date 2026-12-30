@@ -205,19 +205,40 @@ object RettiwtClient {
         return official.copy(likeCount = likes.value, likesKnown = likes.known)
     }
 
-    // Only request the public profile. A pending account must not enroll in
-    // shared history, import existing samples or appear in the saved bridge log.
+    // This route verifies a candidate only. It never opts the account into
+    // shared history or forwards personal X / TwitterAPIs keys.
     internal fun onboardingProfile(settings: TwidgetSettings, username: String): ProfileStats? {
-        if (!settings.shareHistory || settings.dataSource != TwidgetStore.DATA_SOURCE_FXTWITTER) return null
         val endpoint = TwidgetStore.bridgeEndpoint(settings)
-        val encoded = URLEncoder.encode(username, StandardCharsets.UTF_8.name())
-        val body = read(null, "${endpoint.url}/user/$encoded", endpoint.token)
-        return parseOnboardingProfile(body)
+        val response = HttpTransport.post(
+            ReportOperation.BRIDGE_PROFILE, "${endpoint.url}/onboarding/profile",
+            org.json.JSONObject().put("username", username).toString(),
+            headers = buildMap {
+                put("Content-Type", "application/json")
+                if (endpoint.token.isNotBlank()) put("Authorization", "Bearer ${endpoint.token}")
+            },
+            connectTimeoutMs = 4000, readTimeoutMs = 18000, userAgent = "Twidget (Android)",
+        )
+        return onboardingResponse(response)
+    }
+
+    internal fun onboardingResponse(response: HttpTransport.Response): ProfileStats? {
+        if (response.code == 404 || response.code in 500..504) {
+            val reason = runCatching { org.json.JSONObject(response.body).optString("error") }.getOrNull()
+            if (reason != "profile_not_found" && reason != "profile_fetch_failed") return null
+        }
+        val body = HttpTransport.requireSuccess(response, "Account lookup")
+        return checkNotNull(parseOnboardingProfile(body)) { "Incomplete account response." }
     }
 
     internal fun parseOnboardingProfile(body: String): ProfileStats? {
-        val metadata = org.json.JSONObject(body).optJSONObject("profileMetadata") ?: return null
+        val json = org.json.JSONObject(body)
+        val metadata = json.optJSONObject("profileMetadata") ?: return null
         if (metadata.optBoolean("stale", true)) return null
+        if (json.opt("userName") !is String || json.opt("userId") !is String) return null
+        for (key in listOf("followersCount", "followingsCount", "statusesCount")) {
+            val value = json.opt(key)
+            if (value !is Int && value !is Long) return null
+        }
         return parseUser(body).copy(history = emptyList(), historyUserId = "", followerContext = null)
     }
 

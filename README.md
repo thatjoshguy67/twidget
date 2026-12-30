@@ -58,9 +58,11 @@ Track X followers, post performance and account growth from your Android home sc
 
 ## Data sources
 
-Twidget can fetch stats a few ways.
+When adding an account, Twidget checks the handle through the bridge using Rettiwt, then FxTwitter and finally TwitterAPIs if needed. Setup requires a matching profile with an account ID and follower, following and post counts. This check is separate from sharing history.
 
-1. **FxTwitter** — a free public FxTwitter/FxEmbed API source called directly from the app for both profile stats and weekly tweet analytics/media. No credentials are needed. If FxTwitter cannot find a new handle during setup, Twidget asks vxTwitter for its public account ID and verifies the current owner through FxTwitter. If profile or post requests fail, Twidget can use one public vxTwitter response for profile counts, posting streaks and a recent post sample. The sample ranks posts and replies by likes, replies and reposts. Views, quotes and bookmarks are unavailable from vxTwitter. Missing posts in that sample never reset a streak. The card shows the last known count when current activity is unavailable. Shared history is optional.
+After setup, Twidget can fetch stats a few ways.
+
+1. **FxTwitter** — a free public FxTwitter/FxEmbed API source called directly from the app for both profile stats and weekly tweet analytics/media. No credentials are needed. If profile or post requests fail, Twidget can use one public vxTwitter response for profile counts, posting streaks and a recent post sample. The sample ranks posts and replies by likes, replies and reposts. Views, quotes and bookmarks are unavailable from vxTwitter. Missing posts in that sample never reset a streak. The card shows the last known count when current activity is unavailable. Shared history is optional.
 2. **Twidget bridge** — an externally hosted instance of [`bridge/`](bridge/). Currently uses FxTwitter first and falls back to Rettiwt for profile lookups when possible. Caches fetched results for other Twidget users.
 3. **Self-hosted bridge** — deploy [`bridge/`](bridge/) yourself with any Node 22 host. Point Twidget at it under Settings → Advanced → Self-hosted bridge. Bridge routes include `GET /user/:username` and `GET /analytics/:username`. Set `BRIDGE_API_TOKEN` on self-hosted instances; the shared Twidget bridge remains token-free by design.
 4. **Official X API (bring your own credentials)** — for direct official profile stats. Bring your own API keys and fetch data directly from X using their V2 API. This is not cheap, so only paying X API users can utilise this option. Twidget does not provide this. 

@@ -1,10 +1,10 @@
 # Twidget Bridge
 
 The bridge is an optional Node service for public X/Twitter profile lookups,
-weekly post analytics, and opt-in pooled daily history. FxTwitter is the primary
-upstream; Rettiwt guest lookup is the profile fallback.
+weekly post analytics, and opt-in pooled daily history. Regular refreshes use FxTwitter
+first, with Rettiwt as a fallback. Account setup uses a separate lookup.
 
-Twidget's FxTwitter mode does not require this service. Both profile data and
+After setup, Twidget's FxTwitter mode can work without this service. Both profile data and
 weekly analytics can be fetched directly by the Android app.
 
 Profile, weekly analytics, archive backfill and Banger requests use numeric
@@ -45,6 +45,7 @@ npm test
 ## Routes
 
 - `GET /health` — small unauthenticated readiness response; returns `503` if the configured history backend is unavailable. Includes `publicMode: true` when `BRIDGE_API_TOKEN` is unset.
+- `POST /onboarding/profile` accepts `{"username":"example"}`. Checks the public handle with Rettiwt, then FxTwitter, then TwitterAPIs when configured. Returns a fresh profile without storing history or caching the candidate. A conflicting identity returns 409, consistent missing results return 404 and inconclusive failures return 502.
 - `GET /user/:username` — normalized public profile data.
 - `GET /analytics/:username` — recent original-post analytics, cached for 45 minutes.
 - `GET /banger/:username` — opt-in, resumable Hall of Fame scan for the account's best balanced post.
@@ -302,7 +303,8 @@ controls include:
 
 - `BRIDGE_API_TOKEN` — optional token for private/self-hosted data routes.
 - `TOP_FOLLOWERS_PUBLISH_TOKEN` — trusted shared-ranking writer credential for an otherwise public bridge.
-- `TWITTERAPIS_API_KEY` — server-only key used for opted-in bridge-owned follower scans.
+- `TWITTERAPIS_API_KEY` — server-only key used for opted-in follower scans and last-resort profile lookups during account setup.
+- `ONBOARDING_TWITTERAPIS_DAILY_LIMIT` caps paid setup attempts per 24-hour window (default 100, 0 disables). The budget is shared across replicas with Redis. Without Redis it applies per process and resets on restart.
 - `TOP_FOLLOWERS_FRESH_HOURS`, `TOP_FOLLOWERS_REFRESH_HOURS`, `TOP_FOLLOWERS_RETENTION_DAYS` — immediate request reuse, head-check/retry cadence, and permanent deletion windows (see cadence details above).
 - `TOP_FOLLOWERS_FULL_SCAN_DAYS` — full-scan interval (default `7`, range `1–90`).
 - `TOP_FOLLOWERS_HEAD_CHECK`, `TOP_FOLLOWERS_HEAD_ROWS`, `TOP_FOLLOWERS_OVERLAP_ROWS` — daily partial checks (`1` by default), growth buffer/minimum rows (`100`), and consecutive known-follower overlap (`100`).

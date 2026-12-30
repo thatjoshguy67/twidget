@@ -163,7 +163,7 @@
     <string name="x_api_explainer">L\'API oficial d\'X no és gratuïta per a l\'accés general v2. Aporta les teves pròpies credencials de desenvolupador d\'un projecte amb accés de pagament o per ús actiu a l\'API d\'X, i Twidget cridarà X directament des del teu dispositiu.</string>
     <string name="x_api_explainer_short">L\'API oficial d\'X és cara i no és viable per a un projecte petit com aquest. Per això no la proporcionem. Pots aportar les teves pròpies credencials si ho prefereixes.</string>
     <string name="fxtwitter_explainer">FxTwitter és una API pública gratuïta que no necessita credencials. Twidget la crida directament des del teu dispositiu. Amb l\'historial compartit activat, el pont de Twidget intervé com a suport.</string>
-    <string name="bridge_explainer">El pont compartit de Twidget alimenta el fons d\'historial de la comunitat i actua com a suport per a FxTwitter quan no està disponible. Només se l\'contacta quan l\'historial compartit està activat, se selecciona una font de pont o s’envia un informe d’errors.</string>
+    <string name="bridge_explainer">Twidget fa servir el pont per comprovar els noms d’usuari durant la configuració. També permet compartir l’historial de manera opcional, actualitzar perfils i enviar informes de problemes.</string>
     <string name="self_hosted_explainer">Executa el teu propi pont autohallotjat i apunta Twidget cap a ell. Quan l\'URL està buit, s\'utilitza el pont compartit de Twidget. El token opcional s\'envia com un token Bearer a les instàncies protegides.</string>
     <string name="source_info">Quant a aquesta font</string>
     <string name="bridge_status">Estat del pont</string>
@@ -400,7 +400,7 @@
     <string name="onboarding_username_error">Introdueix un nom d\'usuari d\'X vàlid.</string>
     <string name="onboarding_account_not_found">No hem pogut trobar aquest compte d\'X. Comprova el nom d\'usuari i torna-ho a provar.</string>
     <string name="onboarding_account_check_failed">No s’ha pogut verificar el nom d’usuari. Torna-ho a provar més tard.</string>
-    <string name="onboarding_handle_privacy">Si FxTwitter no pot carregar el teu compte o les publicacions, Twidget envia el teu nom d’usuari a vxTwitter, que també veu la teva adreça IP.</string>
+    <string name="onboarding_handle_privacy">El pont veu el teu nom d’usuari i la teva adreça IP. Consulta X amb Rettiwt i, si cal, prova FxTwitter i després TwitterAPIs. L’historial compartit és opcional.</string>
     <string name="onboarding_checking_account">Comprovant compte…</string>
     <string name="continue_button">Continuar</string>
     <string name="starting_twidget">Iniciant…</string>

@@ -4,6 +4,10 @@ All notable changes to Twidget are documented here.
 
 ## [Unreleased]
 
+### Accounts
+
+- When you add an account, Twidget checks your handle with Rettiwt first. If that fails, it tries FxTwitter and then TwitterAPIs. You can keep shared history off.
+
 ### Widgets
 
 - On One UI, see-through widgets set to System now check your wallpaper and keep the light or dark look that’s readable on it. Text no longer turns black on a dark wallpaper, and the widget updates when you change the wallpaper.

@@ -1334,3 +1334,28 @@ test("Banger checkpoints a cyclic cursor across requests and stops the crawl", a
   assert.equal((await banger()).postsScanned, completed.postsScanned);
   assert.deepEqual(cursors, [null, "a", "b", null]);
 });
+
+test("onboarding profile checks require bridge auth and never register shared history", async t => {
+  let storePath;
+  const base = await startBridge(t, { BRIDGE_API_TOKEN: "local-token" }, { onStorePath: path => { storePath = path; } });
+  const lookup = (username, token = "local-token") => fetch(base + "/onboarding/profile", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ username }),
+  });
+  assert.equal((await lookup("example", "wrong")).status, 401);
+  for (const invalid of ["@invalid", "x.com/user", "", ["example"]]) assert.equal((await lookup(invalid)).status, 400);
+  const response = await lookup("example");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const profile = await response.json();
+  assert.equal(profile.userId, "123456");
+  assert.equal(profile.profileMetadata.stale, false);
+  assert.equal(profile.profileMetadata.fields.followersCount, true);
+  assert.equal(profile.history, undefined);
+  assert.equal(profile.followerContext, undefined);
+  const stored = await readFile(storePath, "utf8").catch(e => {
+    if (e.code !== "ENOENT") throw e;
+    return "";
+  });
+  assert.ok(!stored.includes("example"));
+});

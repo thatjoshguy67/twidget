@@ -165,7 +165,7 @@
     <string name="x_api_explainer">Die offizielle X-API ist für den allgemeinen v2-Zugriff nicht kostenlos. Verwende deine eigenen Entwickler-Zugangsdaten aus einem Projekt mit aktivem kostenpflichtigen oder nutzungsbasierten X-API-Zugriff, und Twidget ruft X direkt von deinem Gerät aus auf.</string>
     <string name="x_api_explainer_short">Die offizielle X-API ist teuer und für ein kleines Projekt wie dieses nicht rentabel. Deshalb stellen wir sie nicht bereit. Du kannst bei Bedarf deine eigenen Zugangsdaten verwenden.</string>
     <string name="fxtwitter_explainer">FxTwitter ist eine kostenlose öffentliche API, die keine Zugangsdaten benötigt. Twidget ruft sie direkt von deinem Gerät aus auf. Bei aktiviertem geteilten Verlauf springt die Twidget-Bridge als Fallback ein.</string>
-    <string name="bridge_explainer">Die geteilte Twidget-Bridge treibt den Community-Verlaufspool an und dient als Backup für FxTwitter, wenn dieses nicht verfügbar ist. Sie wird nur kontaktiert, wenn der geteilte Verlauf aktiviert ist, eine Bridge-Quelle ausgewählt wurde oder du ein Problem meldest.</string>
+    <string name="bridge_explainer">Twidget prüft beim Einrichten Nutzernamen über die Bridge. Sie unterstützt auch den optionalen geteilten Verlauf, Profilaktualisierungen und Problemberichte.</string>
     <string name="self_hosted_explainer">Betreibe deine eigene selbstgehostete Bridge und verbinde Twidget damit. Wenn die URL leer ist, wird stattdessen die gemeinsam genutzte Twidget-Bridge verwendet. Das optionale Token wird als Bearer-Token an geschützte Instanzen gesendet.</string>
     <string name="source_info">Über diese Quelle</string>
     <string name="bridge_status">Bridge-Status</string>
@@ -402,7 +402,7 @@
     <string name="onboarding_username_error">Gültigen X-Benutzernamen eingeben.</string>
     <string name="onboarding_account_not_found">Dieser X-Account wurde nicht gefunden. Überprüfe den Benutzernamen und versuche es erneut.</string>
     <string name="onboarding_account_check_failed">Der Benutzername konnte nicht bestätigt werden. Versuche es später erneut.</string>
-    <string name="onboarding_handle_privacy">Wenn FxTwitter dein Konto oder deine Beiträge nicht laden kann, sendet Twidget deinen Benutzernamen an vxTwitter. Dabei sieht vxTwitter auch deine IP-Adresse.</string>
+    <string name="onboarding_handle_privacy">Die Bridge sieht deinen Nutzernamen und deine IP-Adresse. Sie prüft X über Rettiwt und versucht es bei Bedarf mit FxTwitter und dann mit TwitterAPIs. Der geteilte Verlauf ist optional.</string>
     <string name="onboarding_checking_account">Account überprüfen…</string>
     <string name="continue_button">Weiter</string>
     <string name="starting_twidget">Startet…</string>

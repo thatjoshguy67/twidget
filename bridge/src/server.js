@@ -1,5 +1,6 @@
 import { followerEventService } from "./follower-events.js";
 import { backfillAnalytics, fetchTimelinePage } from "./analytics-backfill.js";
+import { onboardingLookup } from "./onboarding-profile.js";
 import { fxProfileUrl, fxUserId } from "./fx-profile.js";
 import { AnalyticsArchive } from "./analytics-archive.js";
 import { postCounters, dashboardStats } from "./dashboard-stats.js";
@@ -127,6 +128,15 @@ const topFollowersDailyLimiter = redisClient
 const topFollowersPerIpDailyLimiter = redisClient
   ? new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:rate:top-followers-ip-daily", windowMs: 24 * 60 * 60 * 1000 })
   : new LocalFixedWindowLimiter({ windowMs: 24 * 60 * 60 * 1000, maxKeys: maxTrackedIps });
+const onboardingDailyLimit = envInteger("ONBOARDING_TWITTERAPIS_DAILY_LIMIT", 100, 0, 100000);
+const onboardingBudget = redisClient
+  ? new RedisFixedWindowLimiter({ client: redisClient, prefix: "twidget:rate:onboarding-paid", windowMs: 86400000 })
+  : new LocalFixedWindowLimiter({ windowMs: 86400000, maxKeys: 1 });
+const lookupOnboardingProfile = onboardingLookup({
+  fxBaseUrl: fxApiBaseUrl,
+  apiKey: onboardingDailyLimit ? twitterApisApiKey : "",
+  reservePaid: async () => (await onboardingBudget.take("global")).count <= onboardingDailyLimit,
+});
 const historyRepository = await createHistoryRepository();
 const followerContext = followerEventService(historyRepository);
 const analyticsArchive = new AnalyticsArchive(historyRepository, { maxAccounts: maxHistoryAccounts });
@@ -212,7 +222,7 @@ app.use((req, res, next) => {
   // Interaction sync is a bounded local storage exchange, not upstream work;
   // retain the general limiter so a full history can be uploaded in batches.
   const interactionSync = /^\/history\/[^/]+\/interactions\/?$/i.test(req.path);
-  if (!topFollowersArchiveRead && !interactionSync && /^\/(admin|analytics|banger|history|official|oauth|(?:api\/)?x\/user)(?:\/|$)/i.test(req.path)) {
+  if (!topFollowersArchiveRead && !interactionSync && /^\/(admin|analytics|banger|history|official|oauth|onboarding|(?:api\/)?x\/user)(?:\/|$)/i.test(req.path)) {
     return rateLimit(expensiveLimiter, expensiveRateLimitMax)(req, res, next);
   }
   next();
@@ -434,6 +444,23 @@ app.get("/oauth/x/session/:session", (req, res) => {
   // copied from browser history or logs.
   oauthSessions.delete(key);
   res.json(session.user);
+});
+
+// Keep pre-confirmation handles out of access URLs and the shared history/cache.
+app.post("/onboarding/profile", express.json({ limit: "1kb" }), async (req, res) => {
+  const username = req.body?.username;
+  if (typeof username !== "string" || !/^[A-Za-z0-9_]{1,15}$/.test(username)) {
+    return res.status(400).json({ error: "invalid_username" });
+  }
+  try {
+    const profile = process.env.TEST_MOCK_UPSTREAM === "1"
+      ? { ...mockProfile(username), profileSource: "mock" }
+      : await withUpstreamSlot(() => lookupOnboardingProfile(username));
+    if (!profile) return res.status(404).json({ error: "profile_not_found" });
+    res.json(profileResponse(profile, { fetchedAt: Date.now(), ttlMs: cacheTtlMs, cacheStatus: "miss" }));
+  } catch (error) {
+    if (!sendIdentityConflict(res, error)) sendUpstreamFailure(res, "profile_fetch_failed", error);
+  }
 });
 
 app.get(["/official/user/:username", "/x/user/:username", "/api/x/user/:username"], async (req, res) => {
@@ -1874,7 +1901,8 @@ async function fetchRettiwtProfile(username) {
   // Guest mode: profile details need no auth, and the account-suspension
   // risk lived entirely in follower enumeration, which is gone.
   const rettiwt = new Rettiwt({ timeout: 10000, maxRetries: 1 });
-  const details = await rettiwt.user.details(username);
+  const details = await rettiwt.user.details("@" + username);
+  if (!details) throw new Error("profile_unavailable");
   const user = typeof details?.toJSON === "function" ? details.toJSON() : details;
   const normalized = { ...normalizeUser(user, username), ...profileDetails(user) };
 

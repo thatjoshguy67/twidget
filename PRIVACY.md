@@ -1,7 +1,7 @@
 # Twidget Privacy Policy
 
 **Effective date:** 26 July 2026
-**Last updated:** 27 December 2026
+**Last updated:** 30 December 2026
 
 This Privacy Policy explains how **Twidget** (`com.tjg.twidget`) accesses,
 uses, stores, transmits, and deletes information. Twidget is developed and
@@ -66,16 +66,20 @@ X/Twitter username to one or more of the following, depending on the selected
 source and fallback configuration:
 
 - FxTwitter/FxEmbed;
-- vxTwitter for fallback account ID lookups, public profile stats and recent posts;
+- vxTwitter for fallback public profile stats and recent posts;
 - the maintainer-operated Twidget bridge;
 - a bridge URL configured by the user;
 - X's official API using credentials supplied by the user; or
-- TwitterAPIs using a user-supplied key.
+- TwitterAPIs using a bridge key during setup or your own key for direct requests.
 
-If FxTwitter cannot find a new account by handle, Twidget automatically sends
-the public handle directly to vxTwitter, which also receives your IP address.
-Twidget checks the returned account ID against the current FxTwitter profile
-before asking you to confirm. This lookup does not require or enable shared history.
+When you add an account, Twidget sends the handle to the Twidget bridge or
+your selected self-hosted bridge. The bridge receives your IP address and
+checks the handle on X using Rettiwt. If needed it tries FxTwitter and then
+TwitterAPIs with a server-held key. These providers receive the handle and the
+bridge’s IP address. If the bridge is unreachable or lacks the lookup route,
+Twidget can contact FxTwitter directly, exposing your IP address to FxTwitter.
+This check runs even when shared history is off. It does not register the
+handle for shared history or upload account history or personal provider keys.
 
 When FxTwitter is selected and profile or post requests fail, Twidget also
 sends the public handle to vxTwitter to retrieve public profile counts, recent

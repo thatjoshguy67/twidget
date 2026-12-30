@@ -174,7 +174,7 @@
     <string name="x_api_explainer">The official X API is not free for general v2 access. Bring your own developer credentials from a project with active paid or pay-per-use X API access, and Twidget will call X directly from your device.</string>
     <string name="x_api_explainer_short">The official X API is expensive, and not viable for a small project like this. Which is why we don’t provide it. You can bring your own credentials if you’d prefer.</string>
     <string name="fxtwitter_explainer">FxTwitter is a free public API that needs no credentials. Twidget calls it directly from your device. With shared history enabled, the Twidget bridge steps in as a fallback.</string>
-    <string name="bridge_explainer">The shared Twidget bridge powers the community history pool and acts as a backup for FxTwitter when it\'s unavailable. It is only contacted when shared history is on, a bridge source is selected or you send a problem report.</string>
+    <string name="bridge_explainer">Twidget uses the bridge to check handles during setup. It also supports optional shared history, profile refreshes and problem reports.</string>
     <string name="self_hosted_explainer">Run your own self-hosted bridge and point Twidget to it. When the URL is empty, the shared Twidget bridge is used instead. The optional token is sent as a Bearer token to protected instances.</string>
     <string name="source_info">About this source</string>
     <string name="bridge_status">Bridge status</string>
@@ -435,7 +435,7 @@
     <string name="onboarding_username_error">Enter a valid X username.</string>
     <string name="onboarding_account_not_found">We couldn’t find that X account. Check the handle and try again.</string>
     <string name="onboarding_account_check_failed">Couldn’t verify this handle right now. Please try again later.</string>
-    <string name="onboarding_handle_privacy">If FxTwitter can’t load your account or posts, Twidget sends your handle to vxTwitter, which also sees your IP address.</string>
+    <string name="onboarding_handle_privacy">Your bridge sees your handle and IP address. It checks X via Rettiwt, then tries FxTwitter and TwitterAPIs if needed. Shared history is optional.</string>
     <string name="onboarding_checking_account">Checking account…</string>
     <string name="continue_button">Continue</string>
     <string name="starting_twidget">Starting…</string>

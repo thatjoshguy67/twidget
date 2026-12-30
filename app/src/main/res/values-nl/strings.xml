@@ -1062,4 +1062,8 @@
     <string name="analytics_historical_originals">Op basis van %1$d opgeslagen originele berichten</string>
     <string name="streak_last_known">Laatste stand</string>
     <string name="vx_sample_leader">Topbericht · steekproef</string>
+    <string name="account_settings_all">Alle accountinstellingen</string>
+    <string name="delete_tracked_account">@%1$s uit Twidget verwijderen?</string>
+    <string name="notices_current_version">Jouw versie</string>
+    <string name="notices_latest_current">Nieuwste versie (geïnstalleerd)</string>
 </resources>

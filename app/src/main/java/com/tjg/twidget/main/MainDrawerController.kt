@@ -21,7 +21,10 @@ import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.data.ProfileStats
 import com.tjg.twidget.data.TwidgetStore
 import com.tjg.twidget.settings.SettingsActivity
-import com.tjg.twidget.ui.EdgeToEdgeActivity
+import com.tjg.twidget.settings.AccountRemoval
+import com.tjg.twidget.settings.SettingsCategoryActivity
+import com.tjg.twidget.settings.SettingsPage
+import com.tjg.twidget.settings.showSettingsDropdown
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.SeslSurfaceHighlight
 import com.tjg.twidget.ui.VerifiedBadge
@@ -46,7 +49,7 @@ import android.view.LayoutInflater
 // These pinned library internals supply the actual One UI drawer rows and their rail state.
 @android.annotation.SuppressLint("RestrictedApi")
 internal class MainDrawerController(
-    private val activity: EdgeToEdgeActivity,
+    private val activity: MainActivity,
     private val drawerLayoutId: Int,
     private val drawerNavigationId: Int,
     private val accounts: () -> List<String>,
@@ -55,6 +58,7 @@ internal class MainDrawerController(
     private val isEditMode: () -> Boolean = { false },
     private val exitEditMode: () -> Unit = {},
 ) {
+    private val removal = AccountRemoval()
     private val drawerAccountItemIds = mutableMapOf<Int, String>()
     private val drawerAvatarItemIds = mutableSetOf<Int>()
     private val downloadingDrawerAvatarUrls = mutableSetOf<String>()
@@ -355,11 +359,20 @@ internal class MainDrawerController(
     private fun attachDrawerAccountLongPresses(drawerNav: DrawerMenuView) {
         drawerAccountItemIds.forEach { (itemId, account) ->
             drawerNav.findViewById<View>(itemId)?.setOnLongClickListener {
-                closeDrawerOnCompactScreens()
-                activity.startActivity(
-                    Intent(activity, AnalyticsImportActivity::class.java)
-                        .putExtra(AnalyticsImportActivity.EXTRA_USERNAME, account),
-                )
+                val actions = listOf(R.string.delete, R.string.import_x_analytics, R.string.account_settings_all)
+                showSettingsDropdown(it, actions.map { label -> activity.getString(label) }) { index ->
+                    closeDrawerOnCompactScreens()
+                    when (actions[index]) {
+                        R.string.delete -> removal.confirm(activity, account) { activity.render() }
+                        R.string.import_x_analytics -> activity.startActivity(
+                            Intent(activity, AnalyticsImportActivity::class.java)
+                                .putExtra(AnalyticsImportActivity.EXTRA_USERNAME, account),
+                        )
+                        R.string.account_settings_all -> activity.startLeftSidePopOverActivity(
+                            SettingsCategoryActivity.intent(activity, SettingsPage.ACCOUNTS),
+                        )
+                    }
+                }
                 true
             }
         }

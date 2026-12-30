@@ -16,6 +16,7 @@ import com.tjg.twidget.core.AppExecutors
 import com.tjg.twidget.ui.FoldablePopOverActivity
 import com.tjg.twidget.ui.TwidgetFonts
 import com.tjg.twidget.ui.startRightSidePopOverActivity
+import com.tjg.twidget.update.AppVersion
 import com.tjg.twidget.update.AppUpdateManager
 import com.tjg.twidget.update.ReleaseNotice
 import dev.oneuiproject.oneui.layout.ToolbarLayout
@@ -101,15 +102,14 @@ class NoticesActivity : FoldablePopOverActivity() {
                 content.addView(section(R.string.notices_upcoming))
                 upcoming.forEach { content.addView(noticeCard(it)) }
             }
-            val published = notices.filterNot { it.upcoming }
-            val latest = published.firstOrNull { !it.prerelease } ?: published.firstOrNull()
-            latest?.let {
-                content.addView(section(R.string.notices_latest_version))
-                content.addView(noticeCard(it))
-            }
-            published.filter { it !== latest }.takeIf { it.isNotEmpty() }?.let { older ->
-                content.addView(section(R.string.notices_older_releases))
-                older.forEach { content.addView(noticeCard(it)) }
+            val installed = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+            for ((label, releases) in publishedSections(notices, installed)) {
+                content.addView(section(label))
+                if (releases.isEmpty()) {
+                    content.addView(card().apply { addView(titleText(getString(R.string.about_version, installed))) })
+                } else {
+                    releases.forEach { content.addView(noticeCard(it)) }
+                }
             }
         }
         TwidgetFonts.applyTo(content)
@@ -215,4 +215,21 @@ class NoticesActivity : FoldablePopOverActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}
+
+internal fun publishedSections(notices: List<ReleaseNotice>, installed: String): List<Pair<Int, List<ReleaseNotice>>> = buildList {
+    val published = notices.filterNot { it.upcoming }
+    val latest = published.firstOrNull { !it.prerelease } ?: published.firstOrNull()
+    val version = AppVersion.parse(installed)
+    val current = published.firstOrNull { version != null && AppVersion.parse(it.tag) == version }
+    if (latest != null) {
+        val label = if (current === latest) R.string.notices_latest_current else R.string.notices_latest_version
+        add(label to listOf(latest))
+    }
+    // Staging builds and older installs may have no matching changelog in the feed.
+    if (installed.isNotBlank() && (current == null || current !== latest)) {
+        add(R.string.notices_current_version to listOfNotNull(current))
+    }
+    val older = published.filter { it !== latest && it !== current }
+    if (older.isNotEmpty()) add(R.string.notices_older_releases to older)
 }

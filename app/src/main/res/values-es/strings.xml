@@ -1074,4 +1074,8 @@
     <string name="about_wigettagaming_summary">Gracias por añadir las traducciones al español y al catalán.</string>
     <string name="streak_last_known">Último dato</string>
     <string name="vx_sample_leader">Mejor publicación · muestra</string>
+    <string name="account_settings_all">Todos los ajustes de cuentas</string>
+    <string name="delete_tracked_account">¿Quitar a @%1$s de Twidget?</string>
+    <string name="notices_current_version">Tu versión</string>
+    <string name="notices_latest_current">Última versión (instalada)</string>
 </resources>

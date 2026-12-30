@@ -197,6 +197,13 @@ object TwidgetStore {
     private const val HISTORY_MIGRATION_VERSION = 5
     private val LEGACY_SEEDED_FOLLOWER_GAINS = listOf(18L, 9L, 21L, 15L, 14L, 26L)
     val DEFAULT_DASHBOARD_CARDS = listOf(
+        "milestone", "follower_count", "daily_streak", "top_followers", "followers",
+        "unfollows", "follower_ratio", "avg_engagements", "engagement_mix", "avg_views",
+        "post_rate", "all_time_post", "engagement_rate", "total_views", "best_post_card",
+        "original_replies", "following", "worst_post_card",
+    )
+    private val defaultDashboardSizes = setOf("compact:following", "likes_per_post")
+    val AVAILABLE_DASHBOARD_CARDS = listOf(
         "milestone",
         "followers",
         "engagement_mix",
@@ -222,8 +229,8 @@ object TwidgetStore {
         "all_time_post",
         "best_post_card",
         "worst_post_card",
+        "unfollows",
     )
-    val AVAILABLE_DASHBOARD_CARDS = DEFAULT_DASHBOARD_CARDS + "unfollows"
     // These were fixed-width charts. Keep existing layouts wide until their owner shrinks them.
     private val wideByDefault = setOf("following", "posts", "likes")
     const val LOGO_X = "x"
@@ -642,7 +649,10 @@ object TwidgetStore {
         prefs(context).edit()
             .putString(KEY_ACCOUNTS, JSONArray(next).toString())
             .apply()
-        if (isNew) BangerScanWorker.enqueue(context, cleanUsername)
+        if (!prefs(context).contains(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, cleanUsername))) {
+            resetDashboardCards(context, cleanUsername)
+        }
+        BangerScanWorker.enqueue(context, cleanUsername)
     }
 
     @Synchronized
@@ -769,11 +779,11 @@ object TwidgetStore {
                 List(array.length()) { index -> array.getString(index) }
             }.getOrNull()
         }
-        var resolved = resolveDashboardCards(saved, DEFAULT_DASHBOARD_CARDS)
+        var resolved = resolveDashboardCards(saved ?: DEFAULT_DASHBOARD_CARDS, AVAILABLE_DASHBOARD_CARDS)
         if (!store.getBoolean(KEY_DASHBOARD_CARDS_MIGRATED, false)) {
             if (saved != null) {
                 val merged = (resolved + listOf("milestone", "daily_streak"))
-                    .filter { it in DEFAULT_DASHBOARD_CARDS }
+                    .filter { it in AVAILABLE_DASHBOARD_CARDS }
                     .distinct()
                 if (merged != resolved) {
                     saveLegacyDashboardCards(context, merged)
@@ -809,6 +819,10 @@ object TwidgetStore {
         val store = prefs(context)
         val cardKey = dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username)
         if (store.contains(cardKey)) return
+        if (!store.contains(KEY_DASHBOARD_CARDS)) {
+            resetDashboardCards(context, username)
+            return
+        }
         val initial = legacyDashboardCards(context)
         store.edit().putString(cardKey, JSONArray(initial).toString())
             .putStringSet(dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username),
@@ -876,13 +890,13 @@ object TwidgetStore {
     fun resetDashboardCards(context: Context, username: String = settings(context).username) {
         prefs(context).edit()
             .putString(dashboardProfileKey(context, KEY_DASHBOARD_CARDS, username), JSONArray(DEFAULT_DASHBOARD_CARDS).toString())
-            .putStringSet(dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username), emptySet())
+            .putStringSet(dashboardProfileKey(context, KEY_DASHBOARD_LARGE_CARDS, username), defaultDashboardSizes)
             .putBoolean(dashboardProfileKey(context, "dashboard_interactions_v1", username), true).apply()
     }
 
     private fun saveLegacyDashboardCards(context: Context, cards: List<String>) {
         prefs(context).edit().putString(KEY_DASHBOARD_CARDS,
-            JSONArray(cards.filter { it in DEFAULT_DASHBOARD_CARDS }.distinct()).toString()).apply()
+            JSONArray(cards.filter { it in AVAILABLE_DASHBOARD_CARDS }.distinct()).toString()).apply()
     }
 
     fun currentStats(context: Context, username: String = settings(context).username): ProfileStats {

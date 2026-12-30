@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Spannable
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import android.text.SpannableStringBuilder
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
@@ -15,6 +17,7 @@ import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import androidx.core.content.ContextCompat
 import com.tjg.twidget.R
+import com.tjg.twidget.ui.TwidgetFonts
 import kotlin.math.ceil
 
 /** Lightweight native Markdown styling for the subset used by GitHub release notes. */
@@ -77,7 +80,7 @@ object ReleaseNoticeMarkdown {
         ensureBlockGap(output)
         val start = output.length
         appendInline(context, output, content)
-        output.setSpan(StyleSpan(Typeface.BOLD), start, output.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        output.setSpan(NoticeWeightSpan(TwidgetFonts.forApp(context, 850)), start, output.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         output.setSpan(
             RelativeSizeSpan(if (level <= 2) 1.3f else if (level == 3) 1.16f else 1.06f),
             start,
@@ -184,7 +187,7 @@ object ReleaseNoticeMarkdown {
                     if (close >= 0) {
                         val start = output.length
                         appendInline(context, output, source.substring(index + 2, close))
-                        output.setSpan(StyleSpan(Typeface.BOLD), start, output.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        output.setSpan(NoticeWeightSpan(TwidgetFonts.forApp(context, 800)), start, output.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                         index = close + 2
                     } else {
                         output.append(source[index++])
@@ -306,4 +309,14 @@ object ReleaseNoticeMarkdown {
     private val BULLET = Regex("^(\\s*)[-*+]\\s+(.+)$")
     private val ORDERED = Regex("^(\\s*)(\\d+)[.)]\\s+(.+)$")
     private val QUOTE = Regex("^\\s*>\\s?(.*)$")
+}
+
+private class NoticeWeightSpan(private val face: Typeface) : MetricAffectingSpan() {
+    override fun updateMeasureState(paint: TextPaint) {
+        paint.typeface = face
+        // Some system families cap their available weights at bold.
+        paint.isFakeBoldText = android.os.Build.VERSION.SDK_INT < 28 || face.weight <= 700
+    }
+
+    override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
 }

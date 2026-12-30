@@ -64,7 +64,7 @@ import dev.oneuiproject.oneui.design.R as OneUiR
 class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
     private lateinit var settings: TwidgetSettings
     private var fontTip: TipPopup? = null
-    private var accountRemovalBusy = false
+    private val removal = AccountRemoval()
     private var appearancePreview = AppearanceThemePreview.PHONE
     private val page get() = SettingsCategoryActivity.page(arguments?.getString(SettingsCategoryActivity.EXTRA_PAGE))
 
@@ -83,6 +83,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (page == SettingsPage.ACCOUNTS) attachAccountSwipes(listView, ::performAccountAction)
         if (useSeparatePreferenceCards) listView.addItemDecoration(object : RecyclerView.ItemDecoration() {
             override fun getItemOffsets(outRect: android.graphics.Rect, child: View, parent: RecyclerView, state: RecyclerView.State) {
                 val gap = dp(8)
@@ -411,6 +412,8 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             if (view is ViewGroup) for (i in 0 until view.childCount) attachLongClick(view.getChildAt(i))
         }
         attachLongClick(row)
+        row.id = R.id.swipe_account
+        row.setTag(R.id.swipe_account, SwipeAccount(username, isDefault))
         return LayoutPreference(context, row).apply {
             key = "account_${username.lowercase()}"
             setAllowDividerAbove(true)
@@ -427,41 +430,21 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
             AccountPopupAction.DELETE -> R.string.delete
         }) }.toTypedArray()
         showSettingsDropdown(anchor, labels.toList()) { index ->
-            when (actions[index]) {
-                AccountPopupAction.SET_DEFAULT -> {
-                    save(settings.copy(username = username))
-                    buildScreen()
-                }
-                AccountPopupAction.IMPORT_ANALYTICS -> beginAnalyticsImport(username)
-                AccountPopupAction.CHANGE_HANDLE -> changeAccountHandle(username)
-                AccountPopupAction.DELETE -> {
-                    if (TwidgetStore.accounts(requireContext()).size <= 1) {
-                        ReportSite.ACCOUNTS.show(requireActivity(), R.string.cannot_delete_last_account)
-                    } else {
-                        if (!accountRemovalBusy) {
-                            accountRemovalBusy = true
-                            val appContext = requireContext().applicationContext
-                            val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                            com.tjg.twidget.core.AppExecutors.execute(onRejected = {
-                                accountRemovalBusy = false
-                                activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
-                            }) {
-                                val result = runCatching {
-                                    TwidgetStore.removeAccount(appContext, username)
-                                    TwidgetWidget.updateAll(appContext)
-                                    TwidgetBriefWidget.updateAll(appContext)
-                                }
-                                handler.post {
-                                    accountRemovalBusy = false
-                                    if (isAdded) {
-                                        if (result.isFailure) activity?.let { ReportSite.ACCOUNTS.show(it, R.string.sync_failed) }
-                                        buildScreen()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            performAccountAction(username, actions[index])
+        }
+    }
+
+    private fun performAccountAction(username: String, action: AccountPopupAction) {
+        if (!isAdded || removal.busy) return
+        when (action) {
+            AccountPopupAction.SET_DEFAULT -> {
+                save(settings.copy(username = username))
+                buildScreen()
+            }
+            AccountPopupAction.IMPORT_ANALYTICS -> beginAnalyticsImport(username)
+            AccountPopupAction.CHANGE_HANDLE -> changeAccountHandle(username)
+            AccountPopupAction.DELETE -> removal.confirm(requireActivity(), username) {
+                if (isAdded && view != null) buildScreen()
             }
         }
     }
@@ -489,14 +472,14 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                     field.showError(R.string.invalid_account_handle)
                     return@setOnClickListener
                 }
-                if (accountRemovalBusy) return@setOnClickListener
-                accountRemovalBusy = true
+                if (removal.busy) return@setOnClickListener
+                removal.busy = true
                 val generation = TwidgetStore.accountGeneration(context, username)
                 val appContext = context.applicationContext
                 val handler = android.os.Handler(android.os.Looper.getMainLooper())
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 com.tjg.twidget.core.AppExecutors.execute(onRejected = {
-                    accountRemovalBusy = false
+                    removal.busy = false
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
                     field.showError(R.string.l10n_error_account_save)
                 }) {
@@ -507,7 +490,7 @@ class SettingsCategoryPreferenceFragment : InsetPreferenceFragment() {
                         TwidgetBriefWidget.updateAll(appContext)
                     }
                     handler.post {
-                        accountRemovalBusy = false
+                        removal.busy = false
                         if (isAdded) {
                             if (result.isSuccess) {
                                 dialog.dismiss()

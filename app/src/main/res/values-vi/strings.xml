@@ -1257,4 +1257,8 @@
     <string name="about_wigettagaming_summary">Cảm ơn bạn đã thêm bản dịch tiếng Tây Ban Nha và tiếng Catalan.</string>
     <string name="streak_last_known">Lần gần nhất</string>
     <string name="vx_sample_leader">Bài hàng đầu · mẫu</string>
+    <string name="account_settings_all">Tất cả cài đặt tài khoản</string>
+    <string name="delete_tracked_account">Xóa @%1$s khỏi Twidget?</string>
+    <string name="notices_current_version">Phiên bản của bạn</string>
+    <string name="notices_latest_current">Phiên bản mới nhất (đã cài đặt)</string>
 </resources>

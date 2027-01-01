@@ -38,6 +38,7 @@ import com.tjg.twidget.env.BuildVars
 import com.tjg.twidget.ui.FoldablePopOverActivity
 import com.tjg.twidget.ui.AnimatedTitleView
 import com.tjg.twidget.ui.ProfileImageLoader
+import com.tjg.twidget.ui.SeslToolbarCompatibility
 import com.tjg.twidget.update.AppRelease
 import com.tjg.twidget.update.AppUpdateManager
 import com.tjg.twidget.update.AppVersion
@@ -276,7 +277,6 @@ class AboutActivity : FoldablePopOverActivity() {
 
     private fun applySystemBarInsets() {
         val root = findViewById<View>(R.id.about_root)
-        val appBar = findViewById<AppBarLayout>(R.id.about_app_bar)
         val content = findViewById<View>(R.id.about_content)
         val baseBottomPadding = content.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -288,7 +288,7 @@ class AboutActivity : FoldablePopOverActivity() {
             // status bar always reflects the current background. Only the app bar
             // content needs to start below the status icons.
             view.setPadding(safe.left, 0, safe.right, 0)
-            appBar.setPadding(0, safe.top, 0, 0)
+            SeslToolbarCompatibility.applyTopInset(view, safe.top, desktopInsets(insets))
             content.setPadding(
                 content.paddingLeft,
                 content.paddingTop,

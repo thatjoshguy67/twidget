@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item name="desktop_popover_close" type="id" />
+    <item name="sesl_desktop_caption" type="id" />
     <item name="sesl_surface_highlight" type="id" />
     <item name="sesl_surface_radius" type="id" />
     <item name="sesl_surface_drawer_offset" type="id" />

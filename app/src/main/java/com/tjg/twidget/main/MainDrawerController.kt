@@ -14,6 +14,7 @@ import android.view.ViewTreeObserver
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.drawable.DrawableCompat
 import com.tjg.twidget.R
 import com.tjg.twidget.analytics.AnalyticsImportActivity
@@ -27,6 +28,7 @@ import com.tjg.twidget.settings.SettingsPage
 import com.tjg.twidget.settings.showSettingsDropdown
 import com.tjg.twidget.ui.ProfileImageLoader
 import com.tjg.twidget.ui.SeslSurfaceHighlight
+import com.tjg.twidget.ui.SeslToolbarCompatibility
 import com.tjg.twidget.ui.VerifiedBadge
 import com.tjg.twidget.ui.startAddAccountActivity
 import com.tjg.twidget.ui.startLeftSidePopOverActivity
@@ -76,6 +78,28 @@ internal class MainDrawerController(
     private val pane get() = root as ResponsivePaneLayout
     private val isPhoneDrawer get() = phoneDrawer != null
     internal val isDrawerOpen get() = phoneDrawer?.isDrawerOpen(androidx.core.view.GravityCompat.START) ?: pane.isOpen
+    private lateinit var setDrawerDocked: (Boolean) -> Unit
+    var docked = false
+        private set
+
+    fun updateDesktopPane(openOnEntry: Boolean) {
+        if (isPhoneDrawer) return
+        val bar = activity.findViewById<ToolbarLayout>(drawerLayoutId).appBarLayout
+        val dock = SeslToolbarCompatibility.hasDockedDesktopPane(bar)
+        if (dock == docked) return
+        docked = dock
+        setDrawerDocked(dock)
+        // In wide desktop windows the drawer owns a column, including during the resize
+        // animation. On the foldable the expanded drawer still overlays the dashboard.
+        val content = pane.findViewById<View>(com.google.android.material.R.id.responsive_pane_content)
+        val params = content.layoutParams as ConstraintLayout.LayoutParams
+        params.startToStart = if (dock) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
+        params.startToEnd = if (dock) com.google.android.material.R.id.responsive_pane_drawer else ConstraintLayout.LayoutParams.UNSET
+        params.marginStart = if (dock) 0 else pane.getPaneConfig(PaneState.CLOSED).width + dp(8)
+        content.layoutParams = params
+        pane.setOutsideTouchEnabled(dock)
+        setDrawerOpen(dock && openOnEntry && !isEditMode(), false)
+    }
 
     fun setupDrawerChrome() {
         val nativeDrawer = activity.findViewById<FrameLayout>(com.google.android.material.R.id.responsive_pane_drawer)
@@ -136,14 +160,29 @@ internal class MainDrawerController(
                 nativeDrawer.layoutParams = this
             }
             (nativeDrawer as ResponsiveDrawerLayout).maxWidth = opened.width
+            // A docked rail shares the dashboard surface. A rounded blur layer still
+            // draws corner shadows on DeX even when its fill is completely transparent.
+            val overlay = nativeDrawer.background
+            val outline = nativeDrawer.outlineProvider
+            setDrawerDocked = { dock ->
+                if (dock) nativeDrawer.clearBlurInfo(activity)
+                nativeDrawer.background = if (dock) null else overlay
+                nativeDrawer.outlineProvider = if (dock) null else outline
+                pane.setPaneConfig(PaneState.OPENED, if (dock)
+                    opened.copy(elevation = 0f, nonBlurBGAlpha = 0f) else opened)
+                SeslSurfaceHighlight.setDrawerSlideOffset(nativeDrawer, 0f)
+            }
             nativeDrawer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                if (!nativeDrawer.isBlurApplied()) nativeDrawer.applyBlurInfo(activity)
+                if (!docked && !nativeDrawer.isBlurApplied()) nativeDrawer.applyBlurInfo(activity)
             }
             // SESL fades the non-blur fill and can reset it during width changes.
             // Resolve the fallback after those updates: the resting rail stays
             // transparent, but every expanded frame gets a solid readable surface.
             nativeDrawer.viewTreeObserver.addOnPreDrawListener {
-                if (!nativeDrawer.isBlurApplied()) {
+                if (docked) {
+                    // SESL can reapply blur when the window changes size.
+                    if (nativeDrawer.isBlurApplied()) nativeDrawer.clearBlurInfo(activity)
+                } else if (!nativeDrawer.isBlurApplied()) {
                     val alpha = if (nativeDrawer.width > closed.width) 255 else 0
                     nativeDrawer.background?.let { if (it.alpha != alpha) it.alpha = alpha }
                 }
@@ -189,11 +228,11 @@ internal class MainDrawerController(
                 presenter.adapter?.updateOffset(slideOffset)
                 railBadge.scaleX = 1f - slideOffset
                 railBadge.scaleY = 1f - slideOffset
-                SeslSurfaceHighlight.setDrawerSlideOffset(drawer, slideOffset)
+                SeslSurfaceHighlight.setDrawerSlideOffset(drawer, if (docked) 0f else slideOffset)
             }
             override fun onDrawerOpened(drawer: View) {
                 presenter.adapter?.updateOffset(1f)
-                SeslSurfaceHighlight.setDrawerSlideOffset(drawer, 1f)
+                SeslSurfaceHighlight.setDrawerSlideOffset(drawer, if (docked) 0f else 1f)
             }
             override fun onDrawerClosed(drawer: View) {
                 presenter.adapter?.updateOffset(0f)

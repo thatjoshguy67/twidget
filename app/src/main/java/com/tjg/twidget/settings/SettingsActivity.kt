@@ -22,7 +22,7 @@ class SettingsActivity : FoldablePopOverActivity() {
             setNavigationButtonOnClickListener { onBackPressedDispatcher.onBackPressed() }
             val navigationIcon = toolbar.navigationIcon
             findAppBar(this)?.addOnOffsetChangedListener { _, verticalOffset ->
-                toolbar.navigationIcon = if (verticalOffset == 0) null else navigationIcon
+                toolbar.navigationIcon = if (hasDesktopClose || verticalOffset == 0) null else navigationIcon
             }
             TwidgetStore.updateSuggestionVersion(this@SettingsActivity)?.let { version ->
                 val updateCard = layoutInflater.inflate(

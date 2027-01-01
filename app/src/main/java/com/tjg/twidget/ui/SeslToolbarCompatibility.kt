@@ -1,23 +1,34 @@
 package com.tjg.twidget.ui
 
 import android.view.Gravity
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.slidingpanelayout.widget.SlidingPaneLayout
+import com.tjg.twidget.R
 import java.util.WeakHashMap
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout
+import com.google.android.material.oneui.responsivepane.ResponsivePaneLayout
 
 /** Bridges the OneUI8 design wrapper to SESL9's sibling floating toolbar contract. */
 internal object SeslToolbarCompatibility {
+    fun hasDesktopCaption(appBar: AppBarLayout): Boolean =
+        Build.VERSION.SDK_INT >= 35 &&
+            (appBar.getTag(R.id.sesl_desktop_caption) as? DesktopCaption)?.active == true
+
+    fun hasDockedDesktopPane(appBar: AppBarLayout): Boolean =
+        appBar.resources.configuration.screenWidthDp >= 960 && hasDesktopCaption(appBar)
+
     fun applyDrawerBottomInset(root: View, bottom: Int) {
         val group = root as? ViewGroup ?: return
         val slidingDrawer = descendants(group).filterIsInstance<SlidingPaneLayout>().firstOrNull()
@@ -31,8 +42,13 @@ internal object SeslToolbarCompatibility {
                 val params = panel.layoutParams as? ViewGroup.MarginLayoutParams
                 // DrawerLayout ignores root padding when measuring its sliding
                 // child. Keep navigation clearance on the inset surface itself.
-                val gap = if (panel.id == com.google.android.material.R.id.responsive_pane_drawer)
-                    group.resources.getDimensionPixelSize(com.tjg.twidget.R.dimen.dashboard_drawer_surface_gap) else 0
+                val gap = when {
+                    panel.parent is ResponsivePaneLayout &&
+                        params != null -> params.marginStart
+                    panel.id == com.google.android.material.R.id.responsive_pane_drawer ->
+                        group.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
+                    else -> 0
+                }
                 val target = bottom + gap + if (group is androidx.drawerlayout.widget.DrawerLayout) group.paddingBottom else 0
                 if (params != null && params.bottomMargin != target) {
                     params.bottomMargin = target
@@ -42,12 +58,14 @@ internal object SeslToolbarCompatibility {
         }
     }
 
-    fun applyTopInset(root: View, top: Int): Boolean {
+    fun applyTopInset(root: View, top: Int, insets: WindowInsetsCompat? = null): Boolean {
         val group = root as? ViewGroup ?: return false
         val appBar = descendants(group).filterIsInstance<AppBarLayout>().firstOrNull() ?: return false
         // Keep controls below the status bar while the scrolling coordinator
         // occupies the full window, including the region behind the status bar.
-        appBar.setPadding(appBar.paddingLeft, top, appBar.paddingRight, appBar.paddingBottom)
+        val caption = appBar.getTag(R.id.sesl_desktop_caption) as? DesktopCaption
+        if (Build.VERSION.SDK_INT >= 35 && caption != null) caption.applyInsets(top, insets)
+        else appBar.setPadding(appBar.paddingLeft, top, appBar.paddingRight, appBar.paddingBottom)
         val drawerTop = top + group.resources.getDimensionPixelSize(androidx.appcompat.R.dimen.sesl_action_bar_top_padding)
         val slidingDrawer = descendants(group).filterIsInstance<SlidingPaneLayout>().firstOrNull()
         if (slidingDrawer != null) {
@@ -58,11 +76,18 @@ internal object SeslToolbarCompatibility {
             (group.findViewById<View>(com.google.android.material.R.id.responsive_pane_drawer)
                 ?: group.findViewById<View>(dev.oneuiproject.oneui.design.R.id.drawer_panel))?.let { panel ->
                 val params = panel.layoutParams as? ViewGroup.MarginLayoutParams
-                val target = if (panel.id == com.google.android.material.R.id.responsive_pane_drawer)
-                    top + group.resources.getDimensionPixelSize(com.tjg.twidget.R.dimen.dashboard_drawer_surface_gap)
-                    else drawerTop
-                if (params != null && params.topMargin != target) {
+                val gap = group.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
+                val startGap = if (hasDockedDesktopPane(appBar))
+                    group.resources.getDimensionPixelSize(R.dimen.dashboard_desktop_drawer_gap) else gap
+                val target = if (panel.id == com.google.android.material.R.id.responsive_pane_drawer) {
+                    val inset = if (Build.VERSION.SDK_INT >= 35 && caption != null)
+                        caption.drawerInset(panel, startGap) else top
+                    inset + gap
+                } else drawerTop
+                val responsive = panel.parent is ResponsivePaneLayout
+                if (params != null && (params.topMargin != target || (responsive && params.marginStart != startGap))) {
                     params.topMargin = target
+                    if (responsive) params.marginStart = startGap
                     panel.layoutParams = params
                 }
             }
@@ -121,7 +146,7 @@ internal object SeslToolbarCompatibility {
             val floating = object : FloatingToolbarLayout(root.context) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val limit = (DashboardLayoutPolicy.MAX_CONTENT_WIDTH_DP * resources.displayMetrics.density).toInt()
-                    val bounded = if (dashboard && View.MeasureSpec.getSize(widthMeasureSpec) > limit)
+                    val bounded = if (dashboard && !hasDesktopCaption(appBar) && View.MeasureSpec.getSize(widthMeasureSpec) > limit)
                         View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.EXACTLY) else widthMeasureSpec
                     super.onMeasure(bounded, heightMeasureSpec)
                 }
@@ -142,6 +167,7 @@ internal object SeslToolbarCompatibility {
             })
             // Keep the same Toolbar and menu presenters: navigation, badges and actions
             // continue to be owned by the existing activity / OneUI design wrapper.
+            var desktopHeight = false
             fun moveToolbars() {
                 collapsing.children.filterIsInstance<Toolbar>().toList().forEach { bar ->
                     val height = bar.layoutParams.height
@@ -180,10 +206,15 @@ internal object SeslToolbarCompatibility {
                 // A top-inset app bar must retain that inset at the
                 // collapsed stop too. Otherwise content reaches the toolbar while
                 // SESL still considers it collapsed, before its floating phase.
-                val collapsedHeight = collapsedToolbarHeight + appBar.paddingTop
+                val compact = dashboard && hasDesktopCaption(appBar)
+                val collapsedHeight = (if (compact) toolbarHeight.toFloat() else collapsedToolbarHeight) + appBar.paddingTop
+                // Desktop has a single header row even at the start of the list. Keep SESL's
+                // hide-on-scroll phase so the buttons still float above the cards.
+                if (desktopHeight && !compact) appBar.seslSetCustomHeightProportion(false, 0f)
+                desktopHeight = compact
                 // Fixed-height pages need room for the inset as well. Leaving
                 // their old height makes SESL treat them as already hidden on entry.
-                if (!appBar.isEnabled && appBar.layoutParams.height != collapsedHeight.toInt()) {
+                if ((compact || !appBar.isEnabled) && appBar.layoutParams.height != collapsedHeight.toInt()) {
                     appBar.seslSetCustomHeight(collapsedHeight.toInt())
                 }
                 if (appBar.seslGetCollapsedHeight() != collapsedHeight) {
@@ -192,9 +223,13 @@ internal object SeslToolbarCompatibility {
                 }
             }
             moveToolbars()
+            val caption = if (Build.VERSION.SDK_INT >= 35)
+                DesktopCaption(appBar, floating, toolbarHeight, ::moveToolbars) else null
+            appBar.setTag(R.id.sesl_desktop_caption, caption)
             var boundScroll: View? = null
             var selectionWasVisible = false
             floating.viewTreeObserver.addOnPreDrawListener {
+                if (Build.VERSION.SDK_INT >= 35) caption?.syncButtonBlur()
                 // The SESL8 wrapper never connects the new floating container to
                 // its scrolling page. SESL9 uses this link to clamp the native top
                 // fade while the app bar moves offscreen, even before list scrollY changes.

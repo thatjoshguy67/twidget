@@ -19,6 +19,9 @@ abstract class FoldablePopOverActivity : EdgeToEdgeActivity() {
     private fun updatePresentationIfNeeded() {
         if (!allowsPopOverPresentation()) return
         if (isChangingPresentation) return
+        // A DeX pop-over reports its own narrow width, not the parent's. Window
+        // resizing is handled by Samsung and must not trigger a fold-style restart.
+        if (DesktopWindowPolicy.isDesktop(this)) return
 
         val shouldUsePopOver = resources.configuration.smallestScreenWidthDp >= MIN_POPOVER_WIDTH_DP
         val isPopOver = intent.getBooleanExtra(EXTRA_POPOVER, false)

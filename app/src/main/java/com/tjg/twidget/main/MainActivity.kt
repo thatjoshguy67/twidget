@@ -147,7 +147,10 @@ class MainActivity : EdgeToEdgeActivity() {
             drawerController.renderHeader()
         }
         setupLaunchChrome()
+        val openDesktopDrawer = savedInstanceState?.getBoolean("dashboard_drawer_docked") != true ||
+            savedInstanceState.getBoolean("dashboard_drawer_open")
         applyEdgeToEdgeInsets(findViewById(R.id.dashboard_root), insetDrawerContent = true) { bottomInset ->
+            drawerController.updateDesktopPane(openDesktopDrawer)
             findViewById<View>(R.id.dashboard_add_card_motion).updateBottomMarginForNavigationBar(dp(12), bottomInset)
             findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)?.let { list ->
                 list.clipToPadding = false
@@ -331,6 +334,7 @@ class MainActivity : EdgeToEdgeActivity() {
         outState.putString(STATE_ACCOUNT, selectedAccount)
         outState.putBoolean("dashboard_editing", ::editModeController.isInitialized && editModeController.editMode)
         outState.putBoolean("dashboard_drawer_open", ::drawerController.isInitialized && drawerController.isDrawerOpen)
+        outState.putBoolean("dashboard_drawer_docked", ::drawerController.isInitialized && drawerController.docked)
         val scroll = findViewById<com.tjg.twidget.ui.DashboardRecyclerView>(R.id.dashboard_content)
         if (scroll != null) {
             val viewport = android.graphics.Rect()
@@ -359,7 +363,8 @@ class MainActivity : EdgeToEdgeActivity() {
                     val offset = (state.getFloat("dashboard_scroll_offset") * resources.displayMetrics.density).toInt()
                     dashboardBinder.scrollToCard(id, offset)
                 }
-                if (state.getBoolean("dashboard_drawer_open") && !editModeController.editMode)
+                if (state.getBoolean("dashboard_drawer_open") && !state.getBoolean("dashboard_drawer_docked") &&
+                    !drawerController.docked && !editModeController.editMode)
                     drawerController.setDrawerOpen(true, false)
             }
         })

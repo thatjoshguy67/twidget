@@ -4,12 +4,12 @@ import android.app.Activity;
 import android.content.Intent;
 import androidx.activity.result.ActivityResultLauncher;
 import dev.oneuiproject.oneui.ktx.ActivityKt;
-import dev.oneuiproject.oneui.popover.PopOverOptions;
+import com.tjg.twidget.ui.SettingsLaunchersKt;
 
 /** Java calls the library's JVM 21 inline API without changing the app's JVM 17 target. */
 final class DashboardPopOverLauncher {
     static void launch(Activity activity, Intent intent, ActivityResultLauncher<Intent> launcher) {
         ActivityKt.startPopOverActivityForResult(activity, intent,
-                PopOverOptions.Companion.centerRightAnchored(activity), launcher);
+                SettingsLaunchersKt.tweetPopOverOptions(activity), launcher);
     }
 }

@@ -1,9 +1,12 @@
 package com.tjg.twidget.ui
 
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -18,6 +21,9 @@ import dev.oneuiproject.oneui.utils.applyEdgeToEdge
 abstract class EdgeToEdgeActivity : AppCompatActivity() {
     private lateinit var createdFont: AppAppearance.Font
     private lateinit var createdLogo: String
+    private var desktopClose: DesktopPopOverClose? = null
+    protected val hasDesktopClose get() = desktopClose != null
+    private var originalCaptionAppearance: Int? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -32,12 +38,64 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
         // theme cannot restore an opaque navigation-bar colour afterwards.
         applyEdgeToEdge()
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        updateDesktopWindow()
+        if (Build.VERSION.SDK_INT >= 35) {
+            addOnMultiWindowModeChangedListener { refreshDesktopInsets() }
+        }
         @Suppress("DEPRECATION")
         window.setNavigationBarColor(android.graphics.Color.TRANSPARENT)
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }
     }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        updatePopOverClose()
+    }
+
+    private fun updatePopOverClose() {
+        if (!intent.getBooleanExtra(EXTRA_DESKTOP_POPOVER_ROOT, false)) return
+        if (DesktopWindowPolicy.isDesktop(this) && DesktopWindowPolicy.isPopOver(this)) {
+            if (desktopClose == null) desktopClose = DesktopPopOverClose.install(this)
+        } else {
+            desktopClose?.remove()
+            desktopClose = null
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refreshDesktopInsets()
+    }
+
+    private fun refreshDesktopInsets() {
+        updatePopOverClose()
+        val wasDesktop = originalCaptionAppearance != null
+        updateDesktopWindow()
+        if (wasDesktop || originalCaptionAppearance != null) ViewCompat.requestApplyInsets(window.decorView)
+    }
+
+    private fun updateDesktopWindow() {
+        if (Build.VERSION.SDK_INT < 35) return
+        val desktop = DesktopWindowPolicy.matches(this)
+        if (!desktop && originalCaptionAppearance == null) return
+        val controller = window.insetsController ?: return
+        val transparent = WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+        val light = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
+        val mask = transparent or light
+        if (desktop) {
+            if (originalCaptionAppearance == null) originalCaptionAppearance = controller.systemBarsAppearance and mask
+            val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            controller.setSystemBarsAppearance(if (night) transparent else mask, mask)
+        } else {
+            controller.setSystemBarsAppearance(requireNotNull(originalCaptionAppearance), mask)
+            originalCaptionAppearance = null
+        }
+    }
+
+    protected fun desktopInsets(insets: WindowInsetsCompat): WindowInsetsCompat? =
+        insets.takeIf { originalCaptionAppearance != null }
 
     override fun onContentChanged() {
         super.onContentChanged()
@@ -96,7 +154,7 @@ abstract class EdgeToEdgeActivity : AppCompatActivity() {
                     WindowInsetsCompat.Type.displayCutout()
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val topPadding = if (SeslToolbarCompatibility.applyTopInset(view, safe.top)) 0 else safe.top
+            val topPadding = if (SeslToolbarCompatibility.applyTopInset(view, safe.top, desktopInsets(insets))) 0 else safe.top
             // Screens with floating controls handle their navigation inset in the callback.
             // Scroll containers keep an end inset while their viewport draws behind navigation.
             val scrollers = if (onNavigationBarInset == null) scrollingViews(view) else emptyList()

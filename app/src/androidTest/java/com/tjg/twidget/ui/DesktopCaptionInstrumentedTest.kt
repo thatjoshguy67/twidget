@@ -106,9 +106,22 @@ class DesktopCaptionInstrumentedTest {
             measure()
             assertTrue(SeslToolbarCompatibility.hasDesktopCaption(appBar))
             assertEquals("Floating toolbar ${floating.width} × ${floating.height}", 136, floating.paddingRight)
+            val header = appBar.getTag(R.id.sesl_desktop_caption) as DesktopCaption
+            assertTrue(header.isDragArea(120, 32))
+            assertFalse(header.isDragArea(120, 68))
+            assertFalse(header.isDragArea(1248, 32))
+            floating.systemGestureExclusionRects = listOf(Rect(1080, 0, 1140, 60))
+            assertFalse(header.isDragArea(1100, 32))
+            assertTrue(header.isDragArea(1079, 32))
+            // Simulate the One UI wrapper resetting the app bar on a desktop window move.
+            val compactHeight = appBar.layoutParams.height
+            appBar.seslSetCustomHeightProportion(false, 0f)
+            root.dispatchConfigurationChanged(Configuration(context.resources.configuration))
+            assertEquals("Keep the compact height before the next layout", compactHeight, appBar.layoutParams.height)
             SeslToolbarCompatibility.applyTopInset(root, 28)
             measure()
             assertFalse(SeslToolbarCompatibility.hasDesktopCaption(appBar))
+            assertFalse(header.isDragArea(120, 12))
             assertEquals(28, appBar.paddingTop)
             assertEquals(0, floating.paddingRight)
             assertEquals(DashboardLayoutPolicy.MAX_CONTENT_WIDTH_DP, floating.measuredWidth)

@@ -30,7 +30,8 @@ import dev.oneuiproject.oneui.design.R as OneUiR
 import dev.oneuiproject.oneui.widget.CardItemView
 import dev.oneuiproject.oneui.widget.RadioItemViewGroup
 
-class WidgetConfigActivity : EdgeToEdgeActivity() {
+open class WidgetConfigActivity : EdgeToEdgeActivity() {
+    private var waitingForDesktopEditor = false
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var tintAlpha = 205
     private var tintColor = 0x00FFFFFF
@@ -79,6 +80,8 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        waitingForDesktopEditor = DesktopWidgetPlacement.launchIfNeeded(this, appWidgetId, savedInstanceState)
+        if (waitingForDesktopEditor) return
         isLockWidget = intent?.getBooleanExtra(EXTRA_LOCKSCREEN_WIDGET, false) == true
         isLockWide = intent?.getBooleanExtra(EXTRA_LOCKSCREEN_WIDE, false) == true
         val providerClass = AppWidgetManager.getInstance(this)
@@ -191,7 +194,22 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
         render()
     }
 
+    @Deprecated("Activity.createPendingResult delivers the placement result here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (waitingForDesktopEditor && requestCode == DesktopWidgetPlacement.REQUEST) {
+            if (resultCode == RESULT_OK) returnWidgetId()
+            finish()
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
+        if (waitingForDesktopEditor) {
+            outState.putBoolean(DesktopWidgetPlacement.WAITING, true)
+            super.onSaveInstanceState(outState)
+            return
+        }
         outState.putBoolean("brief_dynamic", briefDynamic)
         outState.putBoolean("brief_background", briefBackgroundEnabled)
         outState.putInt("brief_primary", briefPrimaryColor)
@@ -649,12 +667,16 @@ class WidgetConfigActivity : EdgeToEdgeActivity() {
                     TwidgetWidget.updateWidget(this, manager, appWidgetId)
                 }
             }
-            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+            returnWidgetId()
         } else if (isLockWidget) {
             LockScreenFollowerViews.updateAll(this)
             LockScreenFollowerServiceBoxReceiver.refresh(this)
         }
         finish()
+    }
+
+    protected open fun returnWidgetId() {
+        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
     }
 
     private fun homePreviewSpec(style: WidgetStyle = widgetStyle): HomePreviewSpec {

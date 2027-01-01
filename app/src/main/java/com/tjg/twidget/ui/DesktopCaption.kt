@@ -25,15 +25,17 @@ internal object DesktopWindowPolicy {
 
     // Use the pinned SESL configuration accessors for Samsung's per-window DeX and pop-over state.
     @SuppressLint("RestrictedApi")
-    fun isDesktop(activity: Activity): Boolean {
+    fun isDexDisplay(activity: Activity): Boolean {
         if (Build.VERSION.SDK_INT < 35 || !Build.MANUFACTURER.equals("samsung", ignoreCase = true)) return false
         val display = activity.display ?: return false
         val config = activity.resources.configuration
-        return matches(
-            display.displayId, display.flags, SeslConfigurationReflector.isDexEnabled(config),
-            activity.isInMultiWindowMode, popOver = false,
-        )
+        return isDexDisplay(display.displayId, display.flags, SeslConfigurationReflector.isDexEnabled(config))
     }
+
+    fun isDexDisplay(displayId: Int, flags: Int, dexEnabled: Boolean): Boolean =
+        dexEnabled || (displayId > Display.DEFAULT_DISPLAY && flags and EXTERNAL_DEX_HOSTING != 0)
+
+    fun isDesktop(activity: Activity): Boolean = isDexDisplay(activity) && activity.isInMultiWindowMode
 
     @SuppressLint("RestrictedApi")
     fun isPopOver(activity: Activity): Boolean =
@@ -43,8 +45,7 @@ internal object DesktopWindowPolicy {
     fun matches(activity: Activity): Boolean = isDesktop(activity) && !isPopOver(activity)
 
     fun matches(displayId: Int, flags: Int, dexEnabled: Boolean, multiWindow: Boolean, popOver: Boolean): Boolean =
-        multiWindow && !popOver && (dexEnabled ||
-            (displayId > Display.DEFAULT_DISPLAY && flags and EXTERNAL_DEX_HOSTING != 0))
+        multiWindow && !popOver && isDexDisplay(displayId, flags, dexEnabled)
 }
 
 /** A horizontal interval in physical window coordinates, with an exclusive right edge. */
@@ -81,6 +82,7 @@ internal class DesktopCaption(
     private var safeTop = 0
     private var windowWidth = 0
     private var controls = emptyList<CaptionSpan>()
+    private var toolbarSpan: CaptionSpan? = null
     val active get() = controls.isNotEmpty()
     private var buttonsFloating = false
     private var drawerInCaption = false
@@ -142,6 +144,16 @@ internal class DesktopCaption(
         return if (fits) 0 else safeTop
     }
 
+    /** The system watches this strip for window drags even when cards scroll beneath it. */
+    fun isDragArea(windowX: Int, windowY: Int): Boolean {
+        val span = toolbarSpan ?: return false
+        if (windowY !in 0 until safeTop || windowX !in span.left until span.right) return false
+        floating.getLocationInWindow(location)
+        return floating.systemGestureExclusionRects.none {
+            it.contains(windowX - location[0], windowY - location[1])
+        }
+    }
+
     private fun updateLayout(modeChanged: Boolean = false) {
         // SESL computes the collapsed stop on the first measure. Use the declared toolbar
         // height until laid out, then refine the horizontal fit inside the actual pane.
@@ -151,6 +163,7 @@ internal class DesktopCaption(
             val width = if (floating.isLaidOut) floating.width else windowWidth
             CaptionSpan(location[0], location[0] + width).availableSpace(controls, minimumWidth)
         } else null
+        toolbarSpan = space
         val left = if (space == null || !floating.isLaidOut) 0 else space.left - location[0]
         val right = if (space == null || !floating.isLaidOut) 0 else location[0] + floating.width - space.right
         val top = if (space == null) safeTop else safeTop - height

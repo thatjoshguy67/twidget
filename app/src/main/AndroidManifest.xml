@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Resume the DeX launcher's widget placement task to deliver Save or Cancel. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Top Followers scans run on the bridge. Remove WorkManager's optional foreground
          service declarations as well as the app's former data-sync permission. -->
@@ -169,6 +171,14 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".widget.DesktopWidgetConfigActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:autoRemoveFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Twidget.WidgetConfig" />
 
         <activity
             android:name=".main.AboutActivity"

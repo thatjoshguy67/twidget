@@ -1,5 +1,6 @@
 package com.tjg.twidget.ui
 
+import android.content.res.Configuration
 import android.view.Gravity
 import android.os.Build
 import android.view.View
@@ -144,6 +145,17 @@ internal object SeslToolbarCompatibility {
                 ?.gravity?.and(Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM
             val dashboard = root.findViewById<View>(com.tjg.twidget.R.id.dashboard_root) != null
             val floating = object : FloatingToolbarLayout(root.context) {
+                override fun onConfigurationChanged(newConfig: Configuration) {
+                    super.onConfigurationChanged(newConfig)
+                    if (!dashboard || !hasDesktopCaption(appBar)) return
+                    // DeX sends a configuration change on drop. ToolbarLayout resets the
+                    // height to a fraction of the window and queues an animated collapse.
+                    // This sibling is notified after the app bar, before the next measure.
+                    val hidden = appBar.isLaidOut && appBar.bottom <= 0
+                    appBar.seslSetCustomHeight(toolbarHeight + appBar.paddingTop)
+                    if (hidden) appBar.seslSetHide(false, true) else appBar.setExpanded(false, false)
+                }
+
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val limit = (DashboardLayoutPolicy.MAX_CONTENT_WIDTH_DP * resources.displayMetrics.density).toInt()
                     val bounded = if (dashboard && !hasDesktopCaption(appBar) && View.MeasureSpec.getSize(widthMeasureSpec) > limit)

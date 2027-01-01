@@ -153,6 +153,37 @@ class DashboardRecyclerInteractionInstrumentedTest {
         (label!!.parent as View).performClick()
     }
 
+    @Test fun rightClickEntersEditModeImmediatelyWithoutPickingUpTheTile() = withDashboard(4, editing = false) { scenario ->
+        scenario.onActivity { activity ->
+            val card = tile(activity, "post_rate")
+            val pointer = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE; id = 0 }
+            val position = MotionEvent.PointerCoords().apply {
+                x = card.x + card.width / 2f
+                y = card.y + card.height / 2f
+            }
+            val down = SystemClock.uptimeMillis()
+            fun send(action: Int, buttons: Int) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1,
+                    arrayOf(pointer), arrayOf(position), 0, buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0)
+                try {
+                    assertTrue(grid(activity).dispatchTouchEvent(event))
+                } finally {
+                    event.recycle()
+                }
+            }
+            assertFalse(activity.editModeController.editMode)
+            send(MotionEvent.ACTION_DOWN, MotionEvent.BUTTON_SECONDARY)
+            assertTrue(activity.editModeController.editMode)
+            send(MotionEvent.ACTION_UP, 0)
+        }
+        settle()
+        scenario.onActivity { activity ->
+            assertNotNull(menu())
+            assertNull(activity.editModeController.draggedCardId)
+            assertEquals(fixture, TwidgetStore.dashboardCards(activity, activity.selectedAccount))
+        }
+    }
+
     @Test fun explicitRefreshRetriesAllSourcesWithoutReplacingSavedStats() = withDashboard(2, editing = false) { scenario ->
         val calls = java.util.concurrent.CopyOnWriteArrayList<Triple<String, DashboardDataSource, Boolean>>()
         lateinit var controller: MainSyncController

@@ -1,5 +1,6 @@
 package com.tjg.twidget.main
 
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -40,7 +41,13 @@ internal class DashboardCardGesture(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 cancel()
-                consume = false
+                if (event.isFromSource(InputDevice.SOURCE_MOUSE) && event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) {
+                    // Use the non-drag action immediately. Swallow the whole click, including
+                    // over edit controls, so release can't follow a link or remove a card.
+                    consume = true
+                    if (canStart(event)) owner.performLongClick()
+                    return true
+                }
                 downX = event.rawX; downY = event.rawY
                 pending = canStart(event)
                 if (pending) {

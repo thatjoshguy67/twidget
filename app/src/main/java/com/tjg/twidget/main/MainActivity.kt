@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.Toast
@@ -37,6 +38,7 @@ import com.tjg.twidget.followers.TopFollowersBridgeSyncWorker
 import com.tjg.twidget.notices.NoticeBadgeDrawable
 import com.tjg.twidget.notices.NoticesActivity
 import com.tjg.twidget.notices.ReleaseNoticesStore
+import com.tjg.twidget.ui.DesktopCaption
 import com.tjg.twidget.ui.EdgeToEdgeActivity
 import com.tjg.twidget.ui.startRightSidePopOverActivity
 import com.tjg.twidget.update.AppUpdateManager
@@ -103,6 +105,32 @@ class MainActivity : EdgeToEdgeActivity() {
             if (!username.equals(selectedAccount, ignoreCase = true) || isFinishing || isDestroyed) return
             dashboardBinder.bindContent()
         }
+    }
+
+    private var captionGesture = false
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        // DeX observes caption drags independently. Keep the entire stream out of the
+        // scrolling dashboard, even if it moves beyond the title before DeX takes over.
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) captionGesture = inCaptionDragArea(event)
+        if (!captionGesture) return super.dispatchTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            captionGesture = false
+        }
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        (event.actionMasked == MotionEvent.ACTION_SCROLL && inCaptionDragArea(event)) ||
+            super.dispatchGenericMotionEvent(event)
+
+    private fun inCaptionDragArea(event: MotionEvent): Boolean {
+        if (Build.VERSION.SDK_INT < 35 || !isInMultiWindowMode) return false
+        val bar = findViewById<dev.oneuiproject.oneui.layout.ToolbarLayout>(R.id.main_toolbar_layout)?.appBarLayout
+        val caption = bar?.getTag(R.id.sesl_desktop_caption) as? DesktopCaption ?: return false
+        if (!caption.active || !::drawerController.isInitialized) return false
+        if (!drawerController.docked && drawerController.isDrawerOpen) return false
+        return caption.isDragArea(event.x.toInt(), event.y.toInt())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

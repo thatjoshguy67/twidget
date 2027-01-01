@@ -124,8 +124,7 @@ internal class MainDrawerController(
         if (isPhoneDrawer) {
             val drawer = requireNotNull(phoneDrawer)
             drawer.setScrimColor(android.graphics.Color.TRANSPARENT)
-            val edgeGap = activity.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap).toFloat() *
-                if (nativeDrawer.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
+            val defaultGap = activity.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
             var moving = false
             drawer.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
                 override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
@@ -133,8 +132,10 @@ internal class MainDrawerController(
                     // surface and apply just the inset along its native slide.
                     val safe = androidx.core.view.ViewCompat.getRootWindowInsets(drawer)?.getInsets(
                         androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
-                    val sideInset = if (nativeDrawer.layoutDirection == View.LAYOUT_DIRECTION_RTL) -(safe?.right ?: 0) else safe?.left ?: 0
-                    nativeDrawer.translationX = (edgeGap + sideInset) * slideOffset
+                    val gap = (drawerView.layoutParams as ViewGroup.MarginLayoutParams).marginStart.takeIf { it > 0 } ?: defaultGap
+                    val offset = if (drawerView.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                        -gap - (safe?.right ?: 0) else gap + (safe?.left ?: 0)
+                    drawerView.translationX = offset * slideOffset
                 }
                 override fun onDrawerStateChanged(newState: Int) {
                     // Canvas blur is captured once per native sliding transition, not per frame.

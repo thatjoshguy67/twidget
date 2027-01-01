@@ -7,9 +7,12 @@ import android.os.Build
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.annotation.RequiresApi
+import androidx.appcompat.widget.Toolbar
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.reflect.content.res.SeslConfigurationReflector
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout
@@ -76,6 +79,7 @@ internal class DesktopCaption(
     private val appBar: AppBarLayout,
     private val floating: FloatingToolbarLayout,
     private val toolbarHeight: Int,
+    private val dashboardToolbar: Toolbar?,
     private val syncToolbar: () -> Unit,
 ) {
     private val location = IntArray(2)
@@ -86,7 +90,11 @@ internal class DesktopCaption(
     val active get() = controls.isNotEmpty()
     private var buttonsFloating = false
     private var drawerInCaption = false
-    private val minimumWidth = (320 * floating.resources.displayMetrics.density).toInt()
+    // Reserve 60dp for navigation, 104dp for actions and 60dp for dragging.
+    // Other screens can have search or selection controls that need more space.
+    private val minimumWidth = ((if (dashboardToolbar != null) 224 else 320) *
+        floating.resources.displayMetrics.density).toInt()
+    private var titleHidden = false
 
     init {
         // The centred dashboard and the responsive rail can move independently of the window.
@@ -127,10 +135,24 @@ internal class DesktopCaption(
 
     fun drawerInset(panel: View, gap: Int): Int {
         if (!active && !drawerInCaption) return safeTop
-        // Check the entire expanded drawer, including on RTL desktops with buttons at the start.
+        val rtl = panel.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        // Like Notes, the compact overlay covers the dashboard toolbar. Limit it to
+        // the uninterrupted space at the start edge, leaving DeX controls exposed.
+        if (panel.parent is DrawerLayout) {
+            val normal = panel.resources.getDimensionPixelSize(
+                com.google.android.material.R.dimen.sesl_responsive_pane_navigation_drawer_width)
+            val available = if (rtl) windowWidth - (controls.maxOfOrNull { it.right } ?: 0)
+                else controls.minOfOrNull { it.left } ?: windowWidth
+            // Below the toolbar's minimum we already stack the two rows. Keep
+            // the full-width drawer there and when leaving desktop mode.
+            val target = if (active && available >= minimumWidth) minOf(normal, available - gap) else normal
+            if (panel.layoutParams.width != target) {
+                panel.layoutParams = panel.layoutParams.apply { width = target }
+            }
+        }
         val pane = panel.parent as? ResponsivePaneLayout
         val width = gap + (pane?.getPaneConfig(PaneState.OPENED)?.width ?: panel.layoutParams.width)
-        val start = if (panel.layoutDirection == View.LAYOUT_DIRECTION_RTL) windowWidth - width else 0
+        val start = if (rtl) windowWidth - width else 0
         val fits = active && width in (gap + 1)..windowWidth &&
             controls.none { it.left < start + width && it.right > start }
         if (fits == drawerInCaption) return if (fits) 0 else safeTop
@@ -164,6 +186,7 @@ internal class DesktopCaption(
             CaptionSpan(location[0], location[0] + width).availableSpace(controls, minimumWidth)
         } else null
         toolbarSpan = space
+        updateDashboardTitle()
         val left = if (space == null || !floating.isLaidOut) 0 else space.left - location[0]
         val right = if (space == null || !floating.isLaidOut) 0 else location[0] + floating.width - space.right
         val top = if (space == null) safeTop else safeTop - height
@@ -178,6 +201,26 @@ internal class DesktopCaption(
         val actions = mutableListOf<Rect>()
         if (space != null) collectActions(floating, actions)
         if (floating.systemGestureExclusionRects != actions) floating.systemGestureExclusionRects = actions
+    }
+
+    @SuppressLint("VisibleForTests") // SESL exposes the actual title and subtitle TextViews.
+    private fun updateDashboardTitle() {
+        val toolbar = dashboardToolbar ?: return
+        fun clipped(label: TextView?): Boolean {
+            if (label == null || label.parent !== toolbar || label.text.isNullOrEmpty()) return false
+            val layout = label.layout ?: return false
+            return label.width == 0 || (0 until layout.lineCount).any { layout.getEllipsisCount(it) > 0 }
+        }
+        val title = toolbar.titleTextView
+        val subtitle = toolbar.subtitleTextView
+        val hide = active && (clipped(title) || clipped(subtitle))
+        if (!hide && !titleHidden) return
+        // INVISIBLE keeps both labels measured so widening the window or switching
+        // to a shorter account name can bring them back without a second layout.
+        val visibility = if (hide) View.INVISIBLE else View.VISIBLE
+        title?.visibility = visibility
+        subtitle?.visibility = visibility
+        titleHidden = hide
     }
 
     private fun collectActions(parent: ViewGroup, result: MutableList<Rect>) {

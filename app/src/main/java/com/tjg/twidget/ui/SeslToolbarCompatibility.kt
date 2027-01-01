@@ -12,6 +12,7 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.RecyclerView
 import androidx.slidingpanelayout.widget.SlidingPaneLayout
 import com.tjg.twidget.R
@@ -44,13 +45,13 @@ internal object SeslToolbarCompatibility {
                 // DrawerLayout ignores root padding when measuring its sliding
                 // child. Keep navigation clearance on the inset surface itself.
                 val gap = when {
-                    panel.parent is ResponsivePaneLayout &&
-                        params != null -> params.marginStart
+                    panel.parent is ResponsivePaneLayout && params != null -> params.marginStart
                     panel.id == com.google.android.material.R.id.responsive_pane_drawer ->
-                        group.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
+                        params?.marginStart?.takeIf { it > 0 }
+                            ?: group.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
                     else -> 0
                 }
-                val target = bottom + gap + if (group is androidx.drawerlayout.widget.DrawerLayout) group.paddingBottom else 0
+                val target = bottom + gap + if (group is DrawerLayout) group.paddingBottom else 0
                 if (params != null && params.bottomMargin != target) {
                     params.bottomMargin = target
                     panel.layoutParams = params
@@ -77,7 +78,10 @@ internal object SeslToolbarCompatibility {
             (group.findViewById<View>(com.google.android.material.R.id.responsive_pane_drawer)
                 ?: group.findViewById<View>(dev.oneuiproject.oneui.design.R.id.drawer_panel))?.let { panel ->
                 val params = panel.layoutParams as? ViewGroup.MarginLayoutParams
-                val gap = group.resources.getDimensionPixelSize(R.dimen.dashboard_drawer_surface_gap)
+                val compact = panel.parent is DrawerLayout && panel.id == com.google.android.material.R.id.responsive_pane_drawer
+                val desktopOverlay = compact && hasDesktopCaption(appBar)
+                val gap = group.resources.getDimensionPixelSize(if (desktopOverlay)
+                    R.dimen.dashboard_desktop_drawer_gap else R.dimen.dashboard_drawer_surface_gap)
                 val startGap = if (hasDockedDesktopPane(appBar))
                     group.resources.getDimensionPixelSize(R.dimen.dashboard_desktop_drawer_gap) else gap
                 val target = if (panel.id == com.google.android.material.R.id.responsive_pane_drawer) {
@@ -85,10 +89,14 @@ internal object SeslToolbarCompatibility {
                         caption.drawerInset(panel, startGap) else top
                     inset + gap
                 } else drawerTop
-                val responsive = panel.parent is ResponsivePaneLayout
-                if (params != null && (params.topMargin != target || (responsive && params.marginStart != startGap))) {
+                val start = when {
+                    panel.parent is ResponsivePaneLayout || desktopOverlay -> startGap
+                    compact -> 0
+                    else -> null
+                }
+                if (params != null && (params.topMargin != target || (start != null && params.marginStart != start))) {
                     params.topMargin = target
-                    if (responsive) params.marginStart = startGap
+                    if (start != null) params.marginStart = start
                     panel.layoutParams = params
                 }
             }
@@ -236,7 +244,7 @@ internal object SeslToolbarCompatibility {
             }
             moveToolbars()
             val caption = if (Build.VERSION.SDK_INT >= 35)
-                DesktopCaption(appBar, floating, toolbarHeight, ::moveToolbars) else null
+                DesktopCaption(appBar, floating, toolbarHeight, toolbar.takeIf { dashboard }, ::moveToolbars) else null
             appBar.setTag(R.id.sesl_desktop_caption, caption)
             var boundScroll: View? = null
             var selectionWasVisible = false

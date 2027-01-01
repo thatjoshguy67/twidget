@@ -79,6 +79,109 @@ class DesktopCaptionInstrumentedTest {
     }
 
     @Test @SdkSuppress(minSdkVersion = 35)
+    fun compactDrawerOverlaysTheCaptionAndRestoresItsSizeAfterResize() {
+        instrumentation.runOnMainSync {
+            val context = window(418, 978, 418)
+            val root = DrawerLayout(context).apply { id = R.id.dashboard_root }
+            val content = CoordinatorLayout(context)
+            val appBar = AppBarLayout(context).apply { id = View.generateViewId() }
+            val collapsing = CollapsingToolbarLayout(context)
+            val panel = FrameLayout(context).apply { id = com.google.android.material.R.id.responsive_pane_drawer }
+            root.addView(content, DrawerLayout.LayoutParams(-1, -1))
+            content.addView(appBar, CoordinatorLayout.LayoutParams(-1, -2))
+            appBar.addView(collapsing, AppBarLayout.LayoutParams(-1, -1))
+            collapsing.addView(Toolbar(context), FrameLayout.LayoutParams(-1, 64))
+            root.addView(panel, DrawerLayout.LayoutParams(300, -1, android.view.Gravity.START))
+            SeslToolbarCompatibility.install(root)
+            val caption = WindowInsets.Type.captionBar()
+            fun check(width: Int, controls: Rect?, expectedWidth: Int, top: Int, rtl: Boolean = false) {
+                panel.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                val desktop = controls?.let {
+                    WindowInsetsCompat.toWindowInsetsCompat(WindowInsets.Builder()
+                        .setFrame(width, 978).setVisible(caption, true)
+                        .setInsets(caption, Insets.of(0, 68, 0, 0)).setBoundingRects(caption, listOf(it)).build())
+                }
+                SeslToolbarCompatibility.applyTopInset(root, if (desktop == null) 28 else 68, desktop)
+                SeslToolbarCompatibility.applyDrawerBottomInset(root, 12)
+                val params = panel.layoutParams as DrawerLayout.LayoutParams
+                assertEquals(expectedWidth, params.width)
+                assertEquals(top, params.topMargin)
+                assertEquals(if (desktop == null) 0 else 10, params.marginStart)
+                assertEquals(if (desktop == null) 20 else 22, params.bottomMargin)
+            }
+            check(418, Rect(282, 0, 418, 68), 272, 10)
+            check(360, Rect(224, 0, 360, 68), 214, 10)
+            check(439, Rect(303, 0, 439, 68), 293, 10)
+            check(500, Rect(364, 0, 500, 68), 300, 10)
+            check(418, Rect(0, 0, 136, 68), 300, 78)
+            check(418, Rect(0, 0, 136, 68), 272, 10, rtl = true)
+            check(418, null, 300, 36)
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 35)
+    fun narrowDashboardSharesTheCaptionWithoutCoveringWindowButtons() {
+        instrumentation.runOnMainSync {
+            for (width in listOf(360, 418, 436)) {
+                val context = window(width, 978, width)
+                val root = CoordinatorLayout(context).apply { id = R.id.dashboard_root }
+                val appBar = AppBarLayout(context).apply { id = View.generateViewId() }
+                val collapsing = CollapsingToolbarLayout(context)
+                val toolbar = Toolbar(context).apply {
+                    title = "Name"
+                    subtitle = "@short"
+                }
+                root.addView(appBar, CoordinatorLayout.LayoutParams(-1, -2))
+                appBar.addView(collapsing, AppBarLayout.LayoutParams(-1, -1))
+                collapsing.addView(toolbar, FrameLayout.LayoutParams(-1, 64))
+                SeslToolbarCompatibility.install(root)
+                val floating = toolbar.parent as View
+                val header = appBar.getTag(R.id.sesl_desktop_caption) as DesktopCaption
+                val caption = WindowInsets.Type.captionBar()
+                fun layout(controls: Rect) {
+                    val desktop = WindowInsetsCompat.toWindowInsetsCompat(WindowInsets.Builder()
+                        .setFrame(width, 978).setVisible(caption, true)
+                        .setInsets(caption, Insets.of(0, 68, 0, 0)).setBoundingRects(caption, listOf(controls)).build())
+                    SeslToolbarCompatibility.applyTopInset(root, 68, desktop)
+                    repeat(2) {
+                        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(978, View.MeasureSpec.EXACTLY))
+                        root.layout(0, 0, width, 978)
+                        floating.viewTreeObserver.dispatchOnGlobalLayout()
+                    }
+                }
+                val right = Rect(width - 136, 0, width, 68)
+                layout(right)
+                assertEquals(68, appBar.layoutParams.height)
+                assertEquals(136, floating.paddingRight)
+                assertTrue(header.isDragArea(100, 32))
+                assertFalse(header.isDragArea(width - 1, 32))
+                fun assertLabels(visibility: Int) {
+                    assertEquals(visibility, toolbar.titleTextView?.visibility)
+                    assertEquals(visibility, toolbar.subtitleTextView?.visibility)
+                }
+                assertLabels(View.VISIBLE)
+                toolbar.title = "Long display name ".repeat(8)
+                layout(right)
+                assertLabels(View.INVISIBLE)
+                toolbar.title = "Name"
+                toolbar.subtitle = "Very long subtitle ".repeat(8)
+                layout(right)
+                assertLabels(View.INVISIBLE)
+                toolbar.subtitle = "@short"
+                layout(Rect(0, 0, 136, 68))
+                assertLabels(View.VISIBLE)
+                assertEquals(136, floating.paddingLeft)
+                assertEquals(0, floating.paddingRight)
+                assertFalse(header.isDragArea(100, 32))
+                layout(Rect(200, 0, width, 68))
+                assertEquals(68, appBar.paddingTop)
+                assertFalse(header.isDragArea(100, 32))
+            }
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 35)
     fun leavingDesktopRestoresTabletToolbarAndRemovesCaptionClearance() {
         instrumentation.runOnMainSync {
             val context = window(1384, 935, 935)
